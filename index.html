@@ -2697,8 +2697,12 @@ function getLatestActivityDateISO() {
   STATE.records.forEach(r => {
     if (r.bandeja === BAND.NRP) return;
     if (esProvisionada(r)) {
-      // En cerrados, solo cuenta la fecha real de cierre proyectada a día hábil laboral
-      consider(r.fechaCierre);
+      // En cerrados, solo cuenta la fecha exacta de cierre si cayó en día hábil (jamás proyectar fines de semana a lunes)
+      const dC = parseISODate(r.fechaCierre);
+      if (dC && esDiaHabil(dC)) {
+        const ymd = toISO(dC);
+        if (ymd > maxD) maxD = ymd;
+      }
       return;
     }
     activeOpenKeys.add(`${String(r.proyecto || '').toUpperCase()}|${sinAcentos(r.tarea)}`);
@@ -2751,14 +2755,13 @@ function getAsignadasDelDiaRaw(dateISO) {
   return STATE.records.filter(r => {
     if (r.bandeja === BAND.NRP) return false;
     const prov = esProvisionada(r);
-    const cierreHab = prov ? aDiaHabilLaboralISO(r.fechaCierre) : '';
 
     // Regla estricta para actividades ya aprovisionadas:
-    // - Si se cerró en la jornada hábil seleccionada (cierreHab === target), SÍ pertenece a ese día.
-    // - Si se cerró ANTES de la jornada hábil seleccionada (cierreHab < target), NUNCA aparece en un día posterior.
+    // SOLO aparecen en el día exacto en que se aprovisionaron (sin proyectar fines de semana/feriados ni mostrarlas en otra fecha).
     if (prov) {
-      if (cierreHab === target) return true;
-      if (cierreHab && cierreHab < target) return false;
+      const cierreD = parseISODate(r.fechaCierre);
+      const cierreYMD = cierreD ? toISO(cierreD) : String(r.fechaCierre || '').slice(0, 10);
+      return cierreYMD === target;
     }
 
     const matchCarga = aDiaHabilLaboralISO(r.carga) === target;
