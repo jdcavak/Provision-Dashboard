@@ -685,39 +685,63 @@
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">04 · Estado TTM – Time to Market (15 Días Hábiles)</span>
-            <span class="chart-sub" id="subChSla">Solo proyectos evaluables</span>
+            <span class="chart-title">04 · Estado TTM (15d) · Mes Actual vs. Total</span>
+            <span class="chart-sub" id="subChSla">Comparativa mensual y acumulada</span>
           </div>
           <div class="chart-box"><canvas id="chSla"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">05 · Actividades Atendidas por Servicio</span>
-            <span class="chart-sub" id="subChServ">Volumen cerrado</span>
+            <span class="chart-title">05 · Control TTM Mensual (Dentro TTM vs. Quemados + % Efect.)</span>
+            <span class="chart-sub" id="subChTtmMes">Evolución mensual (15 días hábiles)</span>
+          </div>
+          <div class="chart-box"><canvas id="chTtmMes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">06 · Cartera Activa y Pausados por Cliente (Mensual)</span>
+            <span class="chart-sub">Cierre mensual histórico</span>
+          </div>
+          <div class="chart-box"><canvas id="chCartMes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">07 · Tiempo E2E Real y Atención Provisión (Mensual · d. háb.)</span>
+            <span class="chart-sub">Promedio mensual ponderado</span>
+          </div>
+          <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-head">
+            <span class="chart-title">08 · Actividades Atendidas por Servicio</span>
+            <span class="chart-sub" id="subChServ">Volumen cerrado del período</span>
           </div>
           <div class="chart-box"><canvas id="chServ"></canvas></div>
         </div>
       </div>
 
-      <!-- TABLA RENDIMIENTO POR ESPECIALISTA -->
-      <div class="card">
+      <!-- TABLA HISTORIAL MENSUAL DE RESULTADOS Y SUMATORIA ANUAL (VISIBLE CLIENTE Y COORDINADOR) -->
+      <div class="card" id="cardResultadosMensuales">
         <div class="card-header">
-          <span class="card-title">Rendimiento Detallado por Especialista</span>
-          <span class="chart-sub">Sin métricas internas · Ordenado por total atendido</span>
+          <div>
+            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción y Control TTM (15d)</span>
+            <div class="chart-sub">Historial mes a mes con sumatoria al cierre de cada año (excluye Actividades Manuales y No requiere provisión)</div>
+          </div>
+          <button class="btn btn-sm btn-accent" onclick="copyResultadosMensuales()">📋 Copiar tabla</button>
         </div>
         <div class="table-wrap">
-          <table id="tblEsp"></table>
+          <table id="tblResultadosMensuales"></table>
         </div>
       </div>
 
-      <!-- TABLA RESULTADOS POR REGIÓN -->
+      <!-- TABLA RENDIMIENTO POR ESPECIALISTA (TTM MENSUAL + TOTAL ALINEADOS) -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Resultados Territoriales por Región</span>
-          <span class="chart-sub">Efectividad = Atendidas / (Atendidas + En proceso)</span>
+          <span class="card-title">Rendimiento Detallado por Especialista (TTM Mensual y Total)</span>
+          <span class="chart-sub">Prioridad mensual · Comparativa TTM Mes vs. TTM Total · Ordenado por total atendido</span>
         </div>
         <div class="table-wrap">
-          <table id="tblReg"></table>
+          <table id="tblEsp"></table>
         </div>
       </div>
     </section>
@@ -981,7 +1005,7 @@
         <div class="card-header">
           <div>
             <span class="card-title" id="manTitle">Actividades Manuales y Factibilidades (0)</span>
-            <div class="chart-sub" id="manSubtitle">Orden exacto Excel V38: 1 Proyecto · 2 Tarea · 3 Servicio · 4 Cliente · 5 Tipo · 6 Región · 7 Asignado · 8 Fecha · 9 Cobro · 10 Estado · 11 Factibilidad · 12 Carga proyecto · 13 Proyecto asociado · 14 Comentarios</div>
+            <div class="chart-sub" id="manSubtitle">Orden exacto Excel V39: 1 Proyecto · 2 Tarea · 3 Servicio · 4 Cliente · 5 Tipo · 6 Región · 7 Asignado · 8 Fecha · 9 Cobro · 10 Estado · 11 Factibilidad · 12 Carga proyecto · 13 Proyecto asociado · 14 Comentarios</div>
           </div>
           <span class="chart-sub" id="manRatio"></span>
         </div>
@@ -1228,7 +1252,7 @@
             <span class="badge b-ok" id="cloudConnState">Conectando...</span>
           </div>
           <div id="cloudActiveInfo" class="notice ok">
-            Conectado automáticamente en doble vía con <b>Excel V38</b> y <b>GitHub Pages</b>. Todo cambio que hagas en Excel (o desde el celular) se sincroniza solo en ~5–15 segundos sin presionar botones.
+            Conectado automáticamente en doble vía con <b>Excel V39</b> y <b>GitHub Pages</b>. Todo cambio que hagas en Excel (o desde el celular) se sincroniza solo en ~5–15 segundos sin presionar botones.
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <button class="btn btn-sm btn-accent" onclick="copyShareLink('client')" title="Copia el enlace público solo lectura para clientes/gerencia (sin login ni opciones técnicas)">🔗 Copiar enlace Público (Clientes)</button>
@@ -1276,11 +1300,11 @@
         <!-- BLOQUE 3: PUENTE AUTOMÁTICO CON EXCEL V33 (SOLO EN TU PC CON ONEDRIVE) -->
         <div style="border:1.5px solid var(--blue);border-radius:10px;padding:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13.5px;color:var(--navy);">🔄 Puente Local de Respaldo con Excel V38 (Opcional · Solo sin internet)</strong>
+            <strong style="font-size:13.5px;color:var(--navy);">🔄 Puente Local de Respaldo con Excel V39 (Opcional · Solo sin internet)</strong>
             <span class="badge b-ok" id="fsConnState">Listo para vincular</span>
           </div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.45;">
-            <b>Excel V38 ya sincroniza directamente con la Nube Firebase</b> (no necesitas vincular nada aquí para que GitHub Pages se actualice solo).
+            <b>Excel V39 ya sincroniza directamente con la Nube Firebase</b> (no necesitas vincular nada aquí para que GitHub Pages se actualice solo).
             Este puente local con <code>BD_Provision_Sync.xlsx</code> queda únicamente como respaldo opcional si trabajas en una red sin acceso a Firebase.
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1310,7 +1334,7 @@
 
 <script>
 // =============================================================================
-// 1. INITIAL DATA & CONSTANTS (Synced with Excel V38 & 28 VE National Holidays)
+// 1. INITIAL DATA & CONSTANTS (Synced with Excel V39 & 28 VE National Holidays)
 // =============================================================================
 const DEFAULT_CLOUD_CONFIG = /*__CLOUD_CFG_START__*/{"cloudUrl":"https://provision-b2b-default-rtdb.firebaseio.com/provision_b2b.json","publicJsonPath":"./datos_provision.json"}/*__CLOUD_CFG_END__*/;
 const SEED_DATA = /*__SEED_DATA_START__*/{"records": [{"rowIdx": 2, "clave": "QUIBA_CLL_792779|nlssprvsnccs", "proyecto": "QUIBA_CLL_792779", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Quibarca", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Jorge Guerra", "bandeja": "Asignados / En proceso", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-20", "inicioProy": "2026-11-07", "progreso": "Al día (Quedan 0 días)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG-CPA a Troncal SIP de QUIMICOS LA BARRACA C.A. con Sesiones 15 Extensiones 50 Cabecera 2444003400 QUIBARCA Rango Num�rico 2444003400-2444003449 c�digo area Cagua (0244) ZI", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-20 09:13:54", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 3, "clave": "REPSO_ORI_793240|nlssprvsnccs", "proyecto": "REPSO_ORI_793240", "tarea": "Analisis Provision Acceso", "servicio": "Internet dedicado", "cliente": "Repsol Venezuela S.A.", "tipo": "Desincorporacion de Recursos de Red", "region": "Oriente", "encargado": "Elvis Perez", "bandeja": "Asignados / En proceso", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-23", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se carga proyecto de desincorporacion de por mudanza de Ultima Milla.", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-23", "carga": "2026-11-23 15:50:22", "actualiz": "2026-11-23 15:50:22", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 4, "clave": "BANPR_COC_780850|rqrcnfgrrcp", "proyecto": "BANPR_COC_780850", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Banco Provincial", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2025-12-23", "inicioProy": "", "progreso": "Retrasada 239 día(s)", "estado": "Retrasada", "dias": 239, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-22", "comentarios": "EN ESPERA POR INSTALACION DE ROUTER CISCO DEL CLIENTE PARA CONFIGURAR CPE", "observaciones": "en espera de instalacion de router por parte del clienTe para configurar cpe. SE REQUIERE AMPLIAR EL ENLACE MPLS BANPR 4111 DE 2MB A 10MB EN LA OFIC CHIVACOA 2420 Contacto Yosber Mambel Telf 0426 3223124", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:42:54", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 5, "clave": "MIBAN_CCS_785036|rqrcnfgrrcp", "proyecto": "MIBAN_CCS_785036", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "R4 Banco Microfinanciero Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-05-11", "inicioProy": "", "progreso": "Retrasada 140 día(s)", "estado": "Retrasada", "dias": 140, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-22", "comentarios": "En espera de la configuracion del portal cautivo correspondiente al proyecto WIFI MIBAN_CCS_785037 para validar configuracion de seguridad CPE", "observaciones": "Proyecto de instalacion manual para la ruta MIBAN-3973, fact de ref: MIBAN_CCS_783973", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 15:52:47", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 6, "clave": "BALUR_LAN_792224|rqrcnfgrrcp", "proyecto": "BALUR_LAN_792224", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Los Andes", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO RAZON SOCIAL FUTURLAN785643", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 7, "clave": "BALUR_CLL_792216|rqrcnfgrrcp", "proyecto": "BALUR_CLL_792216", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCLL789157", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 8, "clave": "BALUR_CCS_792213|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792213", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCCS789054", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 11:36:52", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 9, "clave": "BALUR_CCS_792209|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792209", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Sustitucion razon socialFUTURCCS789049", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 11:59:10", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 10, "clave": "BALUR_CCS_792208|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792208", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Sustitucion razon social FUTURCCS789048", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 12:04:10", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 11, "clave": "BALUR_CCS_792217|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792217", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCCS789158", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 12:14:18", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 12, "clave": "BALUR_COC_792212|rqrcnfgrrcp", "proyecto": "BALUR_COC_792212", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO RAZON SOCIAL FUTURCOC789053", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 12:35:16", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 13, "clave": "BALUR_OCC_792214|rqrcnfgrrcp", "proyecto": "BALUR_OCC_792214", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Occidente", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTUROCC789055", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 12:45:23", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 14, "clave": "BALUR_CEN_792215|rqrcnfgrrcp", "proyecto": "BALUR_CEN_792215", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Centro", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO RAZON SOCIAL FUTURCEN789056", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 15, "clave": "BALUR_CCS_792210|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792210", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCCS789051", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 16, "clave": "BALUR_ORI_792219|rqrcnfgrrcp", "proyecto": "BALUR_ORI_792219", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Oriente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO RAZON SOCIAL FUTURORI789160", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 17, "clave": "BALUR_GUA_792211|rqrcnfgrrcp", "proyecto": "BALUR_GUA_792211", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Guayana", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-29", "inicioProy": "", "progreso": "Retrasada 17 día(s)", "estado": "Retrasada", "dias": 17, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "CAMBIO RAZON SOCIAL FUTURGUA789052", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-17 12:19:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 18, "clave": "DANAC_COC_792560|rqrcnfgrrcp", "proyecto": "DANAC_COC_792560", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Danac", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L DANAC 9000 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 19, "clave": "ALIME_OCC_792584|rqrcnfgrrcp", "proyecto": "ALIME_OCC_792584", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Occidente", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9000 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 20, "clave": "ALIME_ORI_792604|rqrcnfgrrcp", "proyecto": "ALIME_ORI_792604", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Oriente", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 20480 Kbps en la localidad se encuentra el L2L ALIME 9842 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 21, "clave": "ALIME_LAN_792586|rqrcnfgrrcp", "proyecto": "ALIME_LAN_792586", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Los Andes", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 20480 Kbps en la localidad se encuentra el L2L ALIME 9002 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 22, "clave": "ALIME_OCC_792602|rqrcnfgrrcp", "proyecto": "ALIME_OCC_792602", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Occidente", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9006 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 23, "clave": "ALIME_CEN_792601|rqrcnfgrrcp", "proyecto": "ALIME_CEN_792601", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9036 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 24, "clave": "ALIME_OCC_792600|rqrcnfgrrcp", "proyecto": "ALIME_OCC_792600", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Occidente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9028 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 25, "clave": "ALIME_ORI_792598|rqrcnfgrrcp", "proyecto": "ALIME_ORI_792598", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Oriente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9027 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 26, "clave": "ALIME_CLL_792597|rqrcnfgrrcp", "proyecto": "ALIME_CLL_792597", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-09", "inicioProy": "", "progreso": "Retrasada 10 día(s)", "estado": "Retrasada", "dias": 10, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 45000 Kbps en la localidad se encuentra el L2L ALIME 9022 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 27, "clave": "ALIME_COC_792603|rqrcnfgrrcp", "proyecto": "ALIME_COC_792603", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-09", "inicioProy": "", "progreso": "Retrasada 10 día(s)", "estado": "Retrasada", "dias": 10, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 20480 Kbps en la localidad se encuentra el L2L ALIME 9840 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 28, "clave": "PEPSI_GUA_792757|rqrcnfgrrcp", "proyecto": "PEPSI_GUA_792757", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Guayana", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9004 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:29:44", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 29, "clave": "ALIME_COC_792581|rqrcnfgrrcp", "proyecto": "ALIME_COC_792581", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 45000 Kbps en la localidad se encuentra el L2L ALIME 9001 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 30, "clave": "PEPSI_LAN_792759|rqrcnfgrrcp", "proyecto": "PEPSI_LAN_792759", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Los Andes", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 20480 Kbps en la localidad se encuentra el L2L ALIME 9136 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 31, "clave": "PEPSI_GUA_792767|rqrcnfgrrcp", "proyecto": "PEPSI_GUA_792767", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Guayana", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9944 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 32, "clave": "PEPSI_LAN_792761|rqrcnfgrrcp", "proyecto": "PEPSI_LAN_792761", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Los Andes", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "EN ESPERA, PROYECTO PARALIZADO", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9666 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-17", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 33, "clave": "PEPSI_ORI_792755|rqrcnfgrrcp", "proyecto": "PEPSI_ORI_792755", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Oriente", "encargado": "Daniela Pozzobon", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9001 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:23:34", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 34, "clave": "PEPSI_CCS_792754|rqrcnfgrrcp", "proyecto": "PEPSI_CCS_792754", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 45000 Kbps en la localidad se encuentra el L2L PEPSI 9012 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 35, "clave": "ALIME_CCS_792587|rqrcnfgrrcp", "proyecto": "ALIME_CCS_792587", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9013 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 36, "clave": "PEPSI_CEN_792764|rqrcnfgrrcp", "proyecto": "PEPSI_CEN_792764", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Centro", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9014 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 37, "clave": "PEPSI_CEN_792758|rqrcnfgrrcp", "proyecto": "PEPSI_CEN_792758", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Centro", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9005 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 38, "clave": "PEPSI_OCC_792762|rqrcnfgrrcp", "proyecto": "PEPSI_OCC_792762", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Occidente", "encargado": "Daniela Pozzobon", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 20480 Kbps en la localidad se encuentra el L2L PEPSI 9303 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:23:34", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 39, "clave": "PEPSI_CCS_792756|rqrcnfgrrcp", "proyecto": "PEPSI_CCS_792756", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9010 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 40, "clave": "IANCA_CLL_792533|rqrcnfgrrcp", "proyecto": "IANCA_CLL_792533", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Iancarina", "tipo": "Modificacion Ancho de Banda", "region": "Centro Llano", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 7 día(s)", "estado": "Retrasada", "dias": 7, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "SERVICIO CON PERDIDAS DE PAQUETES", "observaciones": "MIGPRECIARIO TOMAR COMO REFERENCIA IANCACLL781760 Ampliacion del ID AB de 50Mb A 100Mb Circuito IANCA 3010 CORD 8 903951 67 439736 Contacto Maria Benavides mbenavides corisa com ve 0412 4062010", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 41, "clave": "PEPSI_CCS_792760|rqrcnfgrrcp", "proyecto": "PEPSI_CCS_792760", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Daniela Pozzobon", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 7 día(s)", "estado": "Retrasada", "dias": 7, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9007 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:23:34", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 42, "clave": "BANES_ORI_792829|rqrcnfgrrcp", "proyecto": "BANES_ORI_792829", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Banesco Banco Universal Ca", "tipo": "Instalacion", "region": "Oriente", "encargado": "Zarai Torres", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 7 día(s)", "estado": "Retrasada", "dias": 7, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA DE CHECKLIST", "observaciones": "FACTIBILIDAD ANTERIOR VENCIDA BANESORI762505 MIGPRECIARIO", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 43, "clave": "PEPSI_CCS_792768|rqrcnfgrrcp", "proyecto": "PEPSI_CCS_792768", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 7 día(s)", "estado": "Retrasada", "dias": 7, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA POR CERTIFICACION", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9472 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 44, "clave": "INVER_CCS_792854|rqrcnfgrrcp", "proyecto": "INVER_CCS_792854", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Logistica De Venezuela Loma", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Retrasada 6 día(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "No se tiene acceso al router, en espera de credenciales para configurar CPE", "observaciones": "Ampliacion AB utilizar radio dado de baja de la ruta INVER 3704 coordenadas 10 2537906 66 7047688 20", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 45, "clave": "NVER_CCS_792854|rqrcnfgrrcp", "proyecto": "NVER_CCS_792854", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Logistica De Venezuela Loma", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Retrasada 6 día(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-20", "ultSeg": "2026-11-18", "comentarios": "", "observaciones": "Ampliacion AB utilizar radio dado de baja de la ruta INVER 3704 coordenadas 10 2537906 66 7047688 20", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-16 11:37:16", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 46, "clave": "BANES_COC_792828|rqrcnfgrrcp", "proyecto": "BANES_COC_792828", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Banesco Banco Universal Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Retrasada 6 día(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-24", "ultSeg": "2026-11-20", "comentarios": "EN ESPERA DE CHECKLIST", "observaciones": "factibilidad anterior vencida BANESCOC748184MIGpreciario", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 47, "clave": "IANCA_OCC_792530|rqrcnfgrrcp", "proyecto": "IANCA_OCC_792530", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Iancarina", "tipo": "Modificacion Ancho de Banda", "region": "Occidente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "No", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "MIGPRECIARIO TOMAR COMO REFERENCIA IANCAOCC781759 Ampliacion del ID AB de 50Mb A 100Mb Circuito IANCA 3008 CORD 10 588201 71 674726 Contacto Zulay Acuna zacuna alimentosmary com 0412 1057565", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 48, "clave": "PLATI_COC_792488|rqrcnfgrrcp", "proyecto": "PLATI_COC_792488", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Platinium Textil C.A.", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Jorge Guerra", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "No", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 11 día(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se solicita factibilidad de instalacion para nuevo servicio de MPLS de 10mb para la localidad de Acarigua Acceso 2636160 TARIFARIO DELTA", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:29:44", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 49, "clave": "PEPSI_OCC_792763|rqrcnfgrrcp", "proyecto": "PEPSI_OCC_792763", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Occidente", "encargado": "Elvis Perez", "bandeja": "Requiere seg. CPE?", "cpe": "", "certOk": "No", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 8 día(s)", "estado": "Retrasada", "dias": 8, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "Se requiere evaluar ID 45000 Kbps en la localidad se encuentra el L2L PEPSI 9025 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 50, "clave": "BCVEN_CCS_791915|jccnprvsn", "proyecto": "BCVEN_CCS_791915", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-23", "inicioProy": "", "progreso": "Retrasada 18 día(s)", "estado": "Retrasada", "dias": 18, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9548a 10 MB No contactar a cliente", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 51, "clave": "BCVEN_CCS_792124|jccnprvsn", "proyecto": "BCVEN_CCS_792124", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-22", "inicioProy": "", "progreso": "", "estado": "", "dias": null, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Se solicita la ampliacion del nodo VC0591 a 1 Gbps Actualmente se encuentra en 400 mbps Jorge Guerra", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 12:34:54", "actualiz": "2026-11-16 12:37:50", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 52, "clave": "BCVEN_CCS_791981|jccnprvsn", "proyecto": "BCVEN_CCS_791981", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-22", "inicioProy": "", "progreso": "", "estado": "", "dias": null, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9789 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 12:44:42", "actualiz": "2026-11-16 12:44:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 53, "clave": "BCVEN_CEN_791982|jccnprvsn", "proyecto": "BCVEN_CEN_791982", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "", "inicioProy": "", "progreso": "", "estado": "", "dias": null, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9789 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 12:49:58", "actualiz": "2026-11-16 12:49:58", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 54, "clave": "BCVEN_CCS_791968|jccnprvsn", "proyecto": "BCVEN_CCS_791968", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-23", "inicioProy": "", "progreso": "Retrasada 18 día(s)", "estado": "Retrasada", "dias": 18, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9310 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 12:55:16", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 55, "clave": "BCVEN_CCS_791967|jccnprvsn", "proyecto": "BCVEN_CCS_791967", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-21", "inicioProy": "", "progreso": "Retrasada 22 día(s)", "estado": "Retrasada", "dias": 22, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9311 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 14:30:53", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 56, "clave": "BCVEN_CCS_791966|jccnprvsn", "proyecto": "BCVEN_CCS_791966", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-22", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-18", "ultSeg": "2026-11-16", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9308 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 15:07:14", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 57, "clave": "ALIME_GUA_792329|jccnprvsn", "proyecto": "ALIME_GUA_792329", "tarea": "Ejecucion Provision", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Modificacion Ancho de Banda", "region": "Guayana", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-30", "inicioProy": "", "progreso": "Retrasada 13 día(s)", "estado": "Retrasada", "dias": 13, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "", "observaciones": "MIG PRECIARIO ampliacion de ruta ALIME 3655 a 45000 Kbps", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-17", "carga": "2026-11-17 17:51:19", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 58, "clave": "BANES_COC_792828|jccnprvsn", "proyecto": "BANES_COC_792828", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banesco Banco Universal Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Retrasada 1 día(s)", "estado": "Retrasada", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-23", "ultSeg": "2026-11-19", "comentarios": "EN ESPERA DE CHECKLIST POR PARTE DEL CLIENTE", "observaciones": "factibilidad anterior vencida BANESCOC748184MIGpreciario", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-19", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 59, "clave": "BCVEN_CCS_791965|jccnprvsn", "proyecto": "BCVEN_CCS_791965", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-22", "inicioProy": "", "progreso": "Retrasada 19 día(s)", "estado": "Retrasada", "dias": 19, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9305 a 10 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-17", "carga": "2026-11-17 09:54:25", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 60, "clave": "BCVEN_CCS_791952|jccnprvsn", "proyecto": "BCVEN_CCS_791952", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Casos en espera", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-21", "inicioProy": "", "progreso": "Retrasada 20 día(s)", "estado": "Retrasada", "dias": 20, "fechaCierre": "", "diasPausa": 0, "proxSeg": "2026-11-19", "ultSeg": "2026-11-17", "comentarios": "EN ESPERA DE ADECUACIONES EN SAR8 DE BCV", "observaciones": "MIGPRECIARIO Ampliacion de EL NODO VC0147 a 30 MB", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-21 13:34:42", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 61, "clave": "CLOVE_GUA_792971|jccnprvsn", "proyecto": "CLOVE_GUA_792971", "tarea": "Ejecucion Provision", "servicio": "Internet dedicado", "cliente": "Clover Internacional, C.A.", "tipo": "Modificacion Ancho de Banda", "region": "Guayana", "encargado": "Elvis Perez", "bandeja": "Aprovisionados del día", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-17 11:51:13", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se solicita estudio de factibilidad de ampliacion de AB de 20mb a 30mb circuito localidad Clover Puerto Ordaz Zi Los Pinos", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-17 09:12:39", "actualiz": "2026-11-17 09:12:39", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 62, "clave": "EVANS_CCS_792495|rqrcnfgrrcp", "proyecto": "EVANS_CCS_792495", "tarea": "Configurar CPE", "servicio": "Internet dedicado", "cliente": "Travieso Evans", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Aprovisionados del día", "cpe": "Sí", "certOk": "Sí", "revisado": "No", "inicioFase": "2026-11-04", "inicioProy": "2026-10-29", "progreso": "Retrasada 13 día(s)", "estado": "Retrasada", "dias": 13, "fechaCierre": "2026-11-23 15:48", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG PRECIARIO 100 MB 10 49671 66 84631", "accion": "Seguridad CPE: el CPE está cotizado en la planilla flotante. Configurar el CPE.", "ingreso": "2026-11-23", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-23 08:29:35", "planCert": "2026-11-20", "segCpe": "2026-11-23 15:48", "fechaRev": ""}, {"rowIdx": 63, "clave": "ACTIV_ORI_792964|rqrcnfgrrcp", "proyecto": "ACTIV_ORI_792964", "tarea": "Configurar CPE", "servicio": "MPLS", "cliente": "Banco Activo", "tipo": "Instalacion L2L", "region": "Oriente", "encargado": "Zarai Torres", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "2026-11-19 08:27:42", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "10 1993019 64 7283243 13", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-21", "carga": "2026-11-16 16:40:41", "actualiz": "2026-11-16 16:40:41", "planCert": "2026-11-19", "segCpe": "2026-11-19 08:27:42", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 64, "clave": "SUMIN_CCS_792630|nlssprvsnccs", "proyecto": "SUMIN_CCS_792630", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Sumindu", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Daniela Pozzobon", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-17 11:50:47", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG CPA cabecera 2127180800 SUMIN-7001 30 sesiones 100 extensiones, conserva numeracion", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-16 17:09:20", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 65, "clave": "BANPR_CCS_791768|rqrcnfgrrcp", "proyecto": "BANPR_CCS_791768", "tarea": "Configurar CPE", "servicio": "MPLS", "cliente": "Banco Provincial", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Revisados", "cpe": "Sí", "certOk": "", "revisado": "Sí", "inicioFase": "2026-10-14", "inicioProy": "", "progreso": "Retrasada 22 dia(s)", "estado": "Retrasada", "dias": 22, "fechaCierre": "2026-11-17 22:13:35", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "SE REQUIERE MPLS DE 10MB EN LA OFIC SANTA MONICA 15 Coordenadas 10 4781084 66 8931729 17z Contacto Yosber Mambel Telf 0426 3223124", "accion": "Seguridad CPE: el CPE está cotizado en la planilla flotante. Configurar el CPE.", "ingreso": "2026-11-17", "carga": "2026-11-15 23:37:11", "actualiz": "2026-11-15 23:37:11", "planCert": "", "segCpe": "2026-11-17 22:13:35", "fechaRev": "2026-11-17 22:13:35"}, {"rowIdx": 66, "clave": "ENCES_COC_792724|rqrcnfgrrcp", "proyecto": "ENCES_COC_792724", "tarea": "Configurar CPE", "servicio": "Internet dedicado", "cliente": "Provencesa S A", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Antony Fernandez", "bandeja": "Revisados", "cpe": "Sí", "certOk": "Sí", "revisado": "Sí", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 6 día(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "2026-11-21 22:53:30", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps por FOA en la localidad se encuentra el L2L ALIME FAL2L003 el cual sera desinstalado despues de certificar el ID", "accion": "Seguridad CPE: el CPE está cotizado en la planilla flotante. Configurar el CPE.", "ingreso": "2026-11-22", "carga": "2026-11-15 23:23:34", "actualiz": "2026-11-21 13:34:42", "planCert": "2026-11-20", "segCpe": "2026-11-21 22:53:30", "fechaRev": "2026-11-22 00:38:07"}, {"rowIdx": 67, "clave": "PEPSI_CCS_792768|jccnprvsn", "proyecto": "PEPSI_CCS_792768", "tarea": "Ejecucion Provision", "servicio": "Internet dedicado", "cliente": "Pepsi-Cola Venezuela, C.A.", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-16 16:51:51", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L PEPSI 9472 el cual sera desinstalado despues de certificar el ID", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 68, "clave": "BPLAZ_COC_792974|jccnprvsn", "proyecto": "BPLAZ_COC_792974", "tarea": "Ejecucion Provision", "servicio": "Internet dedicado", "cliente": "Banco Plaza", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Elvis Perez", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-17 17:42:15", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se trata de un servicio de ID de 50 mbps en la localidad de La Riberena Coordenadas 10 060952957830692 69 29392135767115", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-17 17:21:56", "actualiz": "2026-11-17 17:21:56", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 69, "clave": "SUMIN_CEN_792636|nlssprvsnccs", "proyecto": "SUMIN_CEN_792636", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Sumindu", "tipo": "Instalacion", "region": "Centro", "encargado": "Elvis Perez", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-17 11:50:20", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG_CPA a TRONCAL SIP CABECERA: 2412009550 Numeración a migrar: 2412009550-2412009599", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-17 11:50:04", "actualiz": "2026-11-17 11:50:04", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 70, "clave": "IMDCP_CCS_792939|jccnprvsn", "proyecto": "IMDCP_CCS_792939", "tarea": "Ejecucion Provision", "servicio": "Internet dedicado", "cliente": "Instituto Municipal De Credito Popular", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-19", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-19 16:49:43", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG PRECIARIO SE REQUIERE AMPLIAR A 400MB LA RUTA IMDCP 3510", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-19 15:13:07", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 71, "clave": "BCVEN_CCS_791879|jccnprvsn", "proyecto": "BCVEN_CCS_791879", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-19", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-19 16:48:35", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9883 a 10 Mb No contactaar a cliente", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-19 15:13:07", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 72, "clave": "BCVEN_CCS_791880|jccnprvsn", "proyecto": "BCVEN_CCS_791880", "tarea": "Ejecucion Provision", "servicio": "MPLS", "cliente": "Banco Central De Venezuela", "tipo": "Modificacion Ancho de Banda L2L Estrella", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-19", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-19 16:48:39", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIGPRECIARIO Ampliacion de la ruta BCVEN 9882 a 10 MB No contactaar a cliente", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-19 15:13:07", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 73, "clave": "MOLVI_CLL_792608|nlssprvsnccs", "proyecto": "MOLVI_CLL_792608", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Motores La Victoria", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Daniela Pozzobon", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-17 17:43:07", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG_ CPA SE TRATA DE PROYECTO Clientes AXE Maracay Migracion CPA a Troncal Sip Circuito MOLVI-7001 Cabecera 2444007100 AL 2444007149 Tomar Ref fact ant MOLVI_CLL_779047 LA VICTORIA 15 SESIONES 50 EXT CABECERA SE REQUIERE BIDIRECCIONAL Contacto Cliver Rojas 0414-5861969 crojas@maquinascamiones.com.ve", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-17 11:56:08", "actualiz": "2026-11-17 11:56:08", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 74, "clave": "INDSA_OCC_792741|nlssprvsnccs", "proyecto": "INDSA_OCC_792741", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Indusalca", "tipo": "Instalacion", "region": "Occidente", "encargado": "Daniela Pozzobon", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-20", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-21 07:54:51", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG CPA Se trata de Proyecto Clientes AXE Maracaibo MIG CPA a TROCAL SIP Posee UM en Localidad con servicio de CPA INDSA-7001. DESEA 15 SESIONES 50 EXTENSIONES. CABECERA 2612008150 EXTENSIONES VA DESDE LA 2612008150 A LA 261 2008199", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-20 09:13:54", "actualiz": "2026-11-20 09:13:54", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 14:41:26"}, {"rowIdx": 75, "clave": "MOVIS_CCS_793002|rqrprvsn", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere Provision?", "servicio": "Zona WIFI Movistar", "cliente": "Movistar", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "2026-11-17 11:45:51", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de Zona Wifi; REF: MOVIS_CCS_782723; Ubicacion: Evento Movistar - CC. Cerro Verde; AB: 400Mb; 4 APS Aruba Enterprise", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-16 16:40:41", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 76, "clave": "FIBER_LAN_792323|nlssprvsnccs", "proyecto": "FIBER_LAN_792323", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Fibertech", "tipo": "Instalacion", "region": "Los Andes", "encargado": "Zarai Torres", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-20", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-21 07:55:04", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "TRONCAL SIP NUEVA 15 SESIONES 50 EXTENSIONES EL VIGIA EDO MERIDA CONTACTO JONATHAN ARELLANO 4147000568", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-20 09:13:54", "actualiz": "2026-11-20 09:13:54", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 14:52:53"}, {"rowIdx": 77, "clave": "PROMI_COC_792274|nlssprvsnccs", "proyecto": "PROMI_COC_792274", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Produmil Ca", "tipo": "Instalacion", "region": "Centro Occidente", "encargado": "Zarai Torres", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-20", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-21 07:55:04", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG CPA PROYECTO Clientes AXE Barquisimeto Migracion CPA a Troncal Sip Circuito PROMI-7001 Cabeceras 2514209000 15 SESIONES 50 SE REQUIERE BIDIRECCIONAL Contacto ALEJANDRO MEDINA 04149522161 informatica.produmil@gmail.com", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-20 09:13:54", "actualiz": "2026-11-20 09:13:54", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 14:58:13"}, {"rowIdx": 78, "clave": "SUMIN_ORI_792641|nlssprvsnccs", "proyecto": "SUMIN_ORI_792641", "tarea": "Analisis Provision Acceso", "servicio": "Troncal SIP", "cliente": "Sumindu", "tipo": "Instalacion", "region": "Oriente", "encargado": "Daniela Pozzobon", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-20", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-21 07:55:04", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIG_CPA a TRONCAL SIP CABECERA: 2815000700 Numeracion a migrar: 2815000700-2815000749 15 SESIONES 50 EXTENSIONES BIDIRECCIONALES", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-20 09:13:54", "actualiz": "2026-11-20 09:13:54", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 15:05:57"}, {"rowIdx": 79, "clave": "BANPR_CLL_791765|rqrcnfgrrcp", "proyecto": "BANPR_CLL_791765", "tarea": "Configurar CPE", "servicio": "MPLS", "cliente": "Banco Provincial", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Jorge Guerra", "bandeja": "Revisados", "cpe": "Sí", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-20", "inicioProy": "", "progreso": "Al dia (Quedan 2 dias)", "estado": "Al día", "dias": 2, "fechaCierre": "2026-11-21 11:51:49", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "SE GENERA NUEVA FACT PARA SUSTITUIR LA ANTERIOR BANPRCLL782581 QUE SE ENCUENTRA VENCIDA PARA NUEVO ENLACE MPLS DE 10MB EN LA OFIC TURMERO 0138 Coordenadas 10 2233884 67 4757994 17z Contacto Yosber Mambel Telf 0426 3223124", "accion": "Seguridad CPE: el CPE está cotizado en la planilla flotante. Configurar el CPE.", "ingreso": "2026-11-21", "carga": "2026-11-21 11:51:16", "actualiz": "2026-11-21 11:51:16", "planCert": "", "segCpe": "2026-11-21 11:51:49", "fechaRev": "2026-11-21 11:53:04"}, {"rowIdx": 80, "clave": "IANCA_CCS_793010|nlssprvsnccs", "proyecto": "IANCA_CCS_793010", "tarea": "Analisis Provision Acceso", "servicio": "Internet dedicado", "cliente": "Iancarina", "tipo": "Reingenier�a de Dise�o de la Red", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "Revisados", "cpe": "", "certOk": "", "revisado": "Sí", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "2026-11-17 09:12:54", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se carga reingenieria por cambio de Aliado de THUNDERNET a NETUNO.", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-16 16:40:41", "actualiz": "2026-11-16 16:40:41", "planCert": "", "segCpe": "", "fechaRev": "2026-11-21 13:36:33"}, {"rowIdx": 81, "clave": "ALIME_CLL_792596|rqrcnfgrrcp", "proyecto": "ALIME_CLL_792596", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Zarai Torres", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 3 dia(s)", "estado": "Retrasada", "dias": 3, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se requiere evaluar ID 45000 Kbps en la localidad se encuentra el L2L ALIME 9004 el cual sera desinstalado despues de certificar el ID", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:11:46", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 82, "clave": "MOVIS_CCS_792258|rqrprvsn", "proyecto": "MOVIS_CCS_792258", "tarea": "Requiere Provision?", "servicio": "MUX", "cliente": "Movistar", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se carga proyecto para el equipo SAR8 BCV CCS CAXBCVCCS7705SAR801", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-16 17:09:20", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 83, "clave": "CHEVR_CCS_792866|rqrprvsn", "proyecto": "CHEVR_CCS_792866", "tarea": "Requiere Provision?", "servicio": "MPLS", "cliente": "Chevron", "tipo": "Migracion y Reconfiguracion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red; Circuito: CHEVR-9005; REF: CHEVR_CCS_786094. Proyecto para migracion de servicios de red para mudar los servicios, de la tarjeta 1/2, a la tarjeta 1/4 del SAR-8 de Cubo Negro. Servicio en puerto 1/2/6 comparte puerto con circuito CHEVR-9002", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-15 23:14:58", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 84, "clave": "BALUR_CCS_792218|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792218", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "Sí", "revisado": "No", "inicioFase": "2026-10-27", "inicioProy": "", "progreso": "Retrasada 14 dia(s)", "estado": "Retrasada", "dias": 14, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "EN ESPERA POR CLIENTE, POSIBLE NUEVA FACTIBILIDAD POR F.O", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCCS789159", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-20", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 11:37:16", "planCert": "2026-11-19", "segCpe": "", "fechaRev": ""}, {"rowIdx": 85, "clave": "ESTLA_CCS_792811|rqrcnfgrrcp", "proyecto": "ESTLA_CCS_792811", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Estelar", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "Sí", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Retrasada 2 dia(s)", "estado": "Retrasada", "dias": 2, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "AMPLIACION 155000 KBPS RUTA ESTLA 3065", "accion": "Seguridad CPE: el CPE está cotizado en la planilla flotante. Configurar el CPE.", "ingreso": "2026-11-20", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 11:37:16", "planCert": "2026-11-19", "segCpe": "", "fechaRev": ""}, {"rowIdx": 86, "clave": "MOVIS_CCS_793002|rqrcnfgrrcp", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere configurar CPE?", "servicio": "Zona WIFI Movistar", "cliente": "Movistar", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-17", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de Zona Wifi; REF: MOVIS_CCS_782723; Ubicacion: Evento Movistar - CC. Cerro Verde; AB: 400Mb; 4 APS Aruba Enterprise", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-17 11:45:21", "actualiz": "2026-11-17 11:45:21", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 87, "clave": "RATIO_CCS_792880|rqrprvsn", "proyecto": "RATIO_CCS_792880", "tarea": "Requiere Provision?", "servicio": "Datos privados", "cliente": "Ratio Casa De Bolsa Ca", "tipo": "Migracion y Reconfiguracion", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red Circuito RATIO-61001 REF RATIO_CCS_782692, Proyecto para migracion de servicios de red para mudar los servicios de la tarjeta 1/2 a la tarjeta 1/4 del SAR-8 de Cubo Negro Servicio en puerto 1/2/2", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 88, "clave": "PCECC_CCS_792877|rqrprvsn", "proyecto": "PCECC_CCS_792877", "tarea": "Requiere Provision?", "servicio": "Internet dedicado", "cliente": "Pcec Cabimas", "tipo": "Migración de Servicios Red", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red Circuito PCECC-3000 REF PCECC_CCS_791824, Proyecto para migracion de servicios de red para mudar los servicios de la tarjeta 1/2 a la tarjeta 1/4 del SAR-8 de Cubo Negro Servicio en puerto 1/2/3", "accion": "Tipo 'Migración de Servicios Red': Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 89, "clave": "PRCCG_CCS_792721|dsncrprcnrtdpstvsnrtmntylbrcnnmrcn", "proyecto": "PRCCG_CCS_792721", "tarea": "Desincorporación ruta, dipositivos, enrutamiento y liberacion numeración", "servicio": "CPA", "cliente": "Prc 333", "tipo": "Desinstalacion", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-12", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se genera proyecto desintalacion : Ruta:PRCCG-7004 Cabecera:2126282000", "accion": "Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-16 17:22:07", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 90, "clave": "BANME_CCS_792876|rqrprvsn", "proyecto": "BANME_CCS_792876", "tarea": "Requiere Provision?", "servicio": "Datos privados", "cliente": "Banco Mercantil", "tipo": "Migración de Servicios Red", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red Circuito BANME-9015 REF BANME_CCS_784243, Proyecto para migracion de servicios de red para mudar los servicios de la tarjeta 1/2 a la tarjeta 1/4 del SAR-8 de Cubo Negro Servicio en puerto 1/2/4", "accion": "Tipo 'Migración de Servicios Red': Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 91, "clave": "MINEX_CCS_792549|rqrcnfgrrcp", "proyecto": "MINEX_CCS_792549", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Ministerio De Relaciones Exteriores", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-10", "inicioProy": "", "progreso": "Retrasada 4 dia(s)", "estado": "Retrasada", "dias": 4, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "se requiere actualizar factibilidad ya aprobada por 1GB MINEXCCS789025 ya que el cliente requiere 100MB", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 11:37:16", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 92, "clave": "DIREC_CCS_792874|rqrprvsn", "proyecto": "DIREC_CCS_792874", "tarea": "Requiere Provision?", "servicio": "Datos privados", "cliente": "Directpay Ca", "tipo": "Migración de Servicios Red", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red Circuito DIREC-61000 REF DIREC_CCS_784571 Proyecto para migracion de servicios de red para mudar los servicios de la tarjeta 1 2 a la tarjeta 1 4 del SAR-8 de Cubo Negro Servicio en puerto 1 2 5", "accion": "Tipo 'Migración de Servicios Red': Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 93, "clave": "TUNAL_COC_792748|rqrcnfgrrcp", "proyecto": "TUNAL_COC_792748", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "El Tunal Ca", "tipo": "Modificacion Ancho de Banda", "region": "Centro Occidente", "encargado": "Zarai Torres", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 2 dia(s)", "estado": "Retrasada", "dias": 2, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Ampliacion del ID AB de 20Mb a 50Mb circuito TUNAL 3349 Sede La Vaquera Coord 9 943472458727744 69 67791345353018 Contacto Gary Ruiz 04166560319 gary ruiz eltunal com", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:11:46", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 94, "clave": "BALUR_CCS_792223|rqrcnfgrrcp", "proyecto": "BALUR_CCS_792223", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Representaciones Ulab 24 Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Jorge Guerra", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-10-29", "inicioProy": "", "progreso": "Retrasada 13 dia(s)", "estado": "Retrasada", "dias": 13, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "CAMBIO DE RAZON SOCIAL FUTURCCS789165", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-17 12:40:38", "actualiz": "2026-11-17 12:40:38", "planCert": "2026-11-17", "segCpe": "", "fechaRev": ""}, {"rowIdx": 95, "clave": "ALIME_CLL_792595|rqrcnfgrrcp", "proyecto": "ALIME_CLL_792595", "tarea": "Configurar CPE", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Centro Llano", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "Sí", "revisado": "No", "inicioFase": "2026-11-09", "inicioProy": "", "progreso": "Retrasada 9 día(s)", "estado": "Retrasada", "dias": 9, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9020 el cual sera desinstalado despues de certificar el ID", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-21", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-21 13:34:42", "planCert": "2026-11-20", "segCpe": "", "fechaRev": ""}, {"rowIdx": 96, "clave": "TUNAL_COC_792746|rqrcnfgrrcp", "proyecto": "TUNAL_COC_792746", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "El Tunal Ca", "tipo": "Modificacion Ancho de Banda", "region": "Centro Occidente", "encargado": "Zarai Torres", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 2 dia(s)", "estado": "Retrasada", "dias": 2, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Tomar como ref TUNALCOC789937 Ampliacion ID AB de 10Mb a 20Mb EVALUAR POR RADIO ENLACE circuito TUNAL FAID009 Sede Mercabar Contacto Luis Perez 04145126874 hernan perez eltunal com", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:11:46", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 97, "clave": "MOVIS_CEN_792675|rqrprvsn", "proyecto": "MOVIS_CEN_792675", "tarea": "Requiere Provision?", "servicio": "MUX", "cliente": "Movistar", "tipo": "Instalacion", "region": "Centro", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-05", "inicioProy": "", "progreso": "Retrasada 7 dia(s)", "estado": "Retrasada", "dias": 7, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "1. Se carga proyecto para la instalacion de un equipo ACX7024 en ET SAMBIL VALENCIA.", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-16 11:37:16", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 98, "clave": "IANCA_CCS_792534|rqrcnfgrrcp", "proyecto": "IANCA_CCS_792534", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Iancarina", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 6 dia(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "MIGPRECIARIO Ampliacion del ID AB de 50Mb A 100Mb Circuito IANCA 3011 CORD 10 476870 66 962323 Contacto Ekarin Serni eserni alimentosmary com 0412 5185209", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 11:37:16", "planCert": "2026-11-17", "segCpe": "", "fechaRev": ""}, {"rowIdx": 99, "clave": "CHEVR_CCS_792870|rqrprvsn", "proyecto": "CHEVR_CCS_792870", "tarea": "Requiere Provision?", "servicio": "MPLS", "cliente": "Chevron", "tipo": "Migración de Servicios Red", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto manual de migracion de servicios de Red Circuito CHEVR-9002 REF CHEVR CCS 777103 Proyecto para migracion de servicios de red para mudar los servicios de la tarjeta 1 2 a la tarjeta 1 4 del SAR-8 de Cubo Negro Servicio en puerto 1 2 6 comparte puerto con circuito CHEVR-90025", "accion": "Tipo 'Migración de Servicios Red': Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:29:44", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 100, "clave": "MOVIS_LAN_793103|dsncrprrrtlgc", "proyecto": "MOVIS_LAN_793103", "tarea": "Desincorporar ruta lógica", "servicio": "Datos privados", "cliente": "Movistar", "tipo": "Desinstalacion", "region": "Los Andes", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-19", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto para desinstalacion del equipo SARM01 de la ET CASIGUA SAXCASIGUA7705SARM01", "accion": "Esta fase no se toca.", "ingreso": "2026-11-19", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-19 15:13:07", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 101, "clave": "ALIME_CCS_792585|rqrcnfgrrcp", "proyecto": "ALIME_CCS_792585", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Alimentos Polar Comercial Ca", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-06", "inicioProy": "", "progreso": "Retrasada 6 dia(s)", "estado": "Retrasada", "dias": 6, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se requiere evaluar ID 30720 Kbps en la localidad se encuentra el L2L ALIME 9999 el cual sera desinstalado despues de certificar el ID", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 11:37:16", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 102, "clave": "MOVIS_CLL_792950|dsncrprrdtsnbdndyrt", "proyecto": "MOVIS_CLL_792950", "tarea": "Desincorporar datos en BDU (nodo y ruta)", "servicio": "MUX", "cliente": "Movistar", "tipo": "Desinstalacion", "region": "Centro Llano", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "1- Se carga proyecto para la desinstalacion del equipo SAR M de SAN JACINTO YAXSANJACINTO7705SARM01, se desincorporara solo chasis, los modulos DSX se reutilizaran para el SAR 8", "accion": "Esta fase no se toca.", "ingreso": "2026-11-15", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 103, "clave": "MOVIS_CCS_793097|dsncrprrrtlgc", "proyecto": "MOVIS_CCS_793097", "tarea": "Desincorporar ruta logica", "servicio": "MUX", "cliente": "Movistar", "tipo": "Desinstalacion Tarjeta", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-18", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se carga proyecto para la desinstalacion de una tarjeta E1 en el SAR 8 de TORRE ILSE CAXTORREILSE7705SAR801.", "accion": "Esta fase no se toca.", "ingreso": "2026-11-19", "carga": "2026-11-19 15:12:37", "actualiz": "2026-11-19 15:13:07", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 104, "clave": "ESTLA_CCS_792752|rqrcnfgrrcp", "proyecto": "ESTLA_CCS_792752", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Estelar", "tipo": "Modificacion Ancho de Banda", "region": "Gran Caracas", "encargado": "Zarai Torres", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "No", "certOk": "", "revisado": "No", "inicioFase": "2026-11-11", "inicioProy": "", "progreso": "Retrasada 2 dia(s)", "estado": "Retrasada", "dias": 2, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "TIENE SEGURIDAD CPE APLICADA", "observaciones": "AMPLIACION 155000 KBPS RUTA ESTLA 3001", "accion": "No requiere seguridad CPE: avanzar la fase y documentar que NO REQUIERE CPE. No cuenta como aprovisionamiento.", "ingreso": "2026-11-18", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-15 23:11:46", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 105, "clave": "CEEAP_LAN_791781|rqrmntr", "proyecto": "CEEAP_LAN_791781", "tarea": "Requiere Monitoreo?", "servicio": "MPLS", "cliente": "Banco Digital De Los Trabajadores Banco Universal Ca", "tipo": "Instalacion L2L", "region": "Los Andes", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-14", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "ACTUALIZAR FACTIBILIDAD VENCIDA CEEAPLAN776672", "accion": "Avanzar fase y responder NO (no la lleva Provisión).", "ingreso": "2026-11-15", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-15 23:14:58", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 106, "clave": "ACCAI_CCS_792324|rqrcnfgrrcp", "proyecto": "ACCAI_CCS_792324", "tarea": "Requiere configurar CPE?", "servicio": "Internet dedicado", "cliente": "Asoc Civil Centro De Aten Nutricional Infantil Antimano", "tipo": "Instalacion", "region": "Gran Caracas", "encargado": "Elvis Perez", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-10-30", "inicioProy": "", "progreso": "Retrasada 11 dia(s)", "estado": "Retrasada", "dias": 11, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "ROUTER APAGADO, ESCALAR CON CERTIFICACIONES", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-15 23:14:58", "actualiz": "2026-11-16 09:14:45", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 107, "clave": "MOVIS_CLL_792952|rqrcnfgrrcp", "proyecto": "MOVIS_CLL_792952", "tarea": "Requiere configurar CPE?", "servicio": "MUX", "cliente": "Movistar", "tipo": "Migración de Servicios Red", "region": "Centro Llano", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Se carga migracion para mudar servicios del SAR M de YAXSANJACINTO7705SARM01 hacia el SAR 8 de YAXSANJACINTO7705SAR801 de SAN JACINTO.", "accion": "Tipo 'Migración de Servicios Red': Esta fase no se toca.", "ingreso": "2026-11-16", "carga": "2026-11-16 16:40:41", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 108, "clave": "MOVIS_CCS_793017|dsncrprrrtlgc", "proyecto": "MOVIS_CCS_793017", "tarea": "Desincorporar ruta logica", "servicio": "MUX", "cliente": "Movistar", "tipo": "Desinstalacion Tarjeta", "region": "Gran Caracas", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 1 dias)", "estado": "Al día", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "1. Se carga proyecto para la desinstalacion de una tarjeta E1 en el SAR 8 de BCV CARACAS CAXBCVCCS7705SAR801.", "accion": "Esta fase no se toca.", "ingreso": "2026-11-16", "carga": "2026-11-16 16:40:41", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 109, "clave": "FPOLA_CCS_792898|rqrprvsn", "proyecto": "FPOLA_CCS_792898", "tarea": "Requiere Provision?", "servicio": "Internet dedicado", "cliente": "Fundacion Empresas Polar", "tipo": "Demo Mod. Ancho de Banda", "region": "Gran Caracas", "encargado": "Daniela Pozzobon", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-13", "inicioProy": "", "progreso": "Retrasada 1 dia(s)", "estado": "Retrasada", "dias": 1, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Proyecto de Manual de Demo Ampliacion; REF: FPOLA_CCS_792510 Ampliacion solicitada el viernes 30/10 y se entrego el lunes 02/11 despues de realizar el cambio de IDO del radio Ceragon IP 10 a IP20 tanto en celda como en cliente", "accion": "Provisión realiza la fase: realizar provisionamiento.", "ingreso": "2026-11-16", "carga": "2026-11-15 23:11:46", "actualiz": "2026-11-16 08:53:11", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 110, "clave": "SOFIT_LAN_792968|rqrcnfgrrcp", "proyecto": "SOFIT_LAN_792968", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Banco Sofitasa", "tipo": "Instalacion L2L", "region": "Los Andes", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "Solicitud de Fcatibilidad para L2L Mallado de 10240Kbps Red de Agencias VLAN 991 Sede Rubio Contacto Luis Sanchez 04247596057 y 04127939422", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-16 17:09:20", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}, {"rowIdx": 111, "clave": "INTTT_ORI_792940|rqrcnfgrrcp", "proyecto": "INTTT_ORI_792940", "tarea": "Requiere configurar CPE?", "servicio": "MPLS", "cliente": "Instituto Nacional De Transporte Terrestre", "tipo": "Instalacion L2L", "region": "Oriente", "encargado": "", "bandeja": "NO REQUIERE PROVISIÓN", "cpe": "", "certOk": "", "revisado": "No", "inicioFase": "2026-11-16", "inicioProy": "", "progreso": "Al dia (Quedan 0 dias)", "estado": "Al día", "dias": 0, "fechaCierre": "", "diasPausa": 0, "proxSeg": "", "ultSeg": "", "comentarios": "", "observaciones": "COORDENADAS 10 652685236398943 63 25827646196482", "accion": "Seguridad CPE: verificar si el CPE está cotizado en la planilla flotante e indicarlo en la columna 'CPE cotizado' (Sí/No).", "ingreso": "2026-11-16", "carga": "2026-11-16 17:09:20", "actualiz": "2026-11-16 17:09:20", "planCert": "", "segCpe": "", "fechaRev": ""}], "events": [{"fecha": "2026-11-23 15:50:22", "proyecto": "REPSO_ORI_793240", "tarea": "Analisis Provision Acceso", "accion": "Carga", "ant": "", "nueva": "Asignados / En proceso", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-23 15:48", "proyecto": "EVANS_CCS_792495", "tarea": "Configurar CPE", "accion": "Movimiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Provisionado"}, {"fecha": "2026-11-22 22:41:31", "proyecto": "MIBAN_CCS_785036", "tarea": "Requiere configurar CPE?", "accion": "Seguimiento", "ant": "Requiere seg. CPE?", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-22 22:20:29", "proyecto": "BANPR_COC_780850", "tarea": "Requiere configurar CPE?", "accion": "Seguimiento", "ant": "Requiere seg. CPE?", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 11:53:04", "proyecto": "BANPR_CLL_791765", "tarea": "CONFIGURAR CPE", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": "Revisado"}, {"fecha": "2026-11-21 11:51:49", "proyecto": "BANPR_CLL_791765", "tarea": "CONFIGURAR CPE", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Jorge Guerra", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-21 11:51:16", "proyecto": "BANPR_CLL_791765", "tarea": "CONFIGURAR CPE", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 15:05:57", "proyecto": "SUMIN_ORI_792641", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": "Revisado"}, {"fecha": "2026-11-21 07:55:04", "proyecto": "SUMIN_ORI_792641", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Daniela Pozzobon", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-20 09:13:54", "proyecto": "SUMIN_ORI_792641", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-21 14:58:13", "proyecto": "PROMI_COC_792274", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": "Revisado"}, {"fecha": "2026-11-21 07:55:04", "proyecto": "PROMI_COC_792274", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Zarai Torres", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-20 09:13:54", "proyecto": "PROMI_COC_792274", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-21 14:52:53", "proyecto": "FIBER_LAN_792323", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": "Revisado"}, {"fecha": "2026-11-21 07:55:04", "proyecto": "FIBER_LAN_792323", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Zarai Torres", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-20 09:13:54", "proyecto": "FIBER_LAN_792323", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-20 09:13:54", "proyecto": "QUIBA_CLL_792779", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Asignados / En proceso", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 14:41:26", "proyecto": "INDSA_OCC_792741", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": "Revisado"}, {"fecha": "2026-11-21 07:54:51", "proyecto": "INDSA_OCC_792741", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Daniela Pozzobon", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-20 09:13:54", "proyecto": "INDSA_OCC_792741", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-19 15:12:37", "proyecto": "BANES_COC_792828", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": "Nueva fase"}, {"fecha": "2026-11-19 15:12:37", "proyecto": "MOVIS_CCS_793097", "tarea": "Desincorporar ruta logica", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "BCVEN_CCS_791880", "tarea": "Ejecucion Provision", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": "Revisado"}, {"fecha": "2026-11-19 16:48:39", "proyecto": "BCVEN_CCS_791880", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Jorge Guerra", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-19 15:12:37", "proyecto": "BCVEN_CCS_791880", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "BCVEN_CCS_791879", "tarea": "Ejecucion Provision", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": "Revisado"}, {"fecha": "2026-11-19 16:48:35", "proyecto": "BCVEN_CCS_791879", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Jorge Guerra", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-19 15:12:37", "proyecto": "BCVEN_CCS_791879", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-19 15:12:37", "proyecto": "MOVIS_LAN_793103", "tarea": "Desincorporar ruta lógica", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "IMDCP_CCS_792939", "tarea": "Ejecucion Provision", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": "Revisado"}, {"fecha": "2026-11-19 16:49:43", "proyecto": "IMDCP_CCS_792939", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Zarai Torres", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-19 15:12:37", "proyecto": "IMDCP_CCS_792939", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-17 17:51:19", "proyecto": "ALIME_GUA_792329", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "BPLAZ_COC_792974", "tarea": "Ejecucion Provision", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": "Revisado"}, {"fecha": "2026-11-17 17:42:15", "proyecto": "BPLAZ_COC_792974", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-17 17:21:56", "proyecto": "BPLAZ_COC_792974", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-17 15:52:47", "proyecto": "MIBAN_CCS_785036", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-17 12:45:23", "proyecto": "BALUR_OCC_792214", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 12:40:38", "proyecto": "BALUR_CCS_792223", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 12:35:16", "proyecto": "BALUR_COC_792212", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 12:19:58", "proyecto": "BALUR_GUA_792211", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 12:14:18", "proyecto": "BALUR_CCS_792217", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 12:04:10", "proyecto": "BALUR_CCS_792208", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 11:59:10", "proyecto": "BALUR_CCS_792209", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "MOLVI_CLL_792608", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": "Revisado"}, {"fecha": "2026-11-17 17:43:07", "proyecto": "MOLVI_CLL_792608", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Daniela Pozzobon", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-17 11:56:08", "proyecto": "MOLVI_CLL_792608", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "SUMIN_CEN_792636", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": "Revisado"}, {"fecha": "2026-11-17 11:50:20", "proyecto": "SUMIN_CEN_792636", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-17 11:50:04", "proyecto": "SUMIN_CEN_792636", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-17 11:45:21", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Jorge Guerra", "detalle": "Nueva fase"}, {"fecha": "2026-11-17 11:36:52", "proyecto": "BALUR_CCS_792213", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 09:54:25", "proyecto": "BCVEN_CCS_791965", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 11:51:13", "proyecto": "CLOVE_GUA_792971", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-17 09:12:39", "proyecto": "CLOVE_GUA_792971", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-16 17:09:20", "proyecto": "MOVIS_CCS_792258", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "SUMIN_CCS_792630", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": "Revisado"}, {"fecha": "2026-11-17 11:50:47", "proyecto": "SUMIN_CCS_792630", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Daniela Pozzobon", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-16 17:09:20", "proyecto": "SUMIN_CCS_792630", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-16 17:09:20", "proyecto": "INTTT_ORI_792940", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-16 17:09:20", "proyecto": "SOFIT_LAN_792968", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "ACTIV_ORI_792964", "tarea": "CONFIGURAR CPE", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": "Revisado"}, {"fecha": "2026-11-19 08:27:42", "proyecto": "ACTIV_ORI_792964", "tarea": "CONFIGURAR CPE", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Zarai Torres", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-16 16:40:41", "proyecto": "ACTIV_ORI_792964", "tarea": "CONFIGURAR CPE", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-16 16:40:41", "proyecto": "MOVIS_CCS_793017", "tarea": "Desincorporar ruta logica", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-16 16:40:41", "proyecto": "MOVIS_CLL_792952", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "IANCA_CCS_793010", "tarea": "Analisis Provision Acceso", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": "Revisado"}, {"fecha": "2026-11-17 09:12:54", "proyecto": "IANCA_CCS_793010", "tarea": "Analisis Provision Acceso", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-16 16:40:41", "proyecto": "IANCA_CCS_793010", "tarea": "Analisis Provision Acceso", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere Provision?", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": "Revisado"}, {"fecha": "2026-11-17 11:45:51", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere Provision?", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Jorge Guerra", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-16 16:40:41", "proyecto": "MOVIS_CCS_793002", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 15:07:14", "proyecto": "BCVEN_CCS_791966", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 14:30:53", "proyecto": "BCVEN_CCS_791967", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 12:55:16", "proyecto": "BCVEN_CCS_791968", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 12:49:58", "proyecto": "BCVEN_CEN_791982", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 12:44:42", "proyecto": "BCVEN_CCS_791981", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 12:34:54", "proyecto": "BCVEN_CCS_792124", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-16 11:37:16", "proyecto": "NVER_CCS_792854", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:42:54", "proyecto": "BANPR_COC_780850", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-17 22:13:35", "proyecto": "BANPR_CCS_791768", "tarea": "CONFIGURAR CPE", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": "Revisado"}, {"fecha": "2026-11-17 22:13:35", "proyecto": "BANPR_CCS_791768", "tarea": "CONFIGURAR CPE", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Jorge Guerra", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-15 23:37:11", "proyecto": "BANPR_CCS_791768", "tarea": "CONFIGURAR CPE", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-15 23:29:44", "proyecto": "PLATI_COC_792488", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-15 23:29:44", "proyecto": "PEPSI_GUA_792757", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-15 23:23:34", "proyecto": "PEPSI_ORI_792755", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-15 23:23:34", "proyecto": "PEPSI_OCC_792762", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-15 23:23:34", "proyecto": "PEPSI_CCS_792760", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-22 00:38:07", "proyecto": "ENCES_COC_792724", "tarea": "CONFIGURAR CPE", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Antony Fernandez", "detalle": "Revisado"}, {"fecha": "2026-11-21 22:53:30", "proyecto": "ENCES_COC_792724", "tarea": "CONFIGURAR CPE", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Antony Fernandez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-15 23:23:34", "proyecto": "ENCES_COC_792724", "tarea": "CONFIGURAR CPE", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Antony Fernandez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "BCVEN_CCS_791952", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "BALUR_CCS_792218", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "BALUR_LAN_792224", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "BALUR_ORI_792219", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "BALUR_CCS_792210", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ACCAI_CCS_792324", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "EVANS_CCS_792495", "tarea": "Configurar CPE", "accion": "Carga inicial", "ant": "", "nueva": "Asignados / En proceso", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "DANAC_COC_792560", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ALIME_ORI_792598", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ALIME_CCS_792585", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ALIME_OCC_792600", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "IANCA_CCS_792534", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "IANCA_OCC_792530", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ALIME_COC_792603", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ALIME_CLL_792595", "tarea": "Configurar CPE", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_LAN_792761", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_GUA_792767", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "MINEX_CCS_792549", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_CEN_792758", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_OCC_792763", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_CEN_792764", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "IANCA_CLL_792533", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "ESTLA_CCS_792811", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "CHEVR_CCS_792866", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:14:58", "proyecto": "INVER_CCS_792854", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-21 13:36:33", "proyecto": "PEPSI_CCS_792768", "tarea": "Ejecucion Provision", "accion": "Revisión", "ant": "Aprovisionados del día", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": "Revisado"}, {"fecha": "2026-11-16 16:51:51", "proyecto": "PEPSI_CCS_792768", "tarea": "Ejecucion Provision", "accion": "Aprovisionamiento", "ant": "Asignados / En proceso", "nueva": "Aprovisionados del día", "encargado": "Elvis Perez", "detalle": "Cierre de actividad"}, {"fecha": "2026-11-15 23:14:58", "proyecto": "PEPSI_CCS_792768", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Revisados", "encargado": "Elvis Perez", "detalle": "Nueva fase"}, {"fecha": "2026-11-15 23:14:58", "proyecto": "CEEAP_LAN_791781", "tarea": "Requiere Monitoreo?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BCVEN_CCS_791915", "tarea": "Ejecucion Provision", "accion": "Carga inicial", "ant": "", "nueva": "Casos en espera", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BALUR_CLL_792216", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BALUR_CEN_792215", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "MOVIS_CEN_792675", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_LAN_792586", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_ORI_792604", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_OCC_792584", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_CEN_792601", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_OCC_792602", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_CLL_792597", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PEPSI_LAN_792759", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_CLL_792596", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_COC_792581", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ESTLA_CCS_792752", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PEPSI_CCS_792754", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PEPSI_CCS_792756", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "TUNAL_COC_792746", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "TUNAL_COC_792748", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "ALIME_CCS_792587", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BANES_ORI_792829", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Zarai Torres", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PRCCG_CCS_792721", "tarea": "Desincorporación ruta, dipositivos, enrutamiento y liberacion numeración", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PEPSI_CCS_792768", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Elvis Perez", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BANES_COC_792828", "tarea": "Requiere configurar CPE?", "accion": "Carga inicial", "ant": "", "nueva": "Requiere seg. CPE?", "encargado": "Jorge Guerra", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "FPOLA_CCS_792898", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "Daniela Pozzobon", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "MOVIS_CLL_792950", "tarea": "Desincorporar datos en BDU (nodo y ruta)", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "CHEVR_CCS_792870", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "DIREC_CCS_792874", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "BANME_CCS_792876", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "PCECC_CCS_792877", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}, {"fecha": "2026-11-15 23:11:46", "proyecto": "RATIO_CCS_792880", "tarea": "Requiere Provision?", "accion": "Carga inicial", "ant": "", "nueva": "NO REQUIERE PROVISIÓN", "encargado": "", "detalle": ""}], "meta": {"especialistas": ["Zarai Torres", "Elvis Perez", "Daniela Pozzobon", "Antony Fernandez", "Jorge Guerra"], "ttmDias": 15, "slaDias": 15, "diasSeg": 2, "urlBase": "https://10.161.22.42/site/wfe/proyecto/manage/proyectoId/", "feriados": [["2026-01-01", "Año Nuevo"], ["2026-02-16", "Lunes de Carnaval"], ["2026-02-17", "Martes de Carnaval"], ["2026-04-02", "Jueves Santo"], ["2026-04-03", "Viernes Santo"], ["2026-04-19", "Declaración de la Independencia"], ["2026-05-01", "Día del Trabajador"], ["2026-06-24", "Batalla de Carabobo"], ["2026-07-05", "Día de la Independencia"], ["2026-07-24", "Natalicio de Simón Bolívar"], ["2026-10-12", "Día de la Resistencia Indígena"], ["2026-12-24", "Víspera de Navidad"], ["2026-12-25", "Navidad"], ["2026-12-31", "Fin de Año"], ["2027-01-01", "Año Nuevo"], ["2027-02-08", "Lunes de Carnaval"], ["2027-02-09", "Martes de Carnaval"], ["2027-03-25", "Jueves Santo"], ["2027-03-26", "Viernes Santo"], ["2027-04-19", "Declaración de la Independencia"], ["2027-05-01", "Día del Trabajador"], ["2027-06-24", "Batalla de Carabobo"], ["2027-07-05", "Día de la Independencia"], ["2027-07-24", "Natalicio de Simón Bolívar"], ["2027-10-12", "Día de la Resistencia Indígena"], ["2027-12-24", "Víspera de Navidad"], ["2027-12-25", "Navidad"], ["2027-12-31", "Fin de Año"]], "versionExcel": "V33", "fechaCorte": "2026-11-23 17:12", "sourceName": "Datos precargados (Gestion_Proyectos · V33)"}}/*__SEED_DATA_END__*/;
@@ -1330,6 +1354,7 @@ const STATE = {
   records: [],
   events: [],
   manualActivities: [],
+  monthlyHistory: [],
   deletedManualIds: new Set((() => { try { return JSON.parse(localStorage.getItem('prov_deleted_manual_ids') || '[]'); } catch { return []; } })()),
   manualEditId: '',
   meta: {},
@@ -1710,6 +1735,11 @@ function loadDataset(payload) {
   } else if (!Array.isArray(STATE.manualActivities)) {
     STATE.manualActivities = [];
   }
+  if (Array.isArray(payload.monthlyHistory)) {
+    STATE.monthlyHistory = payload.monthlyHistory.map(normalizeMonthlyHistRow).filter(Boolean);
+  } else if (!Array.isArray(STATE.monthlyHistory)) {
+    STATE.monthlyHistory = [];
+  }
   STATE.meta = { ...(payload.meta || {}) };
   STATE.holidaySet = new Set((STATE.meta.feriados || []).map(f => Array.isArray(f) ? f[0] : f));
   STATE.selectedAbKeys.clear();
@@ -1838,11 +1868,40 @@ function filterEnProcesoQuick() {
 // =============================================================================
 // 5. METRICS COMPUTATION & RENDERING (RESUMEN EJECUTIVO)
 // =============================================================================
+function normalizeMonthlyHistRow(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ym = String(raw.ym || raw.Mes_YM || '').trim().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(ym)) return null;
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  return {
+    ym,
+    aprovNorm: num(raw.aprovNorm),
+    segCpe: num(raw.segCpe),
+    totalProd: num(raw.totalProd),
+    diasHab: Math.max(1, num(raw.diasHab) || 1),
+    enProc: num(raw.enProc),
+    reqCpe: num(raw.reqCpe),
+    pausadosCli: num(raw.pausadosCli),
+    soloAvz: num(raw.soloAvz),
+    carteraActiva: num(raw.carteraActiva),
+    ttmEn: num(raw.ttmEn),
+    ttmRiesgo: num(raw.ttmRiesgo),
+    ttmQuem: num(raw.ttmQuem),
+    ttmPausa: num(raw.ttmPausa),
+    atProvSum: num(raw.atProvSum),
+    atProvCnt: num(raw.atProvCnt),
+    e2eSum: num(raw.e2eSum),
+    e2eCnt: num(raw.e2eCnt),
+    actualiz: String(raw.actualiz || '').trim()
+  };
+}
+
 function getFilteredMetrics() {
   const per = document.getElementById('fPeriodo').value;
   const fEnc = document.getElementById('fEspecialista').value;
   const fReg = document.getElementById('fRegion').value;
   const fSrv = document.getElementById('fServicio').value;
+  const hasDimFilter = Boolean(fEnc || fReg || fSrv);
   const refYM = getReferenceMonthYM();
   const refYear = refYM.slice(0, 4);
   const hoyStr = todayISO();
@@ -1865,38 +1924,51 @@ function getFilteredMetrics() {
   let aprovHoy = 0, segHoy = 0, perTot = 0, perSeg = 0, histProv = 0;
   let kEnProc = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
   let atProvSum = 0, atProvCnt = 0;
+  let atTotSum = 0, atTotCnt = 0;
   const byEsp = new Map();
-  const byReg = new Map();
   const byServ = new Map();
   const byDay = new Map();
   const byProy = new Map();
+  const liveByYM = new Map();
+
+  const ensureYM = ym => {
+    if (!liveByYM.has(ym)) {
+      liveByYM.set(ym, { aprovNorm: 0, segCpe: 0, atSum: 0, atCnt: 0, e2eSum: 0, e2eCnt: 0, closedEn: 0, closedQuem: 0 });
+    }
+    return liveByYM.get(ym);
+  };
+  ensureYM(refYM);
 
   (STATE.meta.especialistas || []).forEach(e => {
     if (!fEnc || e === fEnc) {
-      byEsp.set(e, { name: e, norm: 0, seg: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, atSum: 0, atCnt: 0 });
+      byEsp.set(e, { name: e, norm: 0, seg: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, slaInMes: 0, slaOutMes: 0, atSum: 0, atCnt: 0 });
     }
   });
   const ensureEsp = name => {
     if (!name) return null;
-    if (!byEsp.has(name)) byEsp.set(name, { name, norm: 0, seg: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, atSum: 0, atCnt: 0 });
+    if (!byEsp.has(name)) byEsp.set(name, { name, norm: 0, seg: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, slaInMes: 0, slaOutMes: 0, atSum: 0, atCnt: 0 });
     return byEsp.get(name);
-  };
-  const ensureReg = name => {
-    const k = name || '(Sin región)';
-    if (!byReg.has(k)) byReg.set(k, { name: k, att: 0, enProc: 0, enEspera: 0, quem: 0 });
-    return byReg.get(k);
   };
 
   STATE.records.forEach(r => {
     if (!matchDim(r)) return;
     const espObj = ensureEsp(r.encargado);
-    const regObj = ensureReg(r.region);
     const pKey = String(r.proyecto || '').toUpperCase();
 
     if (esProvisionada(r)) {
       histProv++;
       const seg = esSegCPE(r);
       const ymd = String(r.fechaCierre).slice(0, 10);
+      const ym = ymd.slice(0, 7);
+      const mBucket = ensureYM(ym);
+      if (seg) mBucket.segCpe++; else mBucket.aprovNorm++;
+
+      const da = calcDiasAtencion(r);
+      if (da !== null) {
+        atTotSum += da; atTotCnt++;
+        mBucket.atSum += da; mBucket.atCnt++;
+      }
+
       if (ymd === hoyStr) {
         aprovHoy++;
         if (seg) segHoy++;
@@ -1907,17 +1979,14 @@ function getFilteredMetrics() {
         if (espObj) {
           if (seg) espObj.seg++; else espObj.norm++;
         }
-        regObj.att++;
         const srv = r.servicio || '(Sin servicio)';
         byServ.set(srv, (byServ.get(srv) || 0) + 1);
-        const da = calcDiasAtencion(r);
         if (da !== null) {
           atProvSum += da; atProvCnt++;
           if (espObj) { espObj.atSum += da; espObj.atCnt++; }
         }
       }
-      // Daily chart for refYM
-      if (ymd.slice(0, 7) === refYM) {
+      if (ym === refYM) {
         if (!byDay.has(ymd)) byDay.set(ymd, { norm: 0, seg: 0 });
         if (seg) byDay.get(ymd).seg++; else byDay.get(ymd).norm++;
       }
@@ -1925,24 +1994,20 @@ function getFilteredMetrics() {
       if (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) {
         kEnProc++;
         if (espObj) espObj.enProc++;
-        regObj.enProc++;
       } else if (r.bandeja === BAND.ESPERA) {
         kEspCli++;
         if (espObj) espObj.enEspera++;
-        regObj.enEspera++;
       } else if (r.bandeja === BAND.ESPERA_CPE) {
         kEspCpe++;
         if (espObj) espObj.enEspera++;
-        regObj.enEspera++;
       } else if (r.bandeja === BAND.SOLO_AVZ) {
         kSoloAvz++;
       }
     }
 
-    // Unique project TTM 15d & E2E real aggregation (excludes NRP & Solo avanzar)
     if (pKey && r.bandeja !== BAND.NRP && r.bandeja !== BAND.SOLO_AVZ) {
       if (!byProy.has(pKey)) {
-        byProy.set(pKey, { iniProy: '', pausa: 0, hayAbierta: false, hayCli: false, hayProv: false, maxRes: '', enc: '', reg: r.region || '(Sin región)' });
+        byProy.set(pKey, { iniProy: '', pausa: 0, hayAbierta: false, hayCli: false, hayProv: false, maxRes: '', enc: '' });
       }
       const p = byProy.get(pKey);
       if (r.inicioProy && (!p.iniProy || r.inicioProy < p.iniProy)) p.iniProy = r.inicioProy;
@@ -1955,64 +2020,83 @@ function getFilteredMetrics() {
         if (ymd && (!p.maxRes || ymd > p.maxRes)) p.maxRes = ymd;
       }
       if (r.encargado) p.enc = r.encargado;
-      if (r.region) p.reg = r.region;
     }
   });
 
-  // Evaluate unique-project TTM 15d & E2E real
+  // Evaluar TTM 15d: Mensual/Período (prioridad) + Total histórico
   const slaLim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
   let slaEn = 0, slaRiesgo = 0, slaQuem = 0, slaPausa = 0, slaSin = 0;
-  let e2eSum = 0, e2eCnt = 0;
+  let mSlaEn = 0, mSlaRiesgo = 0, mSlaQuem = 0, mSlaPausa = 0;
+  let e2eSum = 0, e2eCnt = 0, mE2eSum = 0, mE2eCnt = 0;
 
   byProy.forEach(p => {
     const dIni = parseISODate(p.iniProy);
     const espObj = p.enc ? ensureEsp(p.enc) : null;
-    const regObj = ensureReg(p.reg);
     if (!dIni) {
       slaSin++;
     } else if (p.hayAbierta) {
       const net = Math.max(0, diasHabilesEntre(dIni, hoyDate) - p.pausa);
       if (net >= slaLim) {
-        slaQuem++;
-        if (espObj) espObj.slaOut++;
-        regObj.quem++;
+        slaQuem++; mSlaQuem++;
+        if (espObj) { espObj.slaOut++; espObj.slaOutMes++; }
       } else if (net >= slaLim - 3) {
-        slaRiesgo++;
-        if (espObj) espObj.slaIn++;
+        slaRiesgo++; mSlaRiesgo++;
+        if (espObj) { espObj.slaIn++; espObj.slaInMes++; }
       } else {
-        slaEn++;
-        if (espObj) espObj.slaIn++;
+        slaEn++; mSlaEn++;
+        if (espObj) { espObj.slaIn++; espObj.slaInMes++; }
       }
     } else if (p.hayCli) {
-      slaPausa++;
+      slaPausa++; mSlaPausa++;
     } else if (p.hayProv) {
       const dFin = parseISODate(p.maxRes) || hoyDate;
+      const ymFin = toISO(dFin).slice(0, 7);
       const net = Math.max(0, diasHabilesEntre(dIni, dFin) - p.pausa);
       e2eSum += net; e2eCnt++;
+
+      const mBucket = ensureYM(ymFin);
+      mBucket.e2eSum += net; mBucket.e2eCnt++;
+      if (net >= slaLim) mBucket.closedQuem++; else mBucket.closedEn++;
+
+      const inSelectedPer = (per === 'TODO') ? true : matchPeriod(toISO(dFin));
+      if (inSelectedPer) { mE2eSum += net; mE2eCnt++; }
+
       if (net >= slaLim) {
         slaQuem++;
         if (espObj) espObj.slaOut++;
-        regObj.quem++;
+        if (inSelectedPer) {
+          mSlaQuem++;
+          if (espObj) espObj.slaOutMes++;
+        }
       } else {
         slaEn++;
         if (espObj) espObj.slaIn++;
+        if (inSelectedPer) {
+          mSlaEn++;
+          if (espObj) espObj.slaInMes++;
+        }
       }
     }
   });
 
   const slaDentro = slaEn + slaRiesgo;
   const slaEval = slaDentro + slaQuem;
-  const baseEfOper = histProv + kEnProc + kSoloAvz;
+  const mSlaDentro = mSlaEn + mSlaRiesgo;
+  const mSlaEval = mSlaDentro + mSlaQuem;
 
-  // Business days elapsed in refYM (for daily chart) AND for selected period (for KPI 04)
+  const kCartera = kEnProc + kEspCli + kEspCpe + kSoloAvz;
+  const baseEfMes = perTot + kEnProc + kSoloAvz;
+  const baseEfTot = histProv + kEnProc + kSoloAvz;
+
+  // Días hábiles del mes de referencia y del período
   const [ry, rm] = refYM.split('-').map(Number);
   const startMonth = new Date(ry, rm - 1, 1);
   const endMonth = new Date(ry, rm, 0);
   const clampEnd = hoyDate < endMonth ? hoyDate : endMonth;
-  const diasHabMes = diasHabilesInclusivos(startMonth, clampEnd);
+  const diasHabMes = Math.max(1, diasHabilesInclusivos(startMonth, clampEnd));
   let mesTotChart = 0;
   byDay.forEach(v => { mesTotChart += v.norm + v.seg; });
-  const ritmoMesChart = diasHabMes > 0 ? mesTotChart / diasHabMes : 0;
+  const ritmoMesChart = mesTotChart / diasHabMes;
 
   let diasHabPer = diasHabMes;
   if (per === 'HOY') {
@@ -2033,7 +2117,7 @@ function getFilteredMetrics() {
   }
   const ritmo = diasHabPer > 0 ? perTot / diasHabPer : 0;
 
-  // Daily series for refYM (business days + active days)
+  // Serie diaria del mes de referencia
   const dailyLabels = [], dailyNorm = [], dailySeg = [], dailyAvg = [];
   const curD = new Date(startMonth);
   while (curD <= clampEnd) {
@@ -2048,19 +2132,117 @@ function getFilteredMetrics() {
     curD.setDate(curD.getDate() + 1);
   }
 
+  // Serie histórica mensual consolidada (fusiona snapshots de Excel/Firebase con datos vivos)
+  const savedMap = new Map();
+  if (!hasDimFilter) {
+    (STATE.monthlyHistory || []).map(normalizeMonthlyHistRow).filter(Boolean).forEach(h => {
+      savedMap.set(h.ym, h);
+    });
+  }
+  const allYMs = new Set([...liveByYM.keys(), ...savedMap.keys()]);
+  const sortedYMs = [...allYMs].sort();
+  const monthlySeries = sortedYMs.map(ym => {
+    const [yy, mm] = ym.split('-').map(Number);
+    const fIni = new Date(yy, mm - 1, 1);
+    const fEnd = (ym === refYM && hoyDate < new Date(yy, mm, 0)) ? hoyDate : new Date(yy, mm, 0);
+    const dHab = Math.max(1, diasHabilesInclusivos(fIni, fEnd));
+    const lv = liveByYM.get(ym);
+    const sv = savedMap.get(ym);
+    const aprovNorm = lv ? lv.aprovNorm : (sv ? sv.aprovNorm : 0);
+    const segCpe = lv ? lv.segCpe : (sv ? sv.segCpe : 0);
+    const totalProd = aprovNorm + segCpe;
+    const atSum = lv ? lv.atSum : (sv ? sv.atSum : 0);
+    const atCnt = lv ? lv.atCnt : (sv ? sv.atCnt : 0);
+    const e2Sum = lv ? lv.e2eSum : (sv ? sv.e2eSum : 0);
+    const e2Cnt = lv ? lv.e2eCnt : (sv ? sv.e2eCnt : 0);
+
+    let enProc = 0, reqCpe = 0, pausadosCli = 0, soloAvz = 0, carteraActiva = 0;
+    let ttmEnM = 0, ttmRiesgoM = 0, ttmQuemM = 0, ttmPausaM = 0;
+    if (ym === refYM) {
+      enProc = kEnProc; reqCpe = kEspCpe; pausadosCli = kEspCli; soloAvz = kSoloAvz; carteraActiva = kCartera;
+      // Para el mes actual, proyectos abiertos + cerrados en refYM
+      ttmEnM = (lv ? lv.closedEn : 0) + (per === 'MES_ACTUAL' ? (mSlaEn - (lv ? lv.closedEn : 0)) : 0);
+      if (per !== 'MES_ACTUAL') {
+        // Recalcular exacto para refYM (abiertos actuales + cerrados en refYM)
+        let abEn = 0, abRies = 0, abQuem = 0, abPau = 0;
+        byProy.forEach(pr => {
+          const dI = parseISODate(pr.iniProy);
+          if (!dI) return;
+          if (pr.hayAbierta) {
+            const nt = Math.max(0, diasHabilesEntre(dI, hoyDate) - pr.pausa);
+            if (nt >= slaLim) abQuem++;
+            else if (nt >= slaLim - 3) abRies++;
+            else abEn++;
+          } else if (pr.hayCli) abPau++;
+        });
+        ttmEnM = (lv ? lv.closedEn : 0) + abEn;
+        ttmRiesgoM = abRies;
+        ttmQuemM = (lv ? lv.closedQuem : 0) + abQuem;
+        ttmPausaM = abPau;
+      } else {
+        ttmEnM = mSlaEn; ttmRiesgoM = mSlaRiesgo; ttmQuemM = mSlaQuem; ttmPausaM = mSlaPausa;
+      }
+    } else if (sv) {
+      enProc = sv.enProc; reqCpe = sv.reqCpe; pausadosCli = sv.pausadosCli; soloAvz = sv.soloAvz; carteraActiva = sv.carteraActiva;
+      ttmEnM = Math.max(lv ? lv.closedEn : 0, sv.ttmEn);
+      ttmRiesgoM = sv.ttmRiesgo;
+      ttmQuemM = Math.max(lv ? lv.closedQuem : 0, sv.ttmQuem);
+      ttmPausaM = sv.ttmPausa;
+    } else if (lv) {
+      ttmEnM = lv.closedEn;
+      ttmQuemM = lv.closedQuem;
+    }
+
+    const ttmDentroM = ttmEnM + ttmRiesgoM;
+    const ttmEvalM = ttmDentroM + ttmQuemM;
+    const baseOpM = totalProd + enProc + soloAvz;
+    return {
+      ym,
+      year: ym.slice(0, 4),
+      label: getMonthLabel(ym),
+      shortLabel: getMonthLabel(ym).slice(0, 3) + ' ' + ym.slice(0, 4),
+      aprovNorm, segCpe, totalProd, diasHab: dHab,
+      promDia: totalProd / dHab,
+      enProc, reqCpe, pausadosCli, soloAvz, carteraActiva,
+      baseOp: baseOpM,
+      efOper: baseOpM > 0 ? totalProd / baseOpM : null,
+      ttmEn: ttmEnM, ttmRiesgo: ttmRiesgoM, ttmDentro: ttmDentroM, ttmQuem: ttmQuemM, ttmPausa: ttmPausaM,
+      ttmEval: ttmEvalM,
+      efTtm: ttmEvalM > 0 ? ttmDentroM / ttmEvalM : null,
+      atProvSum: atSum, atProvCnt: atCnt, atProvAvg: atCnt > 0 ? atSum / atCnt : null,
+      e2eSum: e2Sum, e2eCnt: e2Cnt, e2eAvg: e2Cnt > 0 ? e2Sum / e2Cnt : null
+    };
+  });
+
+  // Mantener STATE.monthlyHistory al día cuando no hay filtros activos
+  if (!hasDimFilter) {
+    STATE.monthlyHistory = monthlySeries.map(ms => ({
+      ym: ms.ym, aprovNorm: ms.aprovNorm, segCpe: ms.segCpe, totalProd: ms.totalProd, diasHab: ms.diasHab,
+      enProc: ms.enProc, reqCpe: ms.reqCpe, pausadosCli: ms.pausadosCli, soloAvz: ms.soloAvz, carteraActiva: ms.carteraActiva,
+      ttmEn: ms.ttmEn, ttmRiesgo: ms.ttmRiesgo, ttmQuem: ms.ttmQuem, ttmPausa: ms.ttmPausa,
+      atProvSum: ms.atProvSum, atProvCnt: ms.atProvCnt, e2eSum: ms.e2eSum, e2eCnt: ms.e2eCnt, actualiz: nowStamp()
+    }));
+  }
+
   return {
     per, refYM, aprovHoy, segHoy, perTot, perSeg, histProv,
-    kEnProc, kEspCli, kEspCpe, kSoloAvz,
-    baseEfOper, efOper: baseEfOper > 0 ? histProv / baseEfOper : null,
+    kEnProc, kEspCli, kEspCpe, kSoloAvz, kCartera,
+    baseEfMes, baseEfTot,
+    efOperMes: baseEfMes > 0 ? perTot / baseEfMes : null,
+    efOperTot: baseEfTot > 0 ? histProv / baseEfTot : null,
     atProvAvg: atProvCnt > 0 ? atProvSum / atProvCnt : null, atProvCnt,
+    atTotAvg: atTotCnt > 0 ? atTotSum / atTotCnt : null, atTotCnt,
     e2eAvg: e2eCnt > 0 ? e2eSum / e2eCnt : null, e2eCnt,
+    mE2eAvg: mE2eCnt > 0 ? mE2eSum / mE2eCnt : null, mE2eCnt,
     slaEn, slaRiesgo, slaQuem, slaPausa, slaSin, slaDentro, slaEval,
     efSla: slaEval > 0 ? slaDentro / slaEval : null,
+    mSlaEn, mSlaRiesgo, mSlaQuem, mSlaPausa, mSlaDentro, mSlaEval,
+    mEfSla: mSlaEval > 0 ? mSlaDentro / mSlaEval : null,
     diasHabMes, diasHabPer, mesTotChart, ritmoMesChart, ritmo,
     esps: [...byEsp.values()].sort((a, b) => (b.norm + b.seg) - (a.norm + a.seg) || b.enProc - a.enProc),
-    regs: [...byReg.values()].sort((a, b) => b.att - a.att || b.enProc - a.enProc),
     servs: [...byServ.entries()].sort((a, b) => b[1] - a[1]),
-    daily: { labels: dailyLabels, norm: dailyNorm, seg: dailySeg, avg: dailyAvg }
+    daily: { labels: dailyLabels, norm: dailyNorm, seg: dailySeg, avg: dailyAvg },
+    monthlySeries
   };
 }
 
@@ -2122,39 +2304,50 @@ function renderResumen() {
   const m = getFilteredMetrics();
   LAST_METRICS = m;
   const pct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
+  const perTag = m.per === 'MES_ACTUAL' ? 'Mes' : (m.per === 'HOY' ? 'Hoy' : (m.per === 'ANIO' ? 'Año' : 'Total'));
 
   document.getElementById('lblBaseOperativa').textContent =
-    `Base operativa (sin espera): ${m.baseEfOper} actividades · Corte ${getMonthLabel(m.refYM)}`;
+    `Prioridad ${perTag.toLowerCase()} (${getMonthLabel(m.refYM)}) · Ref. total histórica: ${m.histProv} atendidas`;
 
-  // BANDA 1: 01 - 06
+  // BANDA 1: 01 - 06 (Prioridad mensual + referencia total)
   const b1 = [
     kpiHTML('01', 'Aprovisionados Hoy', m.aprovHoy, `${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE`, 'var(--emerald)'),
-    kpiHTML('02', 'Provisionados Período', m.perTot, `${m.perTot - m.perSeg} Aprov. · ${m.perSeg} Seg. CPE`, 'var(--navy)'),
-    kpiHTML('03', 'Seguridad CPE', m.perSeg, m.perTot > 0 ? `${Math.round(m.perSeg / m.perTot * 100)}% de la producción` : '0% de la producción', 'var(--steel)'),
+    kpiHTML('02', `Provisionados (${perTag})`, m.perTot, `${m.perTot - m.perSeg} Aprov. · ${m.perSeg} CPE · Tot: ${m.histProv}`, 'var(--navy)'),
+    kpiHTML('03', `Seguridad CPE (${perTag})`, m.perSeg, m.perTot > 0 ? `${Math.round(m.perSeg / m.perTot * 100)}% de la producción` : '0% de la producción', 'var(--steel)'),
     kpiHTML('04', 'Ritmo Diario Hábil', m.ritmo.toFixed(1), `${m.diasHabPer} día(s) hábil(es) en período`, 'var(--navy)'),
-    kpiHTML('05', 'Efectividad Operativa', pct(m.efOper), `${m.histProv} atendidas de ${m.baseEfOper} (sin espera)`, (m.efOper || 0) >= 0.7 ? 'var(--emerald)' : 'var(--navy)'),
-    m.e2eAvg !== null
-      ? kpiHTML('06', 'Tiempo E2E Real', m.e2eAvg.toFixed(1), `d. háb. (${m.e2eCnt} cerr.) · Prov.: ${m.atProvAvg !== null ? m.atProvAvg.toFixed(1)+'d' : '—'}`, 'var(--blue)')
-      : kpiHTML('06', 'Atención Provisión', m.atProvAvg !== null ? m.atProvAvg.toFixed(1) : '—', `d. háb. (${m.atProvCnt} act.) · E2E real: —`, 'var(--blue)')
+    kpiHTML('05', `Efectividad Oper. (${perTag})`, pct(m.efOperMes), `${m.perTot}/${m.baseEfMes} · Total: ${pct(m.efOperTot)}`, (m.efOperMes || 0) >= 0.7 ? 'var(--emerald)' : 'var(--navy)'),
+    kpiHTML('06', `Atención Provisión (${perTag})`, m.atProvAvg !== null ? m.atProvAvg.toFixed(1) : '—', `d. háb. (${m.atProvCnt} act.) · Tot: ${m.atTotAvg !== null ? m.atTotAvg.toFixed(1)+'d' : '—'}`, 'var(--blue)')
   ];
   document.getElementById('kpiBand1').innerHTML = b1.join('');
 
-  // BANDA 2: 07 - 12
-  const slaColor = m.efSla === null ? 'var(--muted)' : (m.efSla >= 0.8 ? 'var(--emerald)' : (m.efSla >= 0.6 ? 'var(--amber)' : 'var(--crimson)'));
+  // BANDA 2: 07 - 12 (Exactas 6 estadísticas de la imagen, prioridad Mensual + Ref. Total)
+  const slaColor = m.mEfSla === null ? 'var(--muted)' : (m.mEfSla >= 0.8 ? 'var(--emerald)' : (m.mEfSla >= 0.6 ? 'var(--amber)' : 'var(--crimson)'));
   const b2 = [
-    kpiHTML('07', 'Efectividad TTM (15d)', pct(m.efSla), m.slaEval > 0 ? `${m.slaDentro} en TTM de ${m.slaEval} evaluados` : `Llene 'Inicio proyecto' (${m.slaSin} sin fecha)`, slaColor),
-    kpiHTML('08', 'Dentro del TTM (<15d)', m.slaDentro, `En riesgo (12–14d): ${m.slaRiesgo}`, 'var(--emerald)'),
-    kpiHTML('09', 'Quemados (≥15d)', m.slaQuem, m.slaEval > 0 ? `${Math.round(m.slaQuem / m.slaEval * 100)}% de evaluados` : '0 evaluados', m.slaQuem > 0 ? 'var(--crimson)' : 'var(--emerald)'),
-    kpiHTML('10', 'Pausados por Cliente', m.kEspCli, `TTM detenido (${m.slaPausa} con fecha)`, 'var(--muted)'),
-    kpiHTML('11', 'En Proceso (Provisión)', m.kEnProc, 'Carga gestionable inmediata', 'var(--amber)'),
-    kpiHTML('12', 'En Espera (CPE / Cli.)', m.kEspCpe + m.kEspCli, `Req. CPE: ${m.kEspCpe} · Cliente: ${m.kEspCli}`, 'var(--text-2)')
+    kpiHTML('07', `Efectividad TTM (${perTag})`, pct(m.mEfSla),
+      m.mSlaEval > 0 ? `${m.mSlaDentro}/${m.mSlaEval} eval. · Total: ${pct(m.efSla)}` : `Llene 'Inicio proyecto' (${m.slaSin} sin fecha)`, slaColor),
+    kpiHTML('08', `Dentro del TTM (${perTag})`, m.mSlaDentro,
+      `Riesgo (12–14d): ${m.mSlaRiesgo} · Total: ${m.slaDentro}`, 'var(--emerald)'),
+    kpiHTML('09', `Quemados ≥15d (${perTag})`, m.mSlaQuem,
+      `${m.mSlaEval > 0 ? Math.round(m.mSlaQuem / m.mSlaEval * 100) + '% eval.' : '0 eval.'} · Total: ${m.slaQuem}`,
+      m.mSlaQuem > 0 ? 'var(--crimson)' : 'var(--emerald)'),
+    kpiHTML('10', 'Pausados por Cliente', m.kEspCli,
+      `TTM detenido (con fecha: ${m.mSlaPausa})`, 'var(--muted)'),
+    kpiHTML('11', 'Cartera Activa', m.kCartera,
+      `En proceso: ${m.kEnProc} · Req. CPE: ${m.kEspCpe}`, 'var(--text-2)'),
+    m.mE2eAvg !== null
+      ? kpiHTML('12', `Tiempo E2E Real (${perTag})`, m.mE2eAvg.toFixed(1),
+          `d. (${m.mE2eCnt} cerr.) · Tot: ${m.e2eAvg !== null ? m.e2eAvg.toFixed(1)+'d' : '—'} · Prov: ${m.atProvAvg !== null ? m.atProvAvg.toFixed(1)+'d' : '—'}`, 'var(--navy)')
+      : kpiHTML('12', 'Tiempo E2E Real (Tot)', m.e2eAvg !== null ? m.e2eAvg.toFixed(1) : '—',
+          m.e2eCnt > 0 ? `d. háb. (${m.e2eCnt} cerr. hist.) · Mes: —` : 'Sin cierres con Inicio proyecto', 'var(--navy)')
   ];
   document.getElementById('kpiBand2').innerHTML = b2.join('');
 
   document.getElementById('subChDia').textContent =
     `${getMonthLabel(m.refYM)} · Total mes: ${m.mesTotChart} | Promedio: ${m.ritmoMesChart.toFixed(1)}/d. háb.`;
   document.getElementById('subChSla').textContent =
-    m.slaEval > 0 ? `Efectividad: ${pct(m.efSla)} (${m.slaEval} eval. · ${m.slaSin} sin fecha)` : `${m.slaSin} proyectos sin fecha de inicio`;
+    `${perTag}: ${pct(m.mEfSla)} (${m.mSlaEval} eval.) · Total: ${pct(m.efSla)} (${m.slaEval} eval. · ${m.slaSin} sin fecha)`;
+  document.getElementById('subChTtmMes').textContent =
+    `${m.monthlySeries.length} mes(es) en historial · Barras: volumen TTM · Línea: % Efectividad`;
 
   renderResumenCharts();
   renderClientDailyResumenCard();
@@ -2236,24 +2429,74 @@ function renderResumenCharts() {
     options: baseOpts(true, false)
   });
 
-  // 4. Estado TTM – Time to Market 15d (solo 4 evaluables)
-  const slaOpts = baseOpts(false, false);
-  slaOpts.plugins.legend.display = false;
+  // 4. Estado TTM (15d) · Mes Actual vs. Total Histórico
   makeChart('chSla', {
     type: 'bar',
     data: {
       labels: ['En TTM (<12d)', 'Riesgo (12–14d)', 'Quemados (≥15d)', 'Pausado Cliente'],
-      datasets: [{
-        label: 'Proyectos',
-        data: [m.slaEn, m.slaRiesgo, m.slaQuem, m.slaPausa],
-        backgroundColor: [emerald, amber, crimson, slate],
-        borderRadius: 6
-      }]
+      datasets: [
+        { label: 'Mes / Período', data: [m.mSlaEn, m.mSlaRiesgo, m.mSlaQuem, m.mSlaPausa], backgroundColor: emerald, borderRadius: 5 },
+        { label: 'Total Histórico', data: [m.slaEn, m.slaRiesgo, m.slaQuem, m.slaPausa], backgroundColor: slate, borderRadius: 5 }
+      ]
     },
-    options: slaOpts
+    options: baseOpts(false, false)
   });
 
-  // 5. Servicios Atendidos
+  // Últimos 12 meses para gráficas mensuales de TTM, Cartera y E2E
+  const ms12 = (m.monthlySeries || []).slice(-12);
+  const msLabels = ms12.map(x => x.shortLabel);
+
+  // 5. Control TTM Mensual: Dentro TTM (<15d) vs Quemados (>=15d) + línea % Efectividad TTM
+  const ttmMesOpts = baseOpts(false, false);
+  ttmMesOpts.scales.y1 = {
+    position: 'right',
+    min: 0,
+    max: 100,
+    ticks: { color: amber, callback: v => `${v}%`, font: { size: 11 } },
+    grid: { drawOnChartArea: false }
+  };
+  makeChart('chTtmMes', {
+    type: 'bar',
+    data: {
+      labels: msLabels,
+      datasets: [
+        { label: 'Dentro TTM (<15d)', data: ms12.map(x => x.ttmDentro), backgroundColor: emerald, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Quemados (≥15d)', data: ms12.map(x => x.ttmQuem), backgroundColor: crimson, borderRadius: 4, yAxisID: 'y' },
+        { label: '% Efect. TTM', data: ms12.map(x => x.efTtm !== null ? Number((x.efTtm * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
+      ]
+    },
+    options: ttmMesOpts
+  });
+
+  // 6. Cartera Activa y Pausados por Cliente (Mensual)
+  makeChart('chCartMes', {
+    type: 'bar',
+    data: {
+      labels: msLabels,
+      datasets: [
+        { label: 'Cartera Activa', data: ms12.map(x => x.carteraActiva), backgroundColor: navy, borderRadius: 4 },
+        { label: 'Pausados Cliente', data: ms12.map(x => x.pausadosCli), backgroundColor: slate, borderRadius: 4 }
+      ]
+    },
+    options: baseOpts(false, false)
+  });
+
+  // 7. Tiempo E2E Real y Atención Provisión (Mensual · días hábiles)
+  const e2eOpts = baseOpts(false, false);
+  e2eOpts.scales.y.ticks.precision = 1;
+  makeChart('chE2eMes', {
+    type: 'bar',
+    data: {
+      labels: msLabels,
+      datasets: [
+        { label: 'Tiempo E2E Real (d. háb.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4 },
+        { label: 'Atención Provisión (d. háb.)', data: ms12.map(x => x.atProvAvg !== null ? Number(x.atProvAvg.toFixed(1)) : 0), backgroundColor: slate, borderRadius: 4 }
+      ]
+    },
+    options: e2eOpts
+  });
+
+  // 8. Servicios Atendidos
   const srvOpts = baseOpts(false, true);
   srvOpts.plugins.legend.display = false;
   makeChart('chServ', {
@@ -2264,19 +2507,125 @@ function renderResumenCharts() {
     },
     options: srvOpts
   });
-
 }
 
 function renderResumenTables(m) {
-  // Tabla Especialistas
-  let tNorm = 0, tSeg = 0, tProc = 0, tEsp = 0, tIn = 0, tOut = 0;
+  const fmtPct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
+  const fmtDec = v => v === null ? '—' : `${v.toFixed(1)}`;
+
+  // 1) TABLA HISTORIAL MENSUAL DE RESULTADOS Y SUMATORIA ANUAL (Visible Cliente y Coordinador)
+  const rowsHistHTML = [];
+  const listM = m.monthlySeries || [];
+  let anioPrev = '';
+  let nAnios = 0;
+  const zeroAcc = () => ({ apN: 0, sgC: 0, totP: 0, dHab: 0, baseOp: 0, dentro: 0, ries: 0, quem: 0, pau: 0, cart: 0, atSum: 0, atCnt: 0, e2Sum: 0, e2Cnt: 0 });
+  let yAcc = zeroAcc();
+  const gAcc = zeroAcc();
+
+  const buildTotalRow = (label, acc, isGrand = false) => {
+    const tEval = acc.dentro + acc.quem;
+    const efOp = acc.baseOp > 0 ? acc.totP / acc.baseOp : null;
+    const efTtm = tEval > 0 ? acc.dentro / tEval : null;
+    const promD = acc.dHab > 0 ? acc.totP / acc.dHab : 0;
+    const atAvg = acc.atCnt > 0 ? acc.atSum / acc.atCnt : null;
+    const e2Avg = acc.e2Cnt > 0 ? acc.e2Sum / acc.e2Cnt : null;
+    const st = isGrand ? 'style="background:#1b365d;color:#fff;"' : '';
+    const tdCls = isGrand ? 'style="color:#fff;"' : '';
+    return `<tr class="row-total" ${st}>
+      <td ${tdCls}>${esc(label)}</td>
+      <td class="text-center" ${tdCls}>${acc.apN}</td>
+      <td class="text-center" ${tdCls}>${acc.sgC}</td>
+      <td class="text-center" ${tdCls}>${acc.totP}</td>
+      <td class="text-center" ${tdCls}>${promD.toFixed(1)}</td>
+      <td class="text-center" ${tdCls}>${fmtPct(efOp)}</td>
+      <td class="text-center" ${tdCls}>${acc.dentro}</td>
+      <td class="text-center" ${tdCls}>${acc.ries}</td>
+      <td class="text-center" ${tdCls}>${acc.quem}</td>
+      <td class="text-center" ${tdCls}>${fmtPct(efTtm)}</td>
+      <td class="text-center" ${tdCls}>${acc.pau}</td>
+      <td class="text-center" ${tdCls}>${acc.cart}</td>
+      <td class="text-center" ${tdCls}>${fmtDec(atAvg)}</td>
+      <td class="text-center" ${tdCls}>${fmtDec(e2Avg)}</td>
+    </tr>`;
+  };
+
+  listM.forEach(ms => {
+    if (anioPrev && ms.year !== anioPrev) {
+      rowsHistHTML.push(buildTotalRow(`TOTAL AÑO ${anioPrev}`, yAcc, false));
+      yAcc = zeroAcc();
+    }
+    if (ms.year !== anioPrev) { nAnios++; anioPrev = ms.year; }
+
+    const isRef = ms.ym === m.refYM;
+    const efTtmBadge = ms.efTtm === null
+      ? '—'
+      : `<span class="badge ${ms.efTtm >= 0.8 ? 'b-ok' : (ms.efTtm >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTtm)}</span>`;
+    rowsHistHTML.push(`<tr ${isRef ? 'style="background:rgba(37,99,235,0.06);font-weight:600;"' : ''}>
+      <td class="font-bold">${esc(ms.label)}${isRef ? ' <span class="badge b-cpe" style="font-size:10px;">Actual</span>' : ''}</td>
+      <td class="text-center">${ms.aprovNorm}</td>
+      <td class="text-center">${ms.segCpe > 0 ? `<span class="badge b-cpe">${ms.segCpe}</span>` : 0}</td>
+      <td class="text-center font-bold">${ms.totalProd}</td>
+      <td class="text-center">${ms.promDia.toFixed(1)}</td>
+      <td class="text-center font-bold">${fmtPct(ms.efOper)}</td>
+      <td class="text-center">${ms.ttmDentro}</td>
+      <td class="text-center">${ms.ttmRiesgo}</td>
+      <td class="text-center">${ms.ttmQuem > 0 ? `<span class="badge b-err">${ms.ttmQuem}</span>` : 0}</td>
+      <td class="text-center">${efTtmBadge}</td>
+      <td class="text-center">${ms.pausadosCli}</td>
+      <td class="text-center font-bold">${ms.carteraActiva}</td>
+      <td class="text-center">${fmtDec(ms.atProvAvg)}</td>
+      <td class="text-center font-bold">${fmtDec(ms.e2eAvg)}</td>
+    </tr>`);
+
+    [yAcc, gAcc].forEach(acc => {
+      acc.apN += ms.aprovNorm; acc.sgC += ms.segCpe; acc.totP += ms.totalProd; acc.dHab += ms.diasHab;
+      acc.baseOp += ms.baseOp; acc.dentro += ms.ttmDentro; acc.ries += ms.ttmRiesgo; acc.quem += ms.ttmQuem;
+      acc.pau = ms.pausadosCli; acc.cart = ms.carteraActiva;
+      acc.atSum += ms.atProvSum; acc.atCnt += ms.atProvCnt; acc.e2Sum += ms.e2eSum; acc.e2Cnt += ms.e2eCnt;
+    });
+  });
+
+  if (anioPrev) rowsHistHTML.push(buildTotalRow(`TOTAL AÑO ${anioPrev}`, yAcc, false));
+  if (nAnios > 1) rowsHistHTML.push(buildTotalRow('TOTAL HISTÓRICO GENERAL', gAcc, true));
+
+  const tblR = document.getElementById('tblResultadosMensuales');
+  if (tblR) {
+    tblR.innerHTML = `
+      <thead>
+        <tr>
+          <th>Mes</th>
+          <th class="text-center">Aprov. Normal</th>
+          <th class="text-center">Seg. CPE</th>
+          <th class="text-center">Total Prod.</th>
+          <th class="text-center">Prom./d.háb.</th>
+          <th class="text-center">% Efect. Oper.</th>
+          <th class="text-center">Dentro TTM (&lt;15d)</th>
+          <th class="text-center">Riesgo (12–14d)</th>
+          <th class="text-center">Quemados (≥15d)</th>
+          <th class="text-center">% Efect. TTM</th>
+          <th class="text-center">Pausados Cli.</th>
+          <th class="text-center">Cartera Activa</th>
+          <th class="text-center">Prov. (d)</th>
+          <th class="text-center">E2E Real (d)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}
+      </tbody>`;
+  }
+
+  // 2) TABLA ESPECIALISTAS (TTM MENSUAL + TOTAL ALINEADOS)
+  let tNorm = 0, tSeg = 0, tProc = 0, tEsp = 0, tInM = 0, tOutM = 0, tInT = 0, tOutT = 0;
   const rowsEsp = m.esps.map(e => {
     const tot = e.norm + e.seg;
     const part = m.perTot > 0 ? Math.round(tot / m.perTot * 100) + '%' : '0%';
-    const ev = e.slaIn + e.slaOut;
-    const ef = ev > 0 ? `${Math.round(e.slaIn / ev * 100)}%` : '—';
+    const evM = e.slaInMes + e.slaOutMes;
+    const efM = evM > 0 ? `${Math.round(e.slaInMes / evM * 100)}%` : '—';
+    const evT = e.slaIn + e.slaOut;
+    const efT = evT > 0 ? `${Math.round(e.slaIn / evT * 100)}%` : '—';
     const prom = e.atCnt > 0 ? (e.atSum / e.atCnt).toFixed(1) + ' d' : '—';
-    tNorm += e.norm; tSeg += e.seg; tProc += e.enProc; tEsp += e.enEspera; tIn += e.slaIn; tOut += e.slaOut;
+    tNorm += e.norm; tSeg += e.seg; tProc += e.enProc; tEsp += e.enEspera;
+    tInM += e.slaInMes; tOutM += e.slaOutMes; tInT += e.slaIn; tOutT += e.slaOut;
     return `<tr>
       <td class="font-bold">${esc(e.name)}</td>
       <td class="text-center">${e.norm}</td>
@@ -2285,21 +2634,24 @@ function renderResumenTables(m) {
       <td class="text-center">${part}</td>
       <td class="text-center">${e.enProc > 0 ? `<span class="badge b-proc">${e.enProc}</span>` : 0}</td>
       <td class="text-center">${e.enEspera}</td>
-      <td class="text-center">${e.slaIn}</td>
-      <td class="text-center">${e.slaOut > 0 ? `<span class="badge b-err">${e.slaOut}</span>` : 0}</td>
-      <td class="text-center font-bold">${ef}</td>
+      <td class="text-center">${e.slaInMes}</td>
+      <td class="text-center">${e.slaOutMes > 0 ? `<span class="badge b-err">${e.slaOutMes}</span>` : 0}</td>
+      <td class="text-center font-bold">${efM}</td>
+      <td class="text-center" style="color:var(--muted);font-weight:600;">${efT}</td>
       <td class="text-center">${prom}</td>
     </tr>`;
   }).join('');
 
-  const totEv = tIn + tOut;
+  const totEvM = tInM + tOutM;
+  const totEvT = tInT + tOutT;
   document.getElementById('tblEsp').innerHTML = `
     <thead><tr>
       <th>Especialista</th><th class="text-center">Aprov.</th><th class="text-center">Seg. CPE</th>
       <th class="text-center">Total</th><th class="text-center">% Partic.</th>
       <th class="text-center">En Proceso</th><th class="text-center">En Espera</th>
-      <th class="text-center">En TTM 15d</th><th class="text-center">Quemados</th>
-      <th class="text-center">% Efect. TTM</th><th class="text-center">Prom. Atenc.</th>
+      <th class="text-center">En TTM Mes</th><th class="text-center">Quem. Mes</th>
+      <th class="text-center">% TTM Mes</th><th class="text-center">% TTM Total</th>
+      <th class="text-center">Prom. Atenc.</th>
     </tr></thead>
     <tbody>
       ${rowsEsp}
@@ -2308,34 +2660,29 @@ function renderResumenTables(m) {
         <td class="text-center">${tNorm}</td><td class="text-center">${tSeg}</td>
         <td class="text-center">${tNorm + tSeg}</td><td class="text-center">${m.perTot > 0 ? '100%' : '0%'}</td>
         <td class="text-center">${tProc}</td><td class="text-center">${tEsp}</td>
-        <td class="text-center">${tIn}</td><td class="text-center">${tOut}</td>
-        <td class="text-center">${totEv > 0 ? Math.round(tIn / totEv * 100) + '%' : '—'}</td>
+        <td class="text-center">${tInM}</td><td class="text-center">${tOutM}</td>
+        <td class="text-center">${totEvM > 0 ? Math.round(tInM / totEvM * 100) + '%' : '—'}</td>
+        <td class="text-center">${totEvT > 0 ? Math.round(tInT / totEvT * 100) + '%' : '—'}</td>
         <td class="text-center">${m.atProvAvg !== null ? m.atProvAvg.toFixed(1) + ' d' : '—'}</td>
       </tr>
     </tbody>`;
-
-  // Tabla Regiones
-  document.getElementById('tblReg').innerHTML = `
-    <thead><tr>
-      <th>Región</th><th class="text-center">Atendidas</th><th class="text-center">En Proceso</th>
-      <th class="text-center">En Espera</th><th class="text-center">Quemados 15d</th><th class="text-center">% Efectividad</th>
-    </tr></thead>
-    <tbody>
-      ${m.regs.map(r => {
-        const denom = r.att + r.enProc;
-        const ef = denom > 0 ? `${Math.round(r.att / denom * 100)}%` : '—';
-        return `<tr>
-          <td class="font-bold">${esc(r.name)}</td>
-          <td class="text-center font-bold">${r.att}</td>
-          <td class="text-center">${r.enProc}</td>
-          <td class="text-center">${r.enEspera}</td>
-          <td class="text-center">${r.quem > 0 ? `<span class="badge b-err">${r.quem}</span>` : 0}</td>
-          <td class="text-center font-bold">${ef}</td>
-        </tr>`;
-      }).join('')}
-    </tbody>`;
 }
 
+function copyResultadosMensuales() {
+  const m = LAST_METRICS || getFilteredMetrics();
+  const listM = m.monthlySeries || [];
+  const pct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
+  const lines = [
+    `Resultados Mensuales · Producción y Control TTM (15d) · Corte ${nowStamp()}`,
+    '',
+    ...listM.map(ms =>
+      `• ${ms.label}: Prod. ${ms.totalProd} (${ms.aprovNorm} Aprov. · ${ms.segCpe} CPE) | Efect. Oper.: ${pct(ms.efOper)} | TTM: ${pct(ms.efTtm)} (${ms.ttmDentro} En TTM / ${ms.ttmQuem} Quem.) | Pausados: ${ms.pausadosCli} | Cartera: ${ms.carteraActiva} | E2E: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}`
+    )
+  ].join('\n');
+  navigator.clipboard.writeText(lines)
+    .then(() => showToast('📋 Tabla de resultados mensuales copiada'))
+    .catch(() => prompt('Copia los resultados mensuales:', lines));
+}
 
 // =============================================================================
 // 5B. ACTIVIDADES ASIGNADAS DEL DÍA (SOLO DÍAS HÁBILES LABORALES)
@@ -3621,8 +3968,8 @@ function copyExecutiveSummary() {
     `• Producción hoy: ${m.aprovHoy} actividades (${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE)`,
     `• Producción período (${getMonthLabel(m.refYM)}): ${m.perTot} actividades (${m.perTot - m.perSeg} Aprov. · ${m.perSeg} Seg. CPE) | Promedio: ${m.ritmo.toFixed(1)}/día hábil`,
     espLine ? `• Atención por especialista: ${espLine}` : '',
-    m.efOper !== null ? `• Efectividad operativa: ${(m.efOper * 100).toFixed(1)}% (${m.histProv} atendidas de ${m.baseEfOper}, sin espera)` : '',
-    m.efSla !== null ? `• Cumplimiento TTM – Time to Market (15d háb.): ${(m.efSla * 100).toFixed(1)}% (${m.slaDentro} en TTM | ${m.slaQuem} quemados)` : '',
+    m.efOperMes !== null ? `• Efectividad operativa (Mes): ${(m.efOperMes * 100).toFixed(1)}% (${m.perTot}/${m.baseEfMes} · Total: ${m.efOperTot !== null ? (m.efOperTot * 100).toFixed(1)+'%' : '—'})` : '',
+    m.mEfSla !== null ? `• Cumplimiento TTM – Time to Market (15d háb. · Mes): ${(m.mEfSla * 100).toFixed(1)}% (${m.mSlaDentro} en TTM | ${m.mSlaQuem} quemados · Total: ${m.efSla !== null ? (m.efSla * 100).toFixed(1)+'%' : '—'})` : '',
     m.atProvAvg !== null ? `• Tiempo promedio atención Provisión: ${m.atProvAvg.toFixed(1)} días hábiles (${m.atProvCnt} actividades)` : '',
     m.e2eAvg !== null ? `• Tiempo promedio E2E real: ${m.e2eAvg.toFixed(1)} días hábiles (${m.e2eCnt} cerrados)` : '',
     `• Cartera activa (${m.kEnProc + m.kEspCli + m.kEspCpe + m.kSoloAvz}): En proceso: ${m.kEnProc} | En espera del Cliente: ${m.kEspCli} | Requiere seg. CPE?: ${m.kEspCpe}`
@@ -3699,7 +4046,7 @@ function extractMetaFromConfigSheet(wb) {
     }
   }
   const out = [['Especialistas', '', 'Parámetro', 'Valor', '', 'Fecha_Feriado', 'Descripción']];
-  const params = [['TTM_Dias_Habiles', 15], ['Dias_Seguimiento', diasSeg], ['URL_Base_SIP', urlBase], ['Version_Excel', 'V38']];
+  const params = [['TTM_Dias_Habiles', 15], ['Dias_Seguimiento', diasSeg], ['URL_Base_SIP', urlBase], ['Version_Excel', 'V39']];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
     out.push([esps[i] || '', '', params[i] ? params[i][0] : '', params[i] ? params[i][1] : '', '', fers[i] ? fers[i][0] : '', fers[i] ? fers[i][1] : '']);
@@ -3710,6 +4057,27 @@ function extractMetaFromConfigSheet(wb) {
 function extractManualMatrixFromWorkbook(wb) {
   const ws = wb.Sheets['Actividades Manuales'] || wb.Sheets['Actividades_Manuales'];
   return ws ? XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }) : null;
+}
+
+function extractMonthlyHistoryFromWorkbook(wb) {
+  const ws = wb.Sheets['Historial_Mensual'];
+  if (!ws) return undefined;
+  const mat = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  if (!mat || mat.length < 2) return [];
+  const out = [];
+  for (let i = 1; i < mat.length; i++) {
+    const r = mat[i] || [];
+    const ym = String(r[0] || '').trim().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) continue;
+    out.push(normalizeMonthlyHistRow({
+      ym, aprovNorm: r[1], segCpe: r[2], totalProd: r[3], diasHab: r[4],
+      enProc: r[5], reqCpe: r[6], pausadosCli: r[7], soloAvz: r[8], carteraActiva: r[9],
+      ttmEn: r[10], ttmRiesgo: r[11], ttmQuem: r[12], ttmPausa: r[13],
+      atProvSum: r[14], atProvCnt: r[15], e2eSum: r[16], e2eCnt: r[17],
+      actualiz: excelSerialToISO(r[18], true)
+    }));
+  }
+  return out.filter(Boolean);
 }
 
 function parseManualMatrix(mat) {
@@ -3893,6 +4261,7 @@ function handleLocalFile(file) {
       const metaMat = wsMeta ? XLSX.utils.sheet_to_json(wsMeta, { header: 1, defval: '' }) : extractMetaFromConfigSheet(wb);
       const manMat = extractManualMatrixFromWorkbook(wb);
       const parsed = parseRowsMatrix(bdMat, logMat, metaMat, `Excel: ${file.name}`, manMat);
+      parsed.monthlyHistory = extractMonthlyHistoryFromWorkbook(wb);
 
       const chkMerge = document.getElementById('chkUploadMerge');
       const shouldMerge = Boolean(chkMerge && chkMerge.checked && STATE.cloud.connected && STATE.records.length > 0);
@@ -4011,7 +4380,7 @@ function buildExportWorkbook() {
     ['Dias_Seguimiento', STATE.meta.diasSeg || 2],
     ['URL_Base_SIP', STATE.meta.urlBase || ''],
     ['Fecha_Corte', nowStamp().slice(0, 16)],
-    ['Version_Excel', 'V38-Web']
+    ['Version_Excel', 'V39-Web']
   ];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
@@ -4050,6 +4419,21 @@ function buildExportWorkbook() {
   ]));
   const wsMan = XLSX.utils.aoa_to_sheet(rowsMan);
   XLSX.utils.book_append_sheet(wb, wsMan, 'Actividades Manuales');
+
+  const rowsHM = [[
+    'Mes_YM', 'Aprov_Normal', 'Seg_CPE', 'Total_Prod', 'Dias_Habiles',
+    'En_Proceso', 'Req_CPE', 'Pausados_Cliente', 'Solo_Avanzar', 'Cartera_Activa',
+    'TTM_En', 'TTM_Riesgo', 'TTM_Quemados', 'TTM_Pausados_Fecha',
+    'At_Prov_Suma', 'At_Prov_Cnt', 'E2E_Suma', 'E2E_Cnt', 'Ultima_Actualizacion'
+  ]];
+  (STATE.monthlyHistory || []).map(normalizeMonthlyHistRow).filter(Boolean).forEach(h => rowsHM.push([
+    { t: 's', v: h.ym, z: '@' }, h.aprovNorm, h.segCpe, h.totalProd, h.diasHab,
+    h.enProc, h.reqCpe, h.pausadosCli, h.soloAvz, h.carteraActiva,
+    h.ttmEn, h.ttmRiesgo, h.ttmQuem, h.ttmPausa,
+    h.atProvSum, h.atProvCnt, h.e2eSum, h.e2eCnt, isoToExcelCell(h.actualiz || nowStamp(), true)
+  ]));
+  const wsHM = XLSX.utils.aoa_to_sheet(rowsHM);
+  XLSX.utils.book_append_sheet(wb, wsHM, 'Historial_Mensual');
   return wb;
 }
 
@@ -4057,7 +4441,7 @@ function exportWorkbookXlsx() {
   const wb = buildExportWorkbook();
   const fname = FS_DEFAULT_FILENAME;
   XLSX.writeFile(wb, fname);
-  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V38)`);
+  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V39)`);
 }
 
 // =============================================================================
@@ -4227,6 +4611,16 @@ function mergeExternalIntoMemory(incoming, opts = {}) {
     STATE.manualActivities = mergedMan;
   }
 
+  if (Array.isArray(incoming.monthlyHistory) && incoming.monthlyHistory.length > 0) {
+    const hmMap = new Map();
+    (STATE.monthlyHistory || []).map(normalizeMonthlyHistRow).filter(Boolean).forEach(h => hmMap.set(h.ym, h));
+    incoming.monthlyHistory.map(normalizeMonthlyHistRow).filter(Boolean).forEach(extH => {
+      const curH = hmMap.get(extH.ym);
+      if (!curH || parseStampMs(extH.actualiz) >= parseStampMs(curH.actualiz)) hmMap.set(extH.ym, extH);
+    });
+    STATE.monthlyHistory = [...hmMap.values()].sort((a, b) => a.ym.localeCompare(b.ym));
+  }
+
   STATE.records = mergedRecords;
   STATE.events = mergedEvents;
   if (incoming.meta) {
@@ -4256,7 +4650,7 @@ async function syncRowsToOneDrive(modifiedRows, newEvents) {
   if (STATE.cloud.url && STATE.cloud.autoPush) {
     await cloudPushNow(true);
   }
-  // 2) Si este PC tiene el puente BD_Provision_Sync.xlsx vinculado, guardar ahí también para Excel V38
+  // 2) Si este PC tiene el puente BD_Provision_Sync.xlsx vinculado, guardar ahí también para Excel V39
   if (STATE.fs.handle && STATE.fs.isXlsx) {
     await fsWriteWorkbookToHandle(false);
     return;
@@ -4320,13 +4714,14 @@ function buildCloudPayload() {
     events: STATE.events,
     manualActivities: STATE.manualActivities || [],
     deletedManualIds: [...STATE.deletedManualIds].slice(-300),
+    monthlyHistory: STATE.monthlyHistory || [],
     meta: {
       ...STATE.meta,
       fechaCorte: stamp,
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V38-Live'
+    version: 'V39-Live'
   };
 }
 
@@ -4486,6 +4881,7 @@ async function cloudPullNow(showNotif = false, forceFull = false) {
       records: Array.isArray(data.records) ? data.records : [],
       events: Array.isArray(data.events) ? data.events : [],
       manualActivities: Array.isArray(data.manualActivities) ? data.manualActivities : [],
+      monthlyHistory: Array.isArray(data.monthlyHistory) ? data.monthlyHistory : [],
       meta: {
         ...SEED_DATA.meta,
         ...(data.meta || {}),
@@ -4507,7 +4903,7 @@ async function cloudPullNow(showNotif = false, forceFull = false) {
         sourceLabel: STATE.fs.handle ? 'Excel + Nube en vivo' : 'En vivo · Nube compartida'
       });
       // ¡CLAVE! Si este PC tiene el archivo puente de Excel vinculado y llegaron cambios desde el celular/web,
-      // bajar esos cambios automáticamente al archivo BD_Provision_Sync.xlsx para que Excel V38 los reciba.
+      // bajar esos cambios automáticamente al archivo BD_Provision_Sync.xlsx para que Excel V39 los reciba.
       if (STATE.fs.handle && STATE.fs.isXlsx && STATE.fs.canWrite && (mInfo.addedFromExt > 0 || mInfo.updatedFromExt > 0 || mInfo.removedFromExt > 0)) {
         setTimeout(() => { fsWriteWorkbookToHandle(false); }, 100);
       }
@@ -4581,7 +4977,7 @@ function exportPublishedIndexHtml() {
     const clone = document.documentElement.cloneNode(true);
     clone.setAttribute('data-theme', 'light');
     const clearIds = [
-      'kpiBand1', 'kpiBand2', 'tblClientDaily', 'mobileClientDaily', 'tblEsp', 'tblReg',
+      'kpiBand1', 'kpiBand2', 'tblClientDaily', 'mobileClientDaily', 'tblEsp', 'tblResultadosMensuales',
       'asigKpiGrid', 'asigEspPills', 'tblAsignadas', 'mobileAsignadas',
       'tblAbiertos', 'mobileAbiertos', 'segGrid', 'tblAprov', 'mobileAprov',
       'manKpiGrid', 'tblManuales', 'mobileManuales',
@@ -4606,6 +5002,7 @@ function exportPublishedIndexHtml() {
       records: STATE.records,
       events: STATE.events,
       manualActivities: STATE.manualActivities || [],
+      monthlyHistory: STATE.monthlyHistory || [],
       meta: { ...STATE.meta, fechaCorte: nowStamp(), sourceName: 'En vivo · Nube compartida' }
     };
 
@@ -4881,6 +5278,7 @@ async function fsReadFromHandle(showNotif = false) {
     const metaMat = wb.Sheets['Meta_Config'] ? XLSX.utils.sheet_to_json(wb.Sheets['Meta_Config'], { header: 1, defval: '' }) : extractMetaFromConfigSheet(wb);
     const manMat = extractManualMatrixFromWorkbook(wb);
     const parsed = parseRowsMatrix(bdMat, logMat, metaMat, `Excel + Nube: ${file.name}`, manMat);
+    parsed.monthlyHistory = extractMonthlyHistoryFromWorkbook(wb);
 
     let keptWebNewer = 0;
     if (STATE.cloud.connected && STATE.records.length > 0) {
@@ -5038,7 +5436,7 @@ function updateFsModalUI() {
       st.textContent = STATE.fs.pendingWrite ? 'Reintentando Excel...' : 'Puente activo';
       st.className = 'badge ' + (STATE.fs.pendingWrite ? 'b-proc' : 'b-ok');
       info.className = STATE.fs.pendingWrite ? 'notice warn' : 'notice ok';
-      info.innerHTML = `<b>Puente activo:</b> ${esc(STATE.fs.fileName)} · Sincronizando en doble vía con la Nube y Excel V38.`;
+      info.innerHTML = `<b>Puente activo:</b> ${esc(STATE.fs.fileName)} · Sincronizando en doble vía con la Nube y Excel V39.`;
       if (banner) banner.classList.add('hidden');
     }
     btnUn.classList.remove('hidden'); btnUn.textContent = 'Desvincular';
@@ -5052,7 +5450,7 @@ function updateFsModalUI() {
     btnTopRe.classList.add('hidden');
     btnModRe.classList.remove('hidden'); btnModRe.textContent = `🔄 Reconectar ${sName}`;
     if (banner && bannerMsg && btnBanner && btnAuth) {
-      bannerMsg.innerHTML = `Puente de Excel V38 disponible en este PC: <b>${esc(sName)}</b>`;
+      bannerMsg.innerHTML = `Puente de Excel V39 disponible en este PC: <b>${esc(sName)}</b>`;
       btnBanner.textContent = `🔄 Reconectar con ${sName}`;
       btnBanner.classList.remove('hidden');
       btnAuth.classList.toggle('hidden', !STATE.fs.permBlocked);
@@ -5175,7 +5573,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     startCloudPoll();
   }
 
-  // 2) Si este PC del Coordinador tiene el puente de Excel V38 recordado, restaurarlo y fusionar de forma segura
+  // 2) Si este PC del Coordinador tiene el puente de Excel V39 recordado, restaurarlo y fusionar de forma segura
   if (!STATE.lockedClient) {
     await fsRestoreSavedLink();
   }
