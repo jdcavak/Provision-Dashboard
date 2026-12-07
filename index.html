@@ -2167,7 +2167,12 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
       }
     }
     if (destBandeja && exist.bandeja !== BAND.RESUELTOS && exist.bandeja !== BAND.REVISADOS && exist.bandeja !== BAND.CERRADO_SIP) {
+      if (exist.bandeja === BAND.ESPERA_CPE) {
+        exist.ultSeg = '';
+        exist.proxSeg = '';
+      }
       exist.bandeja = destBandeja;
+      if (destBandeja === BAND.EN_PROC) exist.ingreso = todayISO();
     }
     exist.actualiz = stamp;
     r.bandeja = BAND.AVANZAR;
@@ -2178,7 +2183,14 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
   }
   r.tarea = tDest;
   if (clvDest) r.clave = clvDest;
-  if (destBandeja) r.bandeja = destBandeja;
+  if (destBandeja) {
+    if (r.bandeja === BAND.ESPERA_CPE) {
+      r.ultSeg = '';
+      r.proxSeg = '';
+    }
+    r.bandeja = destBandeja;
+    if (destBandeja === BAND.EN_PROC) r.ingreso = todayISO();
+  }
   r.actualiz = stamp;
   STATE.fs.dirtyKeys.add(normClave(r.clave));
   return [r];
@@ -3362,6 +3374,14 @@ function copyResultadosMensuales() {
 // =============================================================================
 // 5B. ACTIVIDADES ASIGNADAS DEL DÍA (SOLO DÍAS HÁBILES LABORALES)
 // =============================================================================
+function esElegibleAsignadasDelDia(r) {
+  if (!r) return false;
+  if (r.bandeja === BAND.AVANZAR || r.bandeja === BAND.CERRADO_SIP) return false;
+  if (r.bandeja === BAND.ESPERA_CPE) return false;
+  if (esFasePreguntaCPE(r.tarea) || esFasePreguntaRouterCP(r.tarea)) return false;
+  return true;
+}
+
 function getLatestActivityDateISO() {
   let maxD = '';
   const activeOpenKeys = new Set();
@@ -3370,7 +3390,7 @@ function getLatestActivityDateISO() {
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd) && ymd > maxD) maxD = ymd;
   };
   STATE.records.forEach(r => {
-    if (r.bandeja === BAND.AVANZAR || r.bandeja === BAND.CERRADO_SIP) return;
+    if (!esElegibleAsignadasDelDia(r)) return;
     if (esProvisionada(r)) {
       // En cerrados, solo cuenta la fecha exacta de cierre si cayó en día hábil (jamás proyectar fines de semana a lunes)
       const dC = parseISODate(getFechaCierreEfectiva(r));
@@ -3400,6 +3420,9 @@ function getLatestActivityDateISO() {
       acc === 'carga' ||
       acc === 'carga inicial' ||
       acc.includes('certificado: si') ||
+      acc.includes('aplica seg. cpe') ||
+      acc.includes('cpe cotizado: si') ||
+      acc === 'avance de fase' ||
       (acc === 'movimiento' && nueva === BAND.EN_PROC);
     if (esRelevante) consider(e.fecha);
   });
@@ -3425,6 +3448,9 @@ function getAsignadasDelDiaRaw(dateISO) {
       acc === 'carga' ||
       acc === 'carga inicial' ||
       acc.includes('certificado: si') ||
+      acc.includes('aplica seg. cpe') ||
+      acc.includes('cpe cotizado: si') ||
+      acc === 'avance de fase' ||
       (acc === 'movimiento' && nueva === BAND.EN_PROC);
     if (esRelevante) {
       const tM = normTareaMatch(e.tarea);
@@ -3435,7 +3461,7 @@ function getAsignadasDelDiaRaw(dateISO) {
   });
 
   return STATE.records.filter(r => {
-    if (r.bandeja === BAND.AVANZAR || r.bandeja === BAND.CERRADO_SIP) return false;
+    if (!esElegibleAsignadasDelDia(r)) return false;
     const prov = esProvisionada(r);
 
     // Regla estricta para actividades ya aprovisionadas:
