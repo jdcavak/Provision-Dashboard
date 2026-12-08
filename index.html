@@ -1054,7 +1054,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title">Gráfica de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub" id="concOpenChartSub">En Tiempo vs Fuera Tiempo (fases Core marcadas con ★)</div>
+                <div class="chart-sub" id="concOpenChartSub">4 fases Core + Requiere configurar CPE? (monitoreo) · En Tiempo vs Fuera Tiempo</div>
               </div>
             </div>
             <div id="concOpenChartWrap" class="chart-wrap" style="height:340px;">
@@ -1065,7 +1065,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title">4. Resumen de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub">Resaltadas en amarillo las 4 fases Core de Provisión</div>
+                <div class="chart-sub">Solo 4 fases de ejecución Core (amarillo) + Requiere configurar CPE? (monitoreo)</div>
               </div>
             </div>
             <div class="table-wrap"><table id="tblConcAbiertas"></table></div>
@@ -2004,6 +2004,34 @@ function normalizeRecordV46(raw) {
   if (esFaseCoreProvision(rec.tarea) || esFasePreguntaCore(rec.tarea)) {
     rec.tarea = normalizarTareaOficial(rec.tarea);
   }
+  if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) {
+    if (!esFaseCoreProvision(rec.tarea)) {
+      const tExec = faseCoreDePregunta(rec.tarea);
+      if (tExec && sinAcentos(rec.cpe) !== 'no') {
+        const oldK = normClave(rec.clave);
+        if ((esFasePreguntaCPE(rec.tarea) || esFasePreguntaRouterCP(rec.tarea)) && !String(rec.cpe || '').trim()) {
+          rec.cpe = 'Sí';
+        }
+        rec.tarea = tExec;
+        const pref = String(rec.proyecto || '').trim().toUpperCase() || getIdSip(rec);
+        if (pref) {
+          const newK = `${pref}|${esqueleto(tExec)}`;
+          if (normClave(newK) !== oldK) {
+            if (oldK) STATE.deletedRecordKeys.add(oldK);
+            rec.clave = newK;
+          }
+        }
+      } else {
+        rec.bandeja = BAND.AVANZAR;
+        rec.finFase = '';
+        rec.segCpe = '';
+        rec.revisado = 'No';
+        rec.fechaRev = '';
+      }
+    }
+  } else if (rec.bandeja === BAND.CERRADO_SIP && !esFaseCoreProvision(rec.tarea)) {
+    rec.bandeja = BAND.AVANZAR;
+  }
   rec.idSip = getIdSip(rec);
   const est = String(rec.estatusTarea || '').trim().toUpperCase();
   if (est === 'A' || est === 'C') {
@@ -2049,10 +2077,11 @@ function dedupOpenQuestionCore(records) {
     'encargado', 'cpe', 'certOk', 'inicioFase', 'inicioProy', 'finProy', 'finFase', 'comentarios', 'obs']
     .reduce((acc, k) => acc + (String(r[k] || '').trim() ? 1 : 0), 0);
 
-  // Paso A: Requiere Provision? abierta con Encargado -> Ejecucion Provision
+  // Paso A: Preguntas auto-avanzables ya resueltas (Requiere Provision? con Encargado -> Ejecucion Provision;
+  // Requiere configurar CPE? con CPE=Sí o Certificado=Sí -> Configura CPE)
   records.forEach(r => {
-    if (!r) return;
-    if (esAbierta(r) && esFasePreguntaProvision(r.tarea) && String(r.encargado || '').trim()) {
+    if (!r || !esAbierta(r)) return;
+    if (esFasePreguntaProvision(r.tarea) && String(r.encargado || '').trim()) {
       const oldK = normClave(r.clave);
       r.tarea = TAREA_EJECUCION_OFICIAL;
       const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
@@ -2063,6 +2092,25 @@ function dedupOpenQuestionCore(records) {
           r.clave = newK;
           STATE.fs.dirtyKeys.add(normClave(r.clave));
         }
+      }
+    } else if (esFasePreguntaCPE(r.tarea) && r.estatusTarea !== 'C' &&
+               (esCpeCotizadoSi(r.cpe) || sinAcentos(r.certOk) === 'si')) {
+      const oldK = normClave(r.clave);
+      r.tarea = TAREA_CONFIG_CPE_OFICIAL;
+      if (!String(r.cpe || '').trim()) r.cpe = 'Sí';
+      const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
+      if (pref) {
+        const newK = `${pref}|${esqueleto(TAREA_CONFIG_CPE_OFICIAL)}`;
+        if (normClave(newK) !== oldK) {
+          if (oldK) STATE.deletedRecordKeys.add(oldK);
+          r.clave = newK;
+          STATE.fs.dirtyKeys.add(normClave(r.clave));
+        }
+      }
+      if (r.bandeja === BAND.ESPERA_CPE || r.bandeja === BAND.POR_ASIG) {
+        r.bandeja = BAND.EN_PROC;
+        r.ultSeg = '';
+        r.proxSeg = '';
       }
     }
   });
@@ -2131,11 +2179,30 @@ function dedupOpenQuestionCore(records) {
     }
     finalOut.push(r);
   });
+
+  // Paso D: En bandejas abiertas solo permanecen las 4 fases de ejecución Core + "Requiere configurar CPE?" (monitoreo)
+  finalOut.forEach(r => {
+    if (!r || !esAbierta(r)) return;
+    if (esFasePreguntaCPE(r.tarea) && r.estatusTarea !== 'C') {
+      if (sinAcentos(r.cpe) === 'no') {
+        r.bandeja = BAND.AVANZAR;
+        r.ultSeg = '';
+        r.proxSeg = '';
+      } else if (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) {
+        r.bandeja = BAND.ESPERA_CPE;
+      }
+    } else if (!esFaseCoreProvision(r.tarea)) {
+      r.bandeja = BAND.AVANZAR;
+      r.ultSeg = '';
+      r.proxSeg = '';
+    }
+  });
   return finalOut;
 }
 
 function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
   if (!r) return [];
+  if (!esAbierta(r)) return [r];
   const tOld = String(r.tarea || '');
   const tDest = normalizarTareaOficial(nuevaTarea);
   const stamp = editStamp || nowStamp();
@@ -4000,9 +4067,9 @@ async function aplicaSegCPE(clave) {
   const bandAnt = r.bandeja;
   r.cpe = 'Sí';
   let touched = [r];
-  if (esFasePreguntaCPE(r.tarea)) {
+  if (esAbierta(r) && esFasePreguntaCPE(r.tarea)) {
     touched = avanzarTareaRecord(r, TAREA_CONFIG_CPE_OFICIAL, 'CPE cotizado: Sí -> Configura CPE', BAND.EN_PROC, editStamp);
-  } else if (esFasePreguntaRouterCP(r.tarea)) {
+  } else if (esAbierta(r) && esFasePreguntaRouterCP(r.tarea)) {
     touched = avanzarTareaRecord(r, TAREA_CONFIG_ROUTER_OFICIAL, 'Router CP cotizado: Sí -> Configurar Router CP', BAND.EN_PROC, editStamp);
   } else {
     if (esProvisionada(r)) r.segCpe = r.segCpe || getFechaCierreEfectiva(r) || editStamp;
@@ -4227,34 +4294,69 @@ async function confirmProvision() {
       r.revisado = 'No';
       r.fechaRev = '';
     } else {
-      r.bandeja = BAND.RESUELTOS;
-      if (!r.estatusTarea) r.estatusTarea = 'A';
-      r.finFase = stamp;
-      r.fechaCierre = stamp;
-      r.revisado = 'No';
-      r.fechaRev = '';
-      if (tipo === 'CPE') {
-        r.tarea = r.tarea ? normalizarTareaOficial(r.tarea) : TAREA_CONFIG_CPE_OFICIAL;
-        r.cpe = 'Sí';
-        r.segCpe = stamp;
+      let fueConvertida = false;
+      if (!esFaseCoreProvision(r.tarea)) {
+        const tOrig = r.tarea;
+        const tExec = faseCoreDePregunta(tOrig);
+        if (tExec && sinAcentos(r.cpe) !== 'no') {
+          const oldK = normClave(r.clave);
+          if ((esFasePreguntaCPE(tOrig) || esFasePreguntaRouterCP(tOrig)) && !String(r.cpe || '').trim()) {
+            r.cpe = 'Sí';
+          }
+          r.tarea = tExec;
+          const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
+          if (pref) {
+            const newK = `${pref}|${esqueleto(tExec)}`;
+            if (normClave(newK) !== oldK) {
+              if (oldK) STATE.deletedRecordKeys.add(oldK);
+              r.clave = newK;
+              STATE.fs.dirtyKeys.add(normClave(r.clave));
+            }
+          }
+          fueConvertida = true;
+        }
+      }
+      if (esFaseCoreProvision(r.tarea) && sinAcentos(r.cpe) !== 'no') {
+        r.bandeja = BAND.RESUELTOS;
+        if (!r.estatusTarea) r.estatusTarea = 'A';
+        r.finFase = stamp;
+        r.fechaCierre = stamp;
+        r.revisado = 'No';
+        r.fechaRev = '';
+        if (tipo === 'CPE') {
+          r.cpe = 'Sí';
+          r.segCpe = stamp;
+        } else if (fueConvertida && esFaseCPE(r.tarea)) {
+          r.segCpe = stamp;
+        } else {
+          r.segCpe = '';
+        }
       } else {
+        r.bandeja = BAND.AVANZAR;
+        if (!r.estatusTarea) r.estatusTarea = 'A';
+        r.finFase = '';
+        r.fechaCierre = getFechaCierreEfectiva(r);
         r.segCpe = '';
+        r.revisado = 'No';
+        r.fechaRev = '';
       }
     }
 
+    const esAvzRes = (r.bandeja === BAND.AVANZAR);
     modifiedRows.push(r);
     newEvents.push({
       fecha: editStamp,
       proyecto: getProjectLabel(r),
       tarea: r.tarea,
-      accion: tipo === 'NRP' ? 'Avanzar fase' : (tipo === 'CPE' ? 'Provisionado (Seg. CPE)' : 'Provisionado'),
+      accion: esAvzRes ? 'Avanzar fase' : (tipo === 'CPE' ? 'Provisionado (Seg. CPE)' : 'Provisionado'),
       ant: bandAnt,
       nueva: r.bandeja,
       encargado: r.encargado,
-      detalle: nota || (tipo === 'CPE' ? 'Seguridad CPE configurada' : (tipo === 'NRP' ? 'CPE cotizado: No -> Avanzar fase' : 'Aprovisionamiento normal'))
+      detalle: nota || (esAvzRes ? 'Fase no ejecutable / pregunta -> Avanzar fase' : (tipo === 'CPE' ? 'Seguridad CPE configurada' : 'Aprovisionamiento normal'))
     });
   });
 
+  STATE.records = dedupOpenQuestionCore(STATE.records);
   STATE.events = [...newEvents, ...STATE.events];
   STATE.selectedAbKeys.clear();
   closeModal('modalProvision');
@@ -4432,12 +4534,12 @@ async function saveEditRecord() {
   STATE.fs.dirtyKeys.add(normClave(r.clave));
 
   const modified = [r];
-  if (r.encargado && esFasePreguntaProvision(r.tarea)) {
+  if (esAbierta(r) && r.encargado && esFasePreguntaProvision(r.tarea)) {
     const tMod = avanzarTareaRecord(r, TAREA_EJECUCION_OFICIAL, `Asignado a ${r.encargado} -> Ejecucion Provision`, BAND.EN_PROC, editStamp);
     tMod.forEach(m => { if (!modified.includes(m)) modified.push(m); });
   } else if (sinAcentos(r.cpe) === 'no' && (esFaseCPE(r.tarea) || r.bandeja === BAND.ESPERA_CPE)) {
     r.bandeja = BAND.AVANZAR;
-  } else if (esCpeCotizadoSi(r.cpe)) {
+  } else if (esAbierta(r) && esCpeCotizadoSi(r.cpe)) {
     if (esFasePreguntaCPE(r.tarea)) {
       const tMod = avanzarTareaRecord(r, TAREA_CONFIG_CPE_OFICIAL, 'CPE cotizado: Sí -> Configura CPE', BAND.EN_PROC, editStamp);
       tMod.forEach(m => { if (!modified.includes(m)) modified.push(m); });
@@ -4960,28 +5062,31 @@ function computeConciliacionData() {
         }
       }
     } else {
-      const estT = estadoTiempoConciliacion(r, false);
-      const tNom = r.tarea || '(Sin tarea)';
-      if (!dOpen.has(tNom)) {
-        const catOp = idxC >= 0 ? 'Provisión (Core)' : (esFasePreguntaCore(tNom) ? 'Pregunta Provisión' : 'Avanzar fase');
-        dOpen.set(tNom, { tarea: tNom, cat: catOp, enT: 0, fuT: 0, enB: 0, tot: 0, esCore: idxC >= 0 });
-      }
-      const o = dOpen.get(tNom);
-      if (estT === 'En Tiempo') o.enT++;
-      else if (estT === 'Fuera Tiempo') o.fuT++;
-      else o.enB++;
-      o.tot++;
+      // Bloque abierto (Estatus A): solo 4 fases de ejecución Core + "Requiere configurar CPE?" (monitoreo)
+      if (r.bandeja !== BAND.AVANZAR && (idxC >= 0 || esFasePreguntaCPE(r.tarea))) {
+        const estT = estadoTiempoConciliacion(r, false);
+        const tNom = r.tarea || '(Sin tarea)';
+        if (!dOpen.has(tNom)) {
+          const catOp = idxC >= 0 ? 'Provisión (Core)' : 'Monitoreo CPE (Validar)';
+          dOpen.set(tNom, { tarea: tNom, cat: catOp, enT: 0, fuT: 0, enB: 0, tot: 0, esCore: idxC >= 0 });
+        }
+        const o = dOpen.get(tNom);
+        if (estT === 'En Tiempo') o.enT++;
+        else if (estT === 'Fuera Tiempo') o.fuT++;
+        else o.enB++;
+        o.tot++;
 
-      if (idxC >= 0 && r.bandeja !== BAND.AVANZAR) {
-        const esPendSip = (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS);
-        if (esPendSip) pendSipCount++;
-        detAbiertos.push({
-          r,
-          estU: 'A',
-          estT,
-          esPendSip,
-          situacionSip: esPendSip ? 'Pend. cierre SIP+ (Avanzado en Excel)' : 'Abierto en gestión'
-        });
+        if (idxC >= 0) {
+          const esPendSip = (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS);
+          if (esPendSip) pendSipCount++;
+          detAbiertos.push({
+            r,
+            estU: 'A',
+            estT,
+            esPendSip,
+            situacionSip: esPendSip ? 'Pend. cierre SIP+ (Avanzado en Excel)' : 'Abierto en gestión'
+          });
+        }
       }
     }
   });
