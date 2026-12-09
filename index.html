@@ -1922,6 +1922,10 @@ function esFaseCoreProvision(tarea) {
          esFaseConfigurarRouterCP(tarea);
 }
 
+function esServicioTroncalSIP(srv) {
+  return sinAcentos(String(srv || '').replace(/\u00a0/g, ' ')).includes('troncal');
+}
+
 function faseCoreDePregunta(tarea) {
   if (esFasePreguntaProvision(tarea)) return TAREA_EJECUCION_OFICIAL;
   if (esFasePreguntaCPE(tarea)) return TAREA_CONFIG_CPE_OFICIAL;
@@ -2004,7 +2008,29 @@ function normalizeRecordV46(raw) {
   if (esFaseCoreProvision(rec.tarea) || esFasePreguntaCore(rec.tarea)) {
     rec.tarea = normalizarTareaOficial(rec.tarea);
   }
-  if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) {
+  rec.idSip = getIdSip(rec);
+  const est = String(rec.estatusTarea || '').trim().toUpperCase();
+  if (est === 'A' || est === 'C') {
+    rec.estatusTarea = est;
+  } else if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS || rec.bandeja === BAND.CERRADO_SIP) {
+    rec.estatusTarea = 'C';
+  } else if (esAbierta(rec)) {
+    rec.estatusTarea = 'A';
+  } else {
+    rec.estatusTarea = '';
+  }
+  rec.finProy = rec.estatusTarea === 'A' ? '' : String(rec.finProy || '').trim();
+  rec.finFase = String(rec.finFase !== undefined ? rec.finFase : (rec.fechaCierre || '')).trim();
+
+  const hasEnc = Boolean(String(rec.encargado || '').trim());
+  const revSi = sinAcentos(rec.revisado) === 'si';
+  if ((rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) && !hasEnc && rec.estatusTarea === 'C' && !revSi) {
+    rec.finFase = '';
+    rec.segCpe = '';
+    rec.revisado = 'No';
+    rec.fechaRev = '';
+    rec.bandeja = esFaseCoreProvision(rec.tarea) ? BAND.CERRADO_SIP : BAND.AVANZAR;
+  } else if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) {
     if (!esFaseCoreProvision(rec.tarea)) {
       const tExec = faseCoreDePregunta(rec.tarea);
       if (tExec && sinAcentos(rec.cpe) !== 'no') {
@@ -2013,11 +2039,10 @@ function normalizeRecordV46(raw) {
           rec.cpe = 'Sí';
         }
         rec.tarea = tExec;
-        const pref = String(rec.proyecto || '').trim().toUpperCase() || getIdSip(rec);
+        const pref = String(rec.proyecto || '').trim().toUpperCase() || rec.idSip;
         if (pref) {
           const newK = `${pref}|${esqueleto(tExec)}`;
           if (normClave(newK) !== oldK) {
-            if (oldK) STATE.deletedRecordKeys.add(oldK);
             rec.clave = newK;
           }
         }
@@ -2032,19 +2057,7 @@ function normalizeRecordV46(raw) {
   } else if (rec.bandeja === BAND.CERRADO_SIP && !esFaseCoreProvision(rec.tarea)) {
     rec.bandeja = BAND.AVANZAR;
   }
-  rec.idSip = getIdSip(rec);
-  const est = String(rec.estatusTarea || '').trim().toUpperCase();
-  if (est === 'A' || est === 'C') {
-    rec.estatusTarea = est;
-  } else if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS || rec.bandeja === BAND.CERRADO_SIP) {
-    rec.estatusTarea = 'C';
-  } else if (esAbierta(rec)) {
-    rec.estatusTarea = 'A';
-  } else {
-    rec.estatusTarea = '';
-  }
-  rec.finProy = rec.estatusTarea === 'A' ? '' : String(rec.finProy || '').trim();
-  rec.finFase = String(rec.finFase !== undefined ? rec.finFase : (rec.fechaCierre || '')).trim();
+
   rec.fechaCierre = getFechaCierreEfectiva(rec);
   rec.diasEnEspera = parseDiasEnEsperaVal(rec.diasEnEspera);
   rec.fechaEsperaAct = String(rec.fechaEsperaAct || '').trim();
@@ -2079,6 +2092,7 @@ function dedupOpenQuestionCore(records) {
 
   // Paso A: Preguntas auto-avanzables ya resueltas (Requiere Provision? con Encargado -> Ejecucion Provision;
   // Requiere configurar CPE? con CPE=Sí o Certificado=Sí -> Configura CPE)
+  // Sin borrar ni agregar el oldK a deletedRecordKeys para que Paso G conserve la Pregunta en Avanzar fase.
   records.forEach(r => {
     if (!r || !esAbierta(r)) return;
     if (esFasePreguntaProvision(r.tarea) && String(r.encargado || '').trim()) {
@@ -2088,7 +2102,6 @@ function dedupOpenQuestionCore(records) {
       if (pref) {
         const newK = `${pref}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`;
         if (normClave(newK) !== oldK) {
-          if (oldK) STATE.deletedRecordKeys.add(oldK);
           r.clave = newK;
           STATE.fs.dirtyKeys.add(normClave(r.clave));
         }
@@ -2102,7 +2115,6 @@ function dedupOpenQuestionCore(records) {
       if (pref) {
         const newK = `${pref}|${esqueleto(TAREA_CONFIG_CPE_OFICIAL)}`;
         if (normClave(newK) !== oldK) {
-          if (oldK) STATE.deletedRecordKeys.add(oldK);
           r.clave = newK;
           STATE.fs.dirtyKeys.add(normClave(r.clave));
         }
@@ -2130,51 +2142,74 @@ function dedupOpenQuestionCore(records) {
       out.push(r);
       return;
     }
+    let win = prev;
+    let loser = r;
     if (metaFieldsCount(r) > metaFieldsCount(prev)) {
-      rescueMetaFields(r, prev);
-      const loserK = normClave(prev.clave);
-      if (loserK && loserK !== normClave(r.clave)) STATE.deletedRecordKeys.add(loserK);
+      win = r;
+      loser = prev;
       const idx = out.indexOf(prev);
-      if (idx >= 0) out[idx] = r;
-      grp.set(sig, r);
-    } else {
-      rescueMetaFields(prev, r);
-      const loserK = normClave(r.clave);
-      if (loserK && loserK !== normClave(prev.clave)) STATE.deletedRecordKeys.add(loserK);
+      if (idx >= 0) out[idx] = win;
+      grp.set(sig, win);
     }
+    rescueMetaFields(win, loser);
+    if (win.bandeja === BAND.CERRADO_SIP && (loser.bandeja === BAND.RESUELTOS || loser.bandeja === BAND.REVISADOS)) {
+      win.bandeja = loser.bandeja;
+      if (loser.finFase && !win.finFase) win.finFase = loser.finFase;
+      if (loser.revisado && win.bandeja === BAND.REVISADOS) {
+        win.revisado = loser.revisado;
+        win.fechaRev = win.fechaRev || loser.fechaRev;
+      }
+    }
+    if ((win.bandeja === BAND.RESUELTOS || win.bandeja === BAND.REVISADOS) &&
+        (loser.bandeja === BAND.CERRADO_SIP || String(loser.estatusTarea || '').trim().toUpperCase() === 'C')) {
+      win.estatusTarea = 'C';
+      if (!win.finProy && loser.finProy) win.finProy = loser.finProy;
+      win.fechaCierre = getFechaCierreEfectiva(win);
+    }
+    const loserK = normClave(loser.clave);
+    if (loserK && loserK !== normClave(win.clave)) STATE.deletedRecordKeys.add(loserK);
   });
 
-  // Paso C: Consolidar pregunta abierta + fase Core abierta del mismo proyecto en una sola fila Core
-  const openCoreMap = new Map();
+  // Paso C: Si ya existe la fase Core del mismo proyecto (abierta, aprovisionada o cerrada),
+  // conservar la Pregunta en "Avanzar fase" rescatando metadatos vacíos (NUNCA eliminar la Pregunta).
+  const corePairMap = new Map();
   out.forEach(r => {
-    if (esAbierta(r) && esFaseCoreProvision(r.tarea)) {
+    if (r.bandeja !== BAND.AVANZAR && esFaseCoreProvision(r.tarea)) {
       const pk = getProjectKey(r);
       if (pk) {
         const k = `${pk}|${esqueleto(normalizarTareaOficial(r.tarea))}`;
-        if (!openCoreMap.has(k)) openCoreMap.set(k, r);
+        if (!corePairMap.has(k)) corePairMap.set(k, r);
       }
     }
   });
 
   const finalOut = [];
   out.forEach(r => {
-    if (esAbierta(r) && esFasePreguntaCore(r.tarea)) {
+    if (r.bandeja !== BAND.AVANZAR && esFasePreguntaCore(r.tarea)) {
       const pk = getProjectKey(r);
       const tCore = faseCoreDePregunta(r.tarea);
       const coreKey = (pk && tCore) ? `${pk}|${esqueleto(tCore)}` : '';
-      const coreRec = coreKey ? openCoreMap.get(coreKey) : null;
+      const coreRec = coreKey ? corePairMap.get(coreKey) : null;
       if (coreRec) {
         const prevCoreK = normClave(coreRec.clave);
         rescueMetaFields(coreRec, r);
+        rescueMetaFields(r, coreRec);
         const prefC = String(coreRec.proyecto || '').trim().toUpperCase();
         if (prefC && coreRec.clave && !coreRec.clave.toUpperCase().startsWith(prefC + '|')) {
           coreRec.clave = `${prefC}|${esqueleto(coreRec.tarea)}`;
           if (prevCoreK && normClave(coreRec.clave) !== prevCoreK) STATE.deletedRecordKeys.add(prevCoreK);
           STATE.fs.dirtyKeys.add(normClave(coreRec.clave));
         }
-        const qK = normClave(r.clave);
-        if (qK && qK !== normClave(coreRec.clave)) STATE.deletedRecordKeys.add(qK);
-        return;
+        r.bandeja = BAND.AVANZAR;
+        r.tipoCierre = 'Avanzar fase';
+        r.ultSeg = '';
+        r.proxSeg = '';
+        r.finFase = '';
+        r.segCpe = '';
+        r.revisado = 'No';
+        r.fechaRev = '';
+        if (!r.estatusTarea) r.estatusTarea = coreRec.estatusTarea === 'C' ? 'C' : 'A';
+        r.fechaCierre = getFechaCierreEfectiva(r);
       }
     }
     finalOut.push(r);
@@ -2197,7 +2232,225 @@ function dedupOpenQuestionCore(records) {
       r.proxSeg = '';
     }
   });
-  return finalOut;
+
+  // Paso E: Enriquecer filas Core desde hermanas del mismo proyecto (Proyecto/Cliente/Servicio/Tipo/Región/InicioProy + Encargado APA<->Ejec)
+  // (Analisis Provision Acceso y Ejecucion Provision SIEMPRE se mantienen como 2 fases independientes).
+  const metaByPk = new Map();
+  const encPairByPk = new Map();
+  const iniProyByPk = new Map();
+  const usedKeys = new Set();
+  finalOut.forEach(r => {
+    if (!r) return;
+    if (r.clave) usedKeys.add(normClave(r.clave));
+    const pk = getProjectKey(r);
+    if (!pk) return;
+    if (!metaByPk.has(pk)) metaByPk.set(pk, { proyecto: '', servicio: '', cliente: '', tipo: '', region: '' });
+    const m = metaByPk.get(pk);
+    ['proyecto', 'servicio', 'cliente', 'tipo', 'region'].forEach(f => {
+      const v = String(r[f] || '').trim();
+      if (!v) return;
+      if (!m[f] || (f === 'proyecto' && v.length > m.proyecto.length && v.toUpperCase().endsWith(m.proyecto.toUpperCase()))) {
+        m[f] = v;
+      }
+    });
+    const iniP = String(r.inicioProy || '').trim();
+    if (iniP && (!iniProyByPk.has(pk) || iniP < iniProyByPk.get(pk))) {
+      iniProyByPk.set(pk, iniP);
+    }
+    if ((esFaseAnalisisAcceso(r.tarea) || esFaseEjecucionProvision(r.tarea)) && String(r.encargado || '').trim() && !encPairByPk.has(pk)) {
+      encPairByPk.set(pk, String(r.encargado).trim());
+    }
+  });
+  finalOut.forEach(r => {
+    if (!r || (!esFaseCoreProvision(r.tarea) && !esFasePreguntaCore(r.tarea))) return;
+    const pk = getProjectKey(r);
+    const m = pk ? metaByPk.get(pk) : null;
+    if (m) {
+      ['proyecto', 'servicio', 'cliente', 'tipo', 'region'].forEach(f => {
+        if (!m[f]) return;
+        const cur = String(r[f] || '').trim();
+        if (!cur || (f === 'proyecto' && m.proyecto.length > cur.length && m.proyecto.toUpperCase().endsWith(cur.toUpperCase()))) {
+          r[f] = m[f];
+        }
+      });
+    }
+    if (!String(r.inicioProy || '').trim() && pk && iniProyByPk.has(pk)) {
+      r.inicioProy = iniProyByPk.get(pk);
+    }
+    if ((esFaseEjecucionProvision(r.tarea) || esFaseAnalisisAcceso(r.tarea)) && !String(r.encargado || '').trim() && pk && encPairByPk.has(pk)) {
+      r.encargado = encPairByPk.get(pk);
+    }
+    const pref = String(r.proyecto || '').trim().toUpperCase();
+    if (pref) {
+      const newK = `${pref}|${esqueleto(normalizarTareaOficial(r.tarea))}`;
+      const oldK = normClave(r.clave);
+      if (normClave(newK) !== oldK && !usedKeys.has(normClave(newK))) {
+        r.clave = newK;
+        if (oldK) usedKeys.delete(oldK);
+        usedKeys.add(normClave(newK));
+      }
+    }
+  });
+
+  // Paso F: Sincronizar pares Analisis Provision Acceso <-> Ejecucion Provision (paridad con SincronizarParesAnalisisEjecucion)
+  const ejByPk = new Map();
+  finalOut.forEach(r => {
+    if (r && esFaseEjecucionProvision(r.tarea)) {
+      const pk = getProjectKey(r);
+      if (pk && !ejByPk.has(pk)) ejByPk.set(pk, r);
+    }
+  });
+  const createdPairs = [];
+  finalOut.forEach(r => {
+    if (!r || !esFaseAnalisisAcceso(r.tarea)) return;
+    if (r.bandeja !== BAND.RESUELTOS && r.bandeja !== BAND.REVISADOS) return;
+    const pk = getProjectKey(r);
+    if (!pk) return;
+    if (ejByPk.has(pk)) {
+      const ej = ejByPk.get(pk);
+      if (ej.bandeja === BAND.CERRADO_SIP) {
+        rescueMetaFields(ej, r);
+        ej.bandeja = r.bandeja;
+        ej.tipoCierre = 'Aprovisionamiento';
+        if (!String(ej.finFase || '').trim()) {
+          if (String(ej.finProy || '').trim()) ej.finFase = `${String(ej.finProy).trim().slice(0, 10)} 12:00`;
+          else if (String(r.finFase || '').trim()) ej.finFase = r.finFase;
+          else if (String(r.fechaCierre || '').trim()) ej.finFase = r.fechaCierre;
+          else if (String(r.finProy || '').trim()) ej.finFase = `${String(r.finProy).trim().slice(0, 10)} 12:00`;
+          else ej.finFase = nowStamp();
+        }
+        ej.fechaCierre = getFechaCierreEfectiva(ej);
+        if (r.bandeja === BAND.REVISADOS) {
+          ej.revisado = 'Sí';
+          if (!String(ej.fechaRev || '').trim()) ej.fechaRev = r.fechaRev || ej.finFase || nowStamp();
+        } else {
+          ej.revisado = 'No';
+          ej.fechaRev = '';
+        }
+        const prefEj = String(ej.proyecto || '').trim().toUpperCase() || getIdSip(ej);
+        if (prefEj && ej.clave) {
+          const newEjK = `${prefEj}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`;
+          const oldEjK = normClave(ej.clave);
+          if (normClave(newEjK) !== oldEjK && !usedKeys.has(normClave(newEjK))) {
+            ej.clave = newEjK;
+            if (oldEjK) { STATE.deletedRecordKeys.add(oldEjK); usedKeys.delete(oldEjK); }
+            usedKeys.add(normClave(newEjK));
+          }
+        }
+      }
+    } else {
+      const idS = getIdSip(r);
+      const pref = String(r.proyecto || '').trim().toUpperCase() || idS;
+      if (!pref) return;
+      const newClv = `${pref}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`;
+      if (STATE.deletedRecordKeys.has(normClave(newClv))) return;
+      const par = normalizeRecordV46({
+        clave: newClv,
+        idSip: idS,
+        proyecto: r.proyecto || '',
+        tarea: TAREA_EJECUCION_OFICIAL,
+        estatusTarea: 'A',
+        servicio: r.servicio || '',
+        cliente: r.cliente || '',
+        tipo: r.tipo || '',
+        region: r.region || '',
+        encargado: r.encargado || '',
+        inicioProy: r.inicioProy || '',
+        finProy: '',
+        inicioFase: String(r.finFase || '').slice(0, 10) || String(r.inicioFase || '').slice(0, 10) || todayISO(),
+        finFase: '',
+        bandeja: BAND.EN_PROC,
+        tipoCierre: 'Abierta',
+        diasPausa: 0,
+        revisado: 'No',
+        ingreso: todayISO(),
+        actualiz: r.actualiz || nowStamp()
+      });
+      createdPairs.push(par);
+      ejByPk.set(pk, par);
+      usedKeys.add(normClave(par.clave));
+    }
+  });
+  const allAfterF = createdPairs.length ? [...finalOut, ...createdPairs] : finalOut;
+
+  // Paso G: Sincronizar fases pregunta en "Avanzar fase" para toda fase Core ejecutiva
+  // ("Ejecucion Provision" sin APA, "Configura CPE", "Configurar Router CP"), paridad con SincronizarFasesPreguntaAvanzar.
+  const hasApaSet = new Set();
+  const pregByKey = new Map();
+  allAfterF.forEach(r => {
+    if (!r) return;
+    const pk = getProjectKey(r);
+    if (!pk) return;
+    if (esFaseAnalisisAcceso(r.tarea)) hasApaSet.add(pk);
+    if (esFasePreguntaCore(r.tarea)) {
+      const kP = `${pk}|${esqueleto(normalizarTareaOficial(r.tarea))}`;
+      if (!pregByKey.has(kP)) pregByKey.set(kP, r);
+    }
+  });
+  const createdPregs = [];
+  allAfterF.forEach(r => {
+    if (!r || r.bandeja === BAND.AVANZAR) return;
+    if (!esFaseEjecucionProvision(r.tarea) && !esFaseConfiguraCPE(r.tarea) && !esFaseConfigurarRouterCP(r.tarea)) return;
+    const pk = getProjectKey(r);
+    if (!pk) return;
+    if (esFaseEjecucionProvision(r.tarea) && hasApaSet.has(pk)) return;
+    const tPreg = fasePreguntaDeCore(r.tarea);
+    if (!tPreg) return;
+    const kPreg = `${pk}|${esqueleto(tPreg)}`;
+    if (pregByKey.has(kPreg)) {
+      const qRec = pregByKey.get(kPreg);
+      rescueMetaFields(qRec, r);
+      rescueMetaFields(r, qRec);
+      if (qRec.bandeja !== BAND.AVANZAR) {
+        qRec.bandeja = BAND.AVANZAR;
+        qRec.tipoCierre = 'Avanzar fase';
+        if (!qRec.estatusTarea) qRec.estatusTarea = r.estatusTarea === 'C' ? 'C' : 'A';
+        qRec.ultSeg = '';
+        qRec.proxSeg = '';
+        qRec.finFase = '';
+        qRec.segCpe = '';
+        qRec.revisado = 'No';
+        qRec.fechaRev = '';
+        qRec.fechaCierre = getFechaCierreEfectiva(qRec);
+      }
+    } else {
+      const idS = getIdSip(r);
+      const pref = String(r.proyecto || '').trim().toUpperCase() || idS;
+      if (!pref) return;
+      const clvQ = `${pref}|${esqueleto(tPreg)}`;
+      if (usedKeys.has(normClave(clvQ))) return;
+      const estQ = r.estatusTarea === 'C' ? 'C' : 'A';
+      const qNew = normalizeRecordV46({
+        clave: clvQ,
+        idSip: idS,
+        proyecto: r.proyecto || '',
+        tarea: tPreg,
+        estatusTarea: estQ,
+        servicio: r.servicio || '',
+        cliente: r.cliente || '',
+        tipo: r.tipo || '',
+        region: r.region || '',
+        encargado: '',
+        inicioProy: r.inicioProy || '',
+        finProy: estQ === 'C' ? (r.inicioProy || r.finProy || '') : '',
+        inicioFase: r.inicioFase || '',
+        finFase: '',
+        bandeja: BAND.AVANZAR,
+        tipoCierre: 'Avanzar fase',
+        diasPausa: 0,
+        revisado: 'No',
+        fechaRev: '',
+        ingreso: todayISO(),
+        actualiz: r.actualiz || nowStamp()
+      });
+      STATE.deletedRecordKeys.delete(normClave(qNew.clave));
+      if (idS) STATE.deletedRecordKeys.delete(normClave(`${idS}|${esqueleto(tPreg)}`));
+      createdPregs.push(qNew);
+      pregByKey.set(kPreg, qNew);
+      usedKeys.add(normClave(qNew.clave));
+    }
+  });
+  return createdPregs.length ? [...allAfterF, ...createdPregs] : allAfterF;
 }
 
 function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
@@ -2248,6 +2501,58 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
     STATE.fs.dirtyKeys.add(normClave(r.clave));
     return [exist, r];
   }
+  if (esFasePreguntaCore(tOld)) {
+    const newCore = normalizeRecordV46({
+      clave: clvDest,
+      idSip: getIdSip(r),
+      proyecto: r.proyecto || '',
+      tarea: tDest,
+      estatusTarea: 'A',
+      servicio: r.servicio || '',
+      cliente: r.cliente || '',
+      tipo: r.tipo || '',
+      region: r.region || '',
+      encargado: r.encargado || '',
+      cpe: r.cpe || '',
+      certOk: r.certOk || '',
+      inicioProy: r.inicioProy || '',
+      finProy: '',
+      inicioFase: r.inicioFase || todayISO(),
+      finFase: '',
+      bandeja: destBandeja || BAND.EN_PROC,
+      tipoCierre: 'Abierta',
+      diasPausa: 0,
+      comentarios: r.comentarios || '',
+      obs: r.obs || '',
+      planCert: r.planCert || '',
+      revisado: 'No',
+      fechaRev: '',
+      ingreso: todayISO(),
+      actualiz: stamp
+    });
+    STATE.records.push(newCore);
+    STATE.deletedRecordKeys.delete(normClave(newCore.clave));
+    const idS = getIdSip(r);
+    if (idS) STATE.deletedRecordKeys.delete(normClave(`${idS}|${esqueleto(tDest)}`));
+    if (r.bandeja === BAND.ESPERA_CPE) {
+      r.ultSeg = '';
+      r.proxSeg = '';
+    }
+    r.bandeja = BAND.AVANZAR;
+    r.tipoCierre = 'Avanzar fase';
+    r.ultSeg = '';
+    r.proxSeg = '';
+    r.finFase = '';
+    r.segCpe = '';
+    r.revisado = 'No';
+    r.fechaRev = '';
+    if (!r.estatusTarea) r.estatusTarea = 'A';
+    r.fechaCierre = getFechaCierreEfectiva(r);
+    r.actualiz = stamp;
+    STATE.fs.dirtyKeys.add(normClave(newCore.clave));
+    STATE.fs.dirtyKeys.add(normClave(r.clave));
+    return [newCore, r];
+  }
   r.tarea = tDest;
   if (clvDest) r.clave = clvDest;
   if (destBandeja) {
@@ -2261,6 +2566,92 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
   r.actualiz = stamp;
   STATE.fs.dirtyKeys.add(normClave(r.clave));
   return [r];
+}
+
+function asegurarParEjecucionRecord(rApa, destBandeja, fechaCierreStamp, editStamp) {
+  if (!rApa) return null;
+  const stamp = editStamp || nowStamp();
+  const idS = getIdSip(rApa);
+  const pk = getProjectKey(rApa);
+  const pref = String(rApa.proyecto || '').trim().toUpperCase() || idS;
+  if (!pk && !pref) return null;
+  const clvDest = pref ? `${pref}|${esqueleto(TAREA_EJECUCION_OFICIAL)}` : '';
+  const fCierre = fechaCierreStamp || rApa.finFase || rApa.fechaCierre || stamp;
+
+  const exist = STATE.records.find(x =>
+    x !== rApa &&
+    esFaseEjecucionProvision(x.tarea) &&
+    ((pk && getProjectKey(x) === pk) || (clvDest && normClave(x.clave) === normClave(clvDest)))
+  );
+
+  if (exist) {
+    const prevK = normClave(exist.clave);
+    rescueMetaFields(exist, rApa);
+    if (!String(exist.encargado || '').trim() && String(rApa.encargado || '').trim()) exist.encargado = rApa.encargado;
+    const pEx = String(exist.proyecto || '').trim().toUpperCase();
+    if (pEx && exist.clave && !exist.clave.toUpperCase().startsWith(pEx + '|')) {
+      const nextK = `${pEx}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`;
+      if (!STATE.records.some(x => x !== exist && normClave(x.clave) === normClave(nextK))) {
+        exist.clave = nextK;
+        if (prevK) STATE.deletedRecordKeys.add(prevK);
+      }
+    }
+    if (destBandeja === BAND.RESUELTOS) {
+      if (exist.bandeja !== BAND.RESUELTOS && exist.bandeja !== BAND.REVISADOS) {
+        exist.bandeja = BAND.RESUELTOS;
+        exist.finFase = fCierre;
+        exist.fechaCierre = getFechaCierreEfectiva(exist);
+        exist.revisado = 'No';
+        exist.fechaRev = '';
+        exist.tipoCierre = 'Aprovisionamiento';
+      } else if (!String(exist.finFase || '').trim()) {
+        exist.finFase = fCierre;
+        exist.fechaCierre = getFechaCierreEfectiva(exist);
+      }
+    } else if (destBandeja === BAND.EN_PROC) {
+      if (exist.bandeja !== BAND.RESUELTOS && exist.bandeja !== BAND.REVISADOS &&
+          exist.bandeja !== BAND.CERRADO_SIP && !esAbierta(exist)) {
+        exist.bandeja = BAND.EN_PROC;
+        exist.ingreso = todayISO();
+        exist.tipoCierre = 'Abierta';
+      }
+    }
+    exist.actualiz = stamp;
+    STATE.deletedRecordKeys.delete(normClave(exist.clave));
+    STATE.fs.dirtyKeys.add(normClave(exist.clave));
+    return { rec: exist, created: false };
+  }
+
+  const createdRec = normalizeRecordV46({
+    clave: clvDest,
+    idSip: idS,
+    proyecto: rApa.proyecto || '',
+    tarea: TAREA_EJECUCION_OFICIAL,
+    estatusTarea: (rApa.estatusTarea === 'C' && destBandeja === BAND.RESUELTOS) ? 'C' : 'A',
+    servicio: rApa.servicio || '',
+    cliente: rApa.cliente || '',
+    tipo: rApa.tipo || '',
+    region: rApa.region || '',
+    encargado: rApa.encargado || '',
+    inicioProy: rApa.inicioProy || '',
+    finProy: (rApa.estatusTarea === 'C' && destBandeja === BAND.RESUELTOS) ? (rApa.finProy || '') : '',
+    inicioFase: destBandeja === BAND.RESUELTOS
+      ? (String(rApa.inicioFase || '').slice(0, 10) || String(fCierre).slice(0, 10) || todayISO())
+      : (String(rApa.finFase || '').slice(0, 10) || todayISO()),
+    finFase: destBandeja === BAND.RESUELTOS ? fCierre : '',
+    bandeja: destBandeja,
+    tipoCierre: destBandeja === BAND.RESUELTOS ? 'Aprovisionamiento' : 'Abierta',
+    diasPausa: 0,
+    revisado: 'No',
+    fechaRev: '',
+    ingreso: todayISO(),
+    actualiz: stamp
+  });
+  STATE.records.push(createdRec);
+  STATE.deletedRecordKeys.delete(normClave(createdRec.clave));
+  if (idS) STATE.deletedRecordKeys.delete(normClave(`${idS}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`));
+  STATE.fs.dirtyKeys.add(normClave(createdRec.clave));
+  return { rec: createdRec, created: true };
 }
 
 function esProvisionada(r) {
@@ -4092,6 +4483,38 @@ async function enviarAAvanzarFase(clave) {
   if (!r || r.bandeja === BAND.AVANZAR) return;
   const editStamp = nowStamp();
   const ant = r.bandeja;
+  if (esAbierta(r) && esFaseAnalisisAcceso(r.tarea)) {
+    r.bandeja = BAND.RESUELTOS;
+    if (!r.estatusTarea) r.estatusTarea = 'A';
+    r.finFase = editStamp;
+    r.fechaCierre = getFechaCierreEfectiva(r);
+    r.segCpe = '';
+    r.revisado = 'No';
+    r.fechaRev = '';
+    r.actualiz = editStamp;
+    STATE.fs.dirtyKeys.add(normClave(r.clave));
+    const par = asegurarParEjecucionRecord(r, BAND.EN_PROC, '', editStamp);
+    const touched = par && par.rec ? [r, par.rec] : [r];
+    const evs = [
+      {
+        fecha: editStamp, proyecto: getProjectLabel(r), tarea: r.tarea,
+        accion: 'Movimiento', ant, nueva: BAND.RESUELTOS,
+        encargado: r.encargado, detalle: 'Analisis Provision Acceso completado -> abre Ejecucion Provision'
+      }
+    ];
+    if (par && par.rec) {
+      evs.push({
+        fecha: editStamp, proyecto: getProjectLabel(par.rec), tarea: par.rec.tarea,
+        accion: 'Fase par automática', ant: '', nueva: par.rec.bandeja,
+        encargado: par.rec.encargado, detalle: 'Avance de fase: Analisis Provision Acceso -> Ejecucion Provision'
+      });
+    }
+    STATE.events = [...evs, ...STATE.events];
+    renderAll();
+    showToast(`✓ ${getProjectLabel(r)}: Analisis Provision Acceso aprovisionado y abrió Ejecucion Provision`);
+    await syncRowsToOneDrive(touched, evs);
+    return;
+  }
   if (esFaseCPE(r.tarea) && !r.cpe) r.cpe = 'No';
   r.bandeja = BAND.AVANZAR;
   r.finFase = '';
@@ -4117,10 +4540,39 @@ async function enviarLoteAAvanzar() {
   const editStamp = nowStamp();
   const mods = [];
   const evs = [];
+  let cntEjec = 0, cntAvz = 0;
   [...STATE.selectedAbKeys].forEach(clv => {
     const r = STATE.records.find(x => x.clave === clv);
     if (!r || r.bandeja === BAND.AVANZAR) return;
     const ant = r.bandeja;
+    if (esAbierta(r) && esFaseAnalisisAcceso(r.tarea)) {
+      r.bandeja = BAND.RESUELTOS;
+      if (!r.estatusTarea) r.estatusTarea = 'A';
+      r.finFase = editStamp;
+      r.fechaCierre = getFechaCierreEfectiva(r);
+      r.segCpe = '';
+      r.revisado = 'No';
+      r.fechaRev = '';
+      r.actualiz = editStamp;
+      STATE.fs.dirtyKeys.add(normClave(r.clave));
+      if (!mods.includes(r)) mods.push(r);
+      evs.push({
+        fecha: editStamp, proyecto: getProjectLabel(r), tarea: r.tarea,
+        accion: 'Movimiento', ant, nueva: BAND.RESUELTOS,
+        encargado: r.encargado, detalle: 'Analisis Provision Acceso completado -> abre Ejecucion Provision'
+      });
+      const par = asegurarParEjecucionRecord(r, BAND.EN_PROC, '', editStamp);
+      if (par && par.rec) {
+        if (!mods.includes(par.rec)) mods.push(par.rec);
+        evs.push({
+          fecha: editStamp, proyecto: getProjectLabel(par.rec), tarea: par.rec.tarea,
+          accion: 'Fase par automática', ant: '', nueva: par.rec.bandeja,
+          encargado: par.rec.encargado, detalle: 'Avance de fase: Analisis Provision Acceso -> Ejecucion Provision'
+        });
+      }
+      cntEjec++;
+      return;
+    }
     if (esFaseCPE(r.tarea) && !r.cpe) r.cpe = 'No';
     r.bandeja = BAND.AVANZAR;
     r.finFase = '';
@@ -4130,18 +4582,19 @@ async function enviarLoteAAvanzar() {
     r.fechaRev = '';
     r.actualiz = editStamp;
     STATE.fs.dirtyKeys.add(normClave(r.clave));
-    mods.push(r);
+    if (!mods.includes(r)) mods.push(r);
     evs.push({
       fecha: editStamp, proyecto: getProjectLabel(r), tarea: r.tarea,
       accion: 'Movimiento', ant, nueva: BAND.AVANZAR,
       encargado: r.encargado, detalle: 'Lote enviado a Avanzar fase'
     });
+    cntAvz++;
   });
   if (!mods.length) return;
   STATE.events = [...evs, ...STATE.events];
   STATE.selectedAbKeys.clear();
   renderAll();
-  showToast(`⏭ ${mods.length} caso(s) enviados a Avanzar fase`);
+  showToast(`⏭ ${cntAvz} a Avanzar fase` + (cntEjec > 0 ? ` · ${cntEjec} Analisis Prov. Acceso -> Aprov. + Ejecucion Provision` : ''));
   await syncRowsToOneDrive(mods, evs);
 }
 
@@ -4294,52 +4747,96 @@ async function confirmProvision() {
       r.revisado = 'No';
       r.fechaRev = '';
     } else {
+      let target = r;
       let fueConvertida = false;
       if (!esFaseCoreProvision(r.tarea)) {
         const tOrig = r.tarea;
         const tExec = faseCoreDePregunta(tOrig);
         if (tExec && sinAcentos(r.cpe) !== 'no') {
-          const oldK = normClave(r.clave);
           if ((esFasePreguntaCPE(tOrig) || esFasePreguntaRouterCP(tOrig)) && !String(r.cpe || '').trim()) {
             r.cpe = 'Sí';
           }
-          r.tarea = tExec;
-          const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
-          if (pref) {
-            const newK = `${pref}|${esqueleto(tExec)}`;
-            if (normClave(newK) !== oldK) {
-              if (oldK) STATE.deletedRecordKeys.add(oldK);
-              r.clave = newK;
-              STATE.fs.dirtyKeys.add(normClave(r.clave));
-            }
+          const touchedAdv = avanzarTareaRecord(r, tExec, `Avance automático al provisionar -> ${tExec}`, BAND.EN_PROC, editStamp);
+          if (touchedAdv && touchedAdv.length) {
+            target = touchedAdv[0];
+            touchedAdv.forEach(tr => { if (tr && !modifiedRows.includes(tr)) modifiedRows.push(tr); });
           }
+          if (enc) target.encargado = enc;
+          if (nota && target !== r) target.comentarios = target.comentarios ? `${target.comentarios} | ${nota}` : nota;
+          target.ingreso = todayISO();
+          target.ultSeg = '';
+          target.proxSeg = '';
+          target.actualiz = editStamp;
+          STATE.fs.dirtyKeys.add(normClave(target.clave));
           fueConvertida = true;
         }
       }
-      if (esFaseCoreProvision(r.tarea) && sinAcentos(r.cpe) !== 'no') {
-        r.bandeja = BAND.RESUELTOS;
-        if (!r.estatusTarea) r.estatusTarea = 'A';
-        r.finFase = stamp;
-        r.fechaCierre = stamp;
-        r.revisado = 'No';
-        r.fechaRev = '';
+      if (esFaseCoreProvision(target.tarea) && sinAcentos(target.cpe) !== 'no') {
+        target.bandeja = BAND.RESUELTOS;
+        if (!target.estatusTarea) target.estatusTarea = 'A';
+        target.finFase = stamp;
+        target.fechaCierre = stamp;
+        target.revisado = 'No';
+        target.fechaRev = '';
         if (tipo === 'CPE') {
-          r.cpe = 'Sí';
-          r.segCpe = stamp;
-        } else if (fueConvertida && esFaseCPE(r.tarea)) {
-          r.segCpe = stamp;
+          target.cpe = 'Sí';
+          target.segCpe = stamp;
+        } else if (fueConvertida && esFaseCPE(target.tarea)) {
+          target.segCpe = stamp;
         } else {
-          r.segCpe = '';
+          target.segCpe = '';
+        }
+        if (esFaseAnalisisAcceso(target.tarea)) {
+          const parEj = asegurarParEjecucionRecord(target, BAND.RESUELTOS, stamp, editStamp);
+          if (parEj && parEj.rec) {
+            if (!modifiedRows.includes(parEj.rec)) modifiedRows.push(parEj.rec);
+            newEvents.push({
+              fecha: editStamp,
+              proyecto: getProjectLabel(parEj.rec),
+              tarea: parEj.rec.tarea,
+              accion: 'Fase par automática',
+              ant: '',
+              nueva: BAND.RESUELTOS,
+              encargado: parEj.rec.encargado,
+              detalle: 'Fase par automática al provisionar Analisis Provision Acceso'
+            });
+          }
         }
       } else {
-        r.bandeja = BAND.AVANZAR;
-        if (!r.estatusTarea) r.estatusTarea = 'A';
-        r.finFase = '';
-        r.fechaCierre = getFechaCierreEfectiva(r);
-        r.segCpe = '';
-        r.revisado = 'No';
-        r.fechaRev = '';
+        target.bandeja = BAND.AVANZAR;
+        if (!target.estatusTarea) target.estatusTarea = 'A';
+        target.finFase = '';
+        target.fechaCierre = getFechaCierreEfectiva(target);
+        target.segCpe = '';
+        target.revisado = 'No';
+        target.fechaRev = '';
       }
+      if (!modifiedRows.includes(target)) modifiedRows.push(target);
+      if (!modifiedRows.includes(r)) modifiedRows.push(r);
+      const esAvzRes = (target.bandeja === BAND.AVANZAR);
+      newEvents.push({
+        fecha: editStamp,
+        proyecto: getProjectLabel(target),
+        tarea: target.tarea,
+        accion: esAvzRes ? 'Avanzar fase' : (tipo === 'CPE' ? 'Provisionado (Seg. CPE)' : 'Provisionado'),
+        ant: bandAnt,
+        nueva: target.bandeja,
+        encargado: target.encargado,
+        detalle: nota || (esAvzRes ? 'Fase no ejecutable / pregunta -> Avanzar fase' : (tipo === 'CPE' ? 'Seguridad CPE configurada' : 'Aprovisionamiento normal'))
+      });
+      if (target !== r) {
+        newEvents.push({
+          fecha: editStamp,
+          proyecto: getProjectLabel(r),
+          tarea: r.tarea,
+          accion: 'Movimiento',
+          ant: bandAnt,
+          nueva: BAND.AVANZAR,
+          encargado: r.encargado,
+          detalle: `Pregunta conservada en Avanzar fase -> ${target.tarea}`
+        });
+      }
+      return;
     }
 
     const esAvzRes = (r.bandeja === BAND.AVANZAR);
