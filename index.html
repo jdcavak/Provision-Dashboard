@@ -454,11 +454,11 @@
       display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
       background: var(--surface); border-top: 1px solid var(--border);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-      justify-content: space-around; align-items: center;
+      justify-content: space-around; align-items: center; overflow-x: auto; gap: 2px;
       box-shadow: 0 -2px 10px rgba(0,0,0,.08);
     }
     .m-nav-btn {
-      border: none; background: transparent; color: var(--muted);
+      border: none; background: transparent; color: var(--muted); flex-shrink: 0;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
       font-size: 10px; font-weight: 700; cursor: pointer; padding: 4px 8px; position: relative;
     }
@@ -558,8 +558,11 @@
       <button class="nav-tab" data-tab="asignadas" onclick="setTab('asignadas')">
         📅 Asignadas del Día <span class="tab-badge info" id="badgeAsigDia">0</span>
       </button>
-      <button class="nav-tab coord-only" data-tab="abiertos" onclick="setTab('abiertos')">
+      <button class="nav-tab" data-tab="abiertos" onclick="setTab('abiertos')">
         📂 Casos Abiertos <span class="tab-badge info" id="badgeAbiertos">0</span>
+      </button>
+      <button class="nav-tab" data-tab="cerrados" onclick="setTab('cerrados')">
+        🔒 Casos Cerrados <span class="tab-badge" id="badgeCerrados">0</span>
       </button>
       <button class="nav-tab coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
         🔔 Seguimientos <span class="tab-badge alert" id="badgeSeg">0</span>
@@ -841,7 +844,7 @@
       </div>
 
       <!-- BARRA DE ACCIÓN EN LOTE -->
-      <div class="batch-bar" id="abBatchBar">
+      <div class="batch-bar coord-only" id="abBatchBar">
         <span id="abBatchText">0 seleccionados</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-success" onclick="openProvisionModalBatch()">✓ Provisionar seleccionados</button>
@@ -856,12 +859,80 @@
             <span class="card-title" id="abTitle">Casos Abiertos</span>
             <div class="chart-sub" id="abSubtitle">En proceso primero · Por certificar en lavanda debajo</div>
           </div>
-          <span class="chart-sub">💡 Editar <b>Inicio proyecto</b> propaga a todas las fases del mismo código</span>
+          <span class="chart-sub coord-only">💡 Editar <b>Inicio proyecto</b> propaga a todas las fases del mismo código</span>
         </div>
         <div class="table-wrap desktop-table">
           <table id="tblAbiertos"></table>
         </div>
         <div class="mobile-cards" id="mobileAbiertos"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2B: CASOS CERRADOS (DÍA / MES / AÑO) ==================== -->
+    <section id="tab-cerrados" class="view-panel">
+      <div class="subview-bar" id="cerradosPerBar" style="align-items:center;">
+        <button class="pill" data-per="DIA" onclick="setCerradosPer('DIA')">📅 Por Día</button>
+        <button class="pill active" data-per="MES" onclick="setCerradosPer('MES')">📆 Por Mes</button>
+        <button class="pill" data-per="ANIO" onclick="setCerradosPer('ANIO')">🗓️ Por Año</button>
+        <button class="pill" data-per="TODO" onclick="setCerradosPer('TODO')">🌐 Todos</button>
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;">
+          <input type="date" id="cerFecha" class="input hidden" style="width:auto;height:30px;padding:3px 8px;" onchange="renderCerrados()" />
+          <input type="month" id="cerMes" class="input" style="width:auto;height:30px;padding:3px 8px;" onchange="renderCerrados()" />
+          <select id="cerAnio" class="input hidden" style="width:auto;height:30px;padding:3px 10px;" onchange="renderCerrados()"></select>
+        </div>
+      </div>
+
+      <div class="subview-bar" id="cerradosSubBar">
+        <button class="pill active" data-sub="TODOS" onclick="setCerradosSub('TODOS')">Todos <span class="cnt" id="cntCerTodos">0</span></button>
+        <button class="pill" data-sub="PROV" onclick="setCerradosSub('PROV')">✅ Aprovisionamiento <span class="cnt" id="cntCerProv">0</span></button>
+        <button class="pill" data-sub="CPE" onclick="setCerradosSub('CPE')">🛡️ Seguridad CPE <span class="cnt" id="cntCerCpe">0</span></button>
+        <button class="pill" data-sub="SIP" onclick="setCerradosSub('SIP')">🔒 Cerrado en SIP+ <span class="cnt" id="cntCerSip">0</span></button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group" style="max-width:280px;flex:2 1 200px;">
+          <label>Buscar proyecto / cliente / tarea</label>
+          <input type="search" id="cerSearch" class="input" placeholder="Ej. 792495, Pepsi, MPLS..." oninput="renderCerrados()" />
+        </div>
+        <div class="filter-group">
+          <label>Especialista</label>
+          <select id="cerEnc" onchange="renderCerrados()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Región</label>
+          <select id="cerReg" onchange="renderCerrados()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Estado TTM 15d</label>
+          <select id="cerSla" onchange="renderCerrados()">
+            <option value="">Todos</option>
+            <option value="EN_SLA">En TTM (&lt;15d)</option>
+            <option value="QUEMADO">Quemados (≥15d)</option>
+            <option value="SIN_FECHA">Sin fecha inicio</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Estatus_Tarea</label>
+          <select id="cerEst" onchange="renderCerrados()">
+            <option value="">Todos</option>
+            <option value="C">Cerrado SIP+ (C)</option>
+            <option value="A">Pend. cierre SIP+ (A)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title" id="cerTitle">Casos Cerrados</span>
+            <div class="chart-sub" id="cerSubtitle">Incluye Aprovisionamientos realizados y Cerrados en SIP+ · Ordenados por fecha de cierre</div>
+          </div>
+          <span class="chart-sub" id="cerSummary"></span>
+        </div>
+        <div class="table-wrap desktop-table">
+          <table id="tblCerrados"></table>
+        </div>
+        <div class="mobile-cards" id="mobileCerrados"></div>
       </div>
     </section>
 
@@ -1194,9 +1265,13 @@
       <span class="ico">📅</span><span>Del día</span>
       <span class="m-nav-badge" id="mBadgeAsigDia" style="background:#2563eb;">0</span>
     </button>
-    <button class="m-nav-btn coord-only" data-tab="abiertos" onclick="setTab('abiertos')">
+    <button class="m-nav-btn" data-tab="abiertos" onclick="setTab('abiertos')">
       <span class="ico">📂</span><span>Abiertos</span>
       <span class="m-nav-badge" id="mBadgeAbiertos" style="background:#2563eb;">0</span>
+    </button>
+    <button class="m-nav-btn" data-tab="cerrados" onclick="setTab('cerrados')">
+      <span class="ico">🔒</span><span>Cerrados</span>
+      <span class="m-nav-badge" id="mBadgeCerrados" style="background:#15803d;">0</span>
     </button>
     <button class="m-nav-btn coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
       <span class="ico">🔔</span><span>Seguim.</span>
@@ -1658,6 +1733,8 @@ const STATE = {
     lastError: ''
   },
   abiertosSub: 'TODOS',
+  cerradosSub: 'TODOS',
+  cerradosPer: 'MES',
   avanzarSub: 'TODOS',
   concPeriodo: 'MES_ACT',
   concVista: 'AMBOS',
@@ -2666,6 +2743,10 @@ function esAbierta(r) {
   return [BAND.POR_ASIG, BAND.EN_PROC, BAND.ESPERA_CPE, BAND.ESPERA].includes(r.bandeja);
 }
 
+function esCerrada(r) {
+  return Boolean(r) && r.bandeja !== BAND.AVANZAR && (esProvisionada(r) || r.bandeja === BAND.CERRADO_SIP);
+}
+
 function esFaseAbiertaSLA(bandeja) {
   return bandeja === BAND.POR_ASIG || bandeja === BAND.EN_PROC || bandeja === BAND.ESPERA_CPE;
 }
@@ -2928,6 +3009,8 @@ function populateFilterSelects() {
   fillSel('fServicio', srvs, 'Todos los servicios');
   fillSel('abEnc', esps, 'Todos');
   fillSel('abReg', regs, 'Todas');
+  fillSel('cerEnc', esps, 'Todos');
+  fillSel('cerReg', regs, 'Todas');
   fillSel('avzReg', regs, 'Todas');
   fillSel('segEnc', esps, 'Todos');
   fillSel('apEnc', esps, 'Todos');
@@ -2937,6 +3020,23 @@ function populateFilterSelects() {
   fillSel('manReg', regs, 'Todas');
   fillSel('provEncargado', esps, '— Seleccione especialista —');
   fillSel('edEncargado', esps, '— Sin asignar —');
+
+  const cerFechaEl = document.getElementById('cerFecha');
+  if (cerFechaEl && !cerFechaEl.value) cerFechaEl.value = todayISO();
+  const cerMesEl = document.getElementById('cerMes');
+  if (cerMesEl && !cerMesEl.value) cerMesEl.value = ym;
+  const cerAnioEl = document.getElementById('cerAnio');
+  if (cerAnioEl) {
+    const yrs = new Set([ym.slice(0, 4)]);
+    STATE.records.filter(esCerrada).forEach(r => {
+      const y = String(getFechaCierreEfectiva(r) || r.finProy || '').slice(0, 4);
+      if (/^\d{4}$/.test(y)) yrs.add(y);
+    });
+    const prevY = cerAnioEl.value;
+    const sortedY = [...yrs].sort((a, b) => b.localeCompare(a));
+    cerAnioEl.innerHTML = sortedY.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join('');
+    cerAnioEl.value = sortedY.includes(prevY) ? prevY : ym.slice(0, 4);
+  }
 }
 
 function setTheme(theme) {
@@ -2965,7 +3065,8 @@ function setRoleMode(mode) {
   document.querySelectorAll('.client-only').forEach(el => {
     el.classList.toggle('hidden', mode !== 'client');
   });
-  if (mode === 'client' && !['resumen', 'asignadas', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
+  if (mode === 'client') STATE.selectedAbKeys.clear();
+  if (mode === 'client' && !['resumen', 'asignadas', 'abiertos', 'cerrados', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
     setTab('resumen');
   } else {
     renderAll();
@@ -2983,6 +3084,7 @@ function setTab(tab) {
   if (tab === 'resumen') renderResumen();
   if (tab === 'asignadas') renderAsignadasDelDia();
   if (tab === 'abiertos') renderAbiertos();
+  if (tab === 'cerrados') renderCerrados();
   if (tab === 'seguimientos') renderSeguimientos();
   if (tab === 'aprovisionados') renderAprovisionados();
   if (tab === 'avanzar') renderAvanzar();
@@ -3391,6 +3493,7 @@ function renderAll() {
   renderResumen();
   if (STATE.activeTab === 'asignadas') renderAsignadasDelDia();
   if (STATE.activeTab === 'abiertos') renderAbiertos();
+  if (STATE.activeTab === 'cerrados') renderCerrados();
   if (STATE.activeTab === 'seguimientos') renderSeguimientos();
   if (STATE.activeTab === 'aprovisionados') renderAprovisionados();
   if (STATE.activeTab === 'avanzar') renderAvanzar();
@@ -3401,6 +3504,7 @@ function renderAll() {
 
 function updateBadges() {
   const abiertos = STATE.records.filter(esAbierta);
+  const cerrados = STATE.records.filter(esCerrada);
   const aprov = STATE.records.filter(esProvisionada);
   const avz = STATE.records.filter(r => r.bandeja === BAND.AVANZAR);
   const segs = getSeguimientosList('PEND', '', '');
@@ -3408,6 +3512,13 @@ function updateBadges() {
 
   document.getElementById('badgeAbiertos').textContent = abiertos.length;
   document.getElementById('mBadgeAbiertos').textContent = abiertos.length;
+  const bCer = document.getElementById('badgeCerrados');
+  const mCer = document.getElementById('mBadgeCerrados');
+  if (bCer) bCer.textContent = cerrados.length;
+  if (mCer) {
+    mCer.textContent = cerrados.length;
+    mCer.style.display = cerrados.length > 0 ? 'inline-block' : 'none';
+  }
   document.getElementById('badgeSeg').textContent = segs.length;
   document.getElementById('mBadgeSeg').textContent = segs.length;
   document.getElementById('mBadgeSeg').style.display = segs.length > 0 ? 'inline-block' : 'none';
@@ -4266,13 +4377,14 @@ function getAbiertosFiltered() {
 
 function renderAbiertos() {
   const list = getAbiertosFiltered();
+  const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
   const subNames = { TODOS: 'Todos', PROC: 'En proceso', CPE: 'Requiere seg. CPE?', CLI: 'En espera por Cliente' };
   document.getElementById('abTitle').textContent = `Casos Abiertos · ${subNames[STATE.abiertosSub] || 'Todos'} (${list.length})`;
 
   const updateBatchBar = () => {
     const bar = document.getElementById('abBatchBar');
     const n = STATE.selectedAbKeys.size;
-    bar.classList.toggle('show', n > 0);
+    bar.classList.toggle('show', isCoord && n > 0);
     document.getElementById('abBatchText').textContent = `${n} proyecto(s) seleccionado(s) para avanzar`;
   };
   updateBatchBar();
@@ -4298,12 +4410,12 @@ function renderAbiertos() {
     return '';
   };
 
-  const allAbChecked = list.length > 0 && list.every(r => STATE.selectedAbKeys.has(r.clave));
+  const allAbChecked = isCoord && list.length > 0 && list.every(r => STATE.selectedAbKeys.has(r.clave));
 
   // DESKTOP TABLE
   document.getElementById('tblAbiertos').innerHTML = `
     <thead><tr>
-      <th style="width:32px;"><input type="checkbox" ${allAbChecked ? 'checked' : ''} onchange="toggleSelectAllAb(this.checked)" /></th>
+      ${isCoord ? `<th style="width:32px;"><input type="checkbox" ${allAbChecked ? 'checked' : ''} onchange="toggleSelectAllAb(this.checked)" /></th>` : ''}
       <th style="width:88px;" class="text-center">ID</th>
       <th>Proyecto / Cliente</th>
       <th>Tarea / Estatus</th>
@@ -4312,31 +4424,39 @@ function renderAbiertos() {
       <th>Inicio Proyecto</th>
       <th class="text-center">TTM 15d</th>
       <th class="text-center">dias_en_espera</th>
-      <th class="text-right">Acciones</th>
+      ${isCoord ? '<th class="text-right">Acciones</th>' : ''}
     </tr></thead>
     <tbody>
-      ${list.length === 0 ? `<tr><td colspan="10" class="text-center" style="padding:28px;color:var(--muted);">No hay casos abiertos con estos filtros.</td></tr>` :
+      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 10 : 8}" class="text-center" style="padding:28px;color:var(--muted);">No hay casos abiertos con estos filtros.</td></tr>` :
       list.map(r => {
         const sla = calcSlaRow(r);
         const isLav = r.bandeja === BAND.ESPERA_CPE && grupoCert(r) === 1;
         const checked = STATE.selectedAbKeys.has(r.clave) ? 'checked' : '';
         const cpeTag = esFaseCPE(r.tarea) ? `<span class="badge b-cpe" style="font-size:10px;">CPE</span>` : '';
         const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : 'A';
-        const estTag = (STATE.roleMode === 'coordinator' && !STATE.lockedClient)
+        const estTag = isCoord
           ? `<select class="select" style="height:22px;padding:0 5px;font-size:11px;font-weight:700;width:auto;min-width:44px;vertical-align:middle;" title="Alternar Estatus_Tarea (A/C)" onchange="onChangeEstatusTarea('${escJS(r.clave)}', this.value)"><option value="A"${estCur === 'A' ? ' selected' : ''}>A</option><option value="C"${estCur === 'C' ? ' selected' : ''}>C</option></select>`
           : `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
         const idS = getIdSip(r);
         const urlS = getSipUrl(r);
         const dEspVal = (r.diasEnEspera !== null && r.diasEnEspera !== undefined && r.diasEnEspera !== '') ? `${r.diasEnEspera} d` : '—';
         const espsList = [...new Set([...(STATE.meta.especialistas || []), r.encargado].filter(Boolean))].sort();
-        const encCell = (STATE.roleMode === 'coordinator' && !STATE.lockedClient)
+        const encCell = isCoord
           ? `<select class="select" style="height:24px;padding:0 6px;font-size:11.5px;min-width:120px;" onchange="onChangeEncargadoAbiertos('${escJS(r.clave)}', this.value)"><option value="">— Sin asignar —</option>${espsList.map(sp => `<option value="${esc(sp)}"${r.encargado === sp ? ' selected' : ''}>${esc(sp)}</option>`).join('')}</select>`
           : (r.encargado ? esc(r.encargado) : `<span class="badge b-proc">Sin asignar</span>`);
+        const proyCell = r.proyecto
+          ? `<a class="link-sip" href="${urlS}" target="_blank">${esc(r.proyecto)}</a>`
+          : (isCoord
+            ? `<button class="btn btn-sm" style="padding:2px 7px;font-size:11px;font-style:italic;" onclick="openEditRecord('${escJS(r.clave)}')">+ Escribir proyecto</button>`
+            : `<span style="color:var(--muted);font-style:italic;">(Sin nombre)</span>`);
+        const iniCell = isCoord
+          ? `<input type="date" class="date-inline" value="${esc(r.inicioProy)}" onchange="onEditInicioProyecto('${escJS(r.clave)}', this.value)" />`
+          : `<span style="white-space:nowrap;">${fmtDDMMYYYY(r.inicioProy)}</span>`;
         return `<tr class="${rowClass(r)}">
-          <td><input type="checkbox" ${checked} onchange="toggleAbKey('${escJS(r.clave)}', this.checked)" /></td>
+          ${isCoord ? `<td><input type="checkbox" ${checked} onchange="toggleAbKey('${escJS(r.clave)}', this.checked)" /></td>` : ''}
           <td class="text-center" style="white-space:nowrap;"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
           <td>
-            ${r.proyecto ? `<a class="link-sip" href="${urlS}" target="_blank">${esc(r.proyecto)}</a>` : `<button class="btn btn-sm" style="padding:2px 7px;font-size:11px;font-style:italic;" onclick="openEditRecord('${escJS(r.clave)}')">+ Escribir proyecto</button>`}
+            ${proyCell}
             ${isLav ? `<span class="badge b-lav" style="margin-left:4px;">Por certificar</span>` : ''}
             <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.region || '—')}</div>
           </td>
@@ -4346,13 +4466,10 @@ function renderAbiertos() {
           </td>
           <td>${bandBadge(r.bandeja)}</td>
           <td>${encCell}</td>
-          <td>
-            <input type="date" class="date-inline" value="${esc(r.inicioProy)}"
-                   onchange="onEditInicioProyecto('${escJS(r.clave)}', this.value)" />
-          </td>
+          <td>${iniCell}</td>
           <td class="text-center">${slaBadge(sla)}</td>
           <td class="text-center font-bold" style="font-size:11.5px;${r.bandeja === BAND.ESPERA ? 'color:var(--navy);' : 'color:var(--muted);'}">${esc(dEspVal)}</td>
-          <td class="text-right" style="white-space:nowrap;">
+          ${isCoord ? `<td class="text-right" style="white-space:nowrap;">
             ${r.bandeja === BAND.ESPERA_CPE
               ? `<button class="btn btn-sm btn-accent" onclick="marcarCertificadoSi('${escJS(r.clave)}')" title="Certificación exitosa -> Configura CPE / Router CP en En proceso">Cert. Sí</button>`
               : ''}
@@ -4360,7 +4477,7 @@ function renderAbiertos() {
             <button class="btn btn-sm btn-success" onclick="openProvisionModalSingle('${escJS(r.clave)}')" title="Marcar como Provisionado (Aprov. normal o Seg. CPE)">✓ Provisionar</button>
             <button class="btn btn-sm" onclick="enviarAAvanzarFase('${escJS(r.clave)}')" title="Mover a Avanzar fase">⏭</button>
             <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos (solo ID y Tarea fijos)">✎</button>
-          </td>
+          </td>` : ''}
         </tr>`;
       }).join('')}
     </tbody>`;
@@ -4384,15 +4501,15 @@ function renderAbiertos() {
         <div class="m-card-grid">
           <div><span>Especialista</span>${esc(r.encargado || 'Sin asignar')}</div>
           <div><span>TTM 15d</span>${slaBadge(sla)}</div>
-          <div><span>Inicio Proyecto</span><input type="date" class="date-inline" value="${esc(r.inicioProy)}" onchange="onEditInicioProyecto('${escJS(r.clave)}', this.value)" /></div>
+          <div><span>Inicio Proyecto</span>${isCoord ? `<input type="date" class="date-inline" value="${esc(r.inicioProy)}" onchange="onEditInicioProyecto('${escJS(r.clave)}', this.value)" />` : fmtDDMMYYYY(r.inicioProy)}</div>
           <div><span>dias_en_espera</span>${esc(dEspVal)}</div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        ${isCoord ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
           <button class="btn btn-sm btn-success" style="flex:1;" onclick="openProvisionModalSingle('${escJS(r.clave)}')">✓ Provisionar</button>
           <button class="btn btn-sm btn-primary" onclick="aplicaSegCPE('${escJS(r.clave)}')">Aplica Seg. CPE</button>
           ${r.bandeja === BAND.ESPERA_CPE ? `<button class="btn btn-sm btn-accent" onclick="marcarCertificadoSi('${escJS(r.clave)}')">Cert. Sí</button>` : ''}
           <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')">✎ Editar</button>
-        </div>
+        </div>` : ''}
       </div>`;
     }).join('');
 }
@@ -4452,6 +4569,7 @@ async function onChangeEstatusTarea(clave, nuevoEstatus) {
 }
 
 async function aplicaSegCPE(clave) {
+  if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   const r = STATE.records.find(x => x.clave === clave);
   if (!r) return;
   const editStamp = nowStamp();
@@ -4479,6 +4597,7 @@ async function aplicaSegCPE(clave) {
 }
 
 async function enviarAAvanzarFase(clave) {
+  if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   const r = STATE.records.find(x => x.clave === clave);
   if (!r || r.bandeja === BAND.AVANZAR) return;
   const editStamp = nowStamp();
@@ -4536,6 +4655,7 @@ async function enviarAAvanzarFase(clave) {
 }
 
 async function enviarLoteAAvanzar() {
+  if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   if (STATE.selectedAbKeys.size === 0) return;
   const editStamp = nowStamp();
   const mods = [];
@@ -4638,6 +4758,207 @@ function clearAbSelection() {
 }
 
 // =============================================================================
+// 6B. CASOS CERRADOS (VISTA CLIENTE & COORDINADOR · DÍA / MES / AÑO)
+// =============================================================================
+function setCerradosPer(per) {
+  STATE.cerradosPer = per || 'MES';
+  document.querySelectorAll('#cerradosPerBar .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.per === STATE.cerradosPer);
+  });
+  renderCerrados();
+}
+
+function setCerradosSub(sub) {
+  STATE.cerradosSub = sub || 'TODOS';
+  document.querySelectorAll('#cerradosSubBar .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.sub === STATE.cerradosSub);
+  });
+  renderCerrados();
+}
+
+function syncCerradosPeriodControls() {
+  const per = STATE.cerradosPer || 'MES';
+  const fechaEl = document.getElementById('cerFecha');
+  const mesEl = document.getElementById('cerMes');
+  const anioEl = document.getElementById('cerAnio');
+  const hoy = todayISO();
+  const curYM = getReferenceMonthYM();
+  if (fechaEl && !fechaEl.value) fechaEl.value = hoy;
+  if (mesEl && !mesEl.value) mesEl.value = curYM;
+  if (anioEl && !anioEl.value) {
+    const yNow = curYM.slice(0, 4);
+    if (![...anioEl.options].some(o => o.value === yNow)) {
+      anioEl.insertAdjacentHTML('beforeend', `<option value="${esc(yNow)}">${esc(yNow)}</option>`);
+    }
+    anioEl.value = yNow;
+  }
+  if (fechaEl) fechaEl.classList.toggle('hidden', per !== 'DIA');
+  if (mesEl) mesEl.classList.toggle('hidden', per !== 'MES');
+  if (anioEl) anioEl.classList.toggle('hidden', per !== 'ANIO');
+  return {
+    per,
+    dia: fechaEl ? fechaEl.value : hoy,
+    mes: mesEl ? mesEl.value : curYM,
+    anio: anioEl ? anioEl.value : curYM.slice(0, 4)
+  };
+}
+
+function getCerradosFiltered() {
+  const tbl = document.getElementById('tblCerrados');
+  if (!tbl) return { list: [], perInfo: { per: 'MES', dia: todayISO(), mes: getReferenceMonthYM(), anio: getReferenceMonthYM().slice(0, 4) }, inPeriod: [] };
+  const perInfo = syncCerradosPeriodControls();
+  const q = sinAcentos(document.getElementById('cerSearch')?.value || '');
+  const enc = document.getElementById('cerEnc')?.value || '';
+  const reg = document.getElementById('cerReg')?.value || '';
+  const slaF = document.getElementById('cerSla')?.value || '';
+  const estF = document.getElementById('cerEst')?.value || '';
+
+  const inPeriod = STATE.records.filter(r => {
+    if (!esCerrada(r)) return false;
+    const fc = String(getFechaCierreEfectiva(r) || r.finProy || '').slice(0, 10);
+    if (perInfo.per === 'DIA') return fc === perInfo.dia;
+    if (perInfo.per === 'MES') return fc.slice(0, 7) === perInfo.mes;
+    if (perInfo.per === 'ANIO') return fc.slice(0, 4) === perInfo.anio;
+    return true;
+  });
+
+  const cTodos = document.getElementById('cntCerTodos');
+  const cProv = document.getElementById('cntCerProv');
+  const cCpe = document.getElementById('cntCerCpe');
+  const cSip = document.getElementById('cntCerSip');
+  if (cTodos) cTodos.textContent = inPeriod.length;
+  if (cProv) cProv.textContent = inPeriod.filter(r => esProvisionada(r) && !esSegCPE(r)).length;
+  if (cCpe) cCpe.textContent = inPeriod.filter(r => esProvisionada(r) && esSegCPE(r)).length;
+  if (cSip) cSip.textContent = inPeriod.filter(r => r.bandeja === BAND.CERRADO_SIP).length;
+
+  const list = inPeriod.filter(r => {
+    if (STATE.cerradosSub === 'PROV' && (!esProvisionada(r) || esSegCPE(r))) return false;
+    if (STATE.cerradosSub === 'CPE' && (!esProvisionada(r) || !esSegCPE(r))) return false;
+    if (STATE.cerradosSub === 'SIP' && r.bandeja !== BAND.CERRADO_SIP) return false;
+    if (enc && r.encargado !== enc) return false;
+    if (reg && r.region !== reg) return false;
+    if (slaF && calcSlaRow(r).status !== slaF) return false;
+    const estCur = String(r.estatusTarea || '').trim().toUpperCase() || (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
+    if (estF && estCur !== estF) return false;
+    if (q) {
+      const hay = sinAcentos(`${getIdSip(r)} ${r.proyecto} ${r.cliente} ${r.tarea} ${r.servicio} ${r.tipo} ${r.encargado} ${r.comentarios}`);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => String(getFechaCierreEfectiva(b) || b.finProy || '').localeCompare(String(getFechaCierreEfectiva(a) || a.finProy || '')));
+
+  return { list, perInfo, inPeriod };
+}
+
+function renderCerrados() {
+  const tbl = document.getElementById('tblCerrados');
+  if (!tbl) return;
+  const { list, perInfo } = getCerradosFiltered();
+  const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
+  const subNames = { TODOS: 'Todos', PROV: 'Aprovisionamiento', CPE: 'Seguridad CPE', SIP: 'Cerrado en SIP+' };
+  let perLbl = 'Histórico completo';
+  if (perInfo.per === 'DIA') perLbl = `Día ${fmtDDMMYYYY(perInfo.dia)}`;
+  else if (perInfo.per === 'MES') perLbl = getMonthLabel(perInfo.mes);
+  else if (perInfo.per === 'ANIO') perLbl = `Año ${perInfo.anio}`;
+
+  document.getElementById('cerTitle').textContent = `Casos Cerrados · ${perLbl} · ${subNames[STATE.cerradosSub] || 'Todos'} (${list.length})`;
+  const cntProv = list.filter(r => esProvisionada(r) && !esSegCPE(r)).length;
+  const cntCpe = list.filter(r => esProvisionada(r) && esSegCPE(r)).length;
+  const cntSip = list.filter(r => r.bandeja === BAND.CERRADO_SIP).length;
+  const cntBurn = list.filter(r => calcSlaRow(r).status === 'QUEMADO').length;
+  document.getElementById('cerSummary').textContent =
+    `${cntProv} Aprov. · ${cntCpe} Seg. CPE · ${cntSip} SIP+ · ${cntBurn} fuera TTM`;
+
+  const tipoBadge = r => {
+    if (r.bandeja === BAND.CERRADO_SIP) return `<span class="badge b-avz">🔒 Cerrado en SIP+</span>`;
+    if (esSegCPE(r)) return `<span class="badge b-cpe">🛡️ Seguridad CPE</span>`;
+    return `<span class="badge b-ok">✅ Aprovisionamiento</span>`;
+  };
+
+  const ttmBadgeCer = s => {
+    if (!s.text) return `<span style="color:var(--muted);font-size:11px;">—</span>`;
+    if (s.status === 'QUEMADO') return `<span class="badge b-burn">${esc(s.text)}</span>`;
+    return `<span class="badge b-ok">${esc(s.text)}</span>`;
+  };
+
+  tbl.innerHTML = `
+    <thead><tr>
+      <th style="width:88px;" class="text-center">ID</th>
+      <th>Proyecto / Cliente</th>
+      <th>Tarea / Estatus</th>
+      <th>Tipo / Bandeja</th>
+      <th>Especialista</th>
+      <th class="text-center">Inicio Proyecto</th>
+      <th class="text-center">Fecha Cierre</th>
+      <th class="text-center">TTM 15d</th>
+      <th class="text-center">Días atención</th>
+      ${isCoord ? '<th class="text-right">Editar</th>' : ''}
+    </tr></thead>
+    <tbody>
+      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 10 : 9}" class="text-center" style="padding:28px;color:var(--muted);">No hay casos cerrados para este período y filtros.</td></tr>` :
+      list.map(r => {
+        const sla = calcSlaRow(r);
+        const da = calcDiasAtencion(r);
+        const idS = getIdSip(r);
+        const urlS = getSipUrl(r);
+        const fcEff = getFechaCierreEfectiva(r) || r.finProy || '';
+        const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
+        const estBadge = `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
+        const revTag = r.bandeja === BAND.REVISADOS ? `<span class="badge b-ok" style="font-size:10px;margin-left:4px;">Revisado</span>` : '';
+        return `<tr class="${isCoord && r.bandeja === BAND.REVISADOS ? 'row-reviewed' : ''}">
+          <td class="text-center" style="white-space:nowrap;"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
+          <td>
+            ${r.proyecto ? `<a class="link-sip" href="${urlS}" target="_blank">${esc(r.proyecto)}</a>` : `<span style="color:var(--muted);font-style:italic;">(Sin nombre)</span>`}
+            ${revTag}
+            <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.region || '—')}</div>
+          </td>
+          <td>
+            <div class="font-bold">${esc(r.tarea)} ${estBadge}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}${r.inicioFase ? ` · Ini fase: ${fmtDDMMYYYY(r.inicioFase)}` : ''}</div>
+          </td>
+          <td>${tipoBadge(r)}</td>
+          <td>${r.encargado ? esc(r.encargado) : `<span style="color:var(--muted);">—</span>`}</td>
+          <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(r.inicioProy)}</td>
+          <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(fcEff)}</td>
+          <td class="text-center">${ttmBadgeCer(sla)}</td>
+          <td class="text-center font-bold">${da !== null ? da + ' d' : '—'}</td>
+          ${isCoord ? `<td class="text-right" style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos">✎</button>
+          </td>` : ''}
+        </tr>`;
+      }).join('')}
+    </tbody>`;
+
+  document.getElementById('mobileCerrados').innerHTML = list.length === 0
+    ? `<div style="text-align:center;padding:24px;color:var(--muted);">Sin casos cerrados para este período y filtros.</div>`
+    : list.map(r => {
+      const sla = calcSlaRow(r);
+      const da = calcDiasAtencion(r);
+      const idS = getIdSip(r);
+      const urlS = getSipUrl(r);
+      const fcEff = getFechaCierreEfectiva(r) || r.finProy || '';
+      const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
+      return `<div class="m-card ${isCoord && r.bandeja === BAND.REVISADOS ? 'row-reviewed' : ''}">
+        <div class="m-card-row">
+          <div>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
+          ${tipoBadge(r)}
+        </div>
+        <div class="font-bold" style="font-size:12.5px;">${esc(r.tarea)} <span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span></div>
+        <div style="font-size:11.5px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')} · ${esc(r.region || '—')}</div>
+        <div class="m-card-grid">
+          <div><span>Especialista</span>${esc(r.encargado || '—')}</div>
+          <div><span>TTM 15d</span>${ttmBadgeCer(sla)}</div>
+          <div><span>Fecha Cierre</span>${fmtDDMMYYYY(fcEff)}</div>
+          <div><span>Atención</span>${da !== null ? da + ' d' : '—'}</div>
+        </div>
+        ${isCoord ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')">✎ Editar</button>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+}
+
+// =============================================================================
 // 7. PROVISIONING MODAL (NORMAL vs SEGURIDAD CPE vs NRP)
 // =============================================================================
 function openProvisionModalSingle(clave) {
@@ -4650,6 +4971,7 @@ function openProvisionModalBatch() {
 }
 
 function openProvisionModal(claves) {
+  if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   const rows = claves.map(c => STATE.records.find(r => r.clave === c)).filter(Boolean);
   if (!rows.length) return;
   STATE.provTargetKeys = rows.map(r => r.clave);
@@ -4868,6 +5190,7 @@ async function confirmProvision() {
 // 8. INLINE ACTIONS: INICIO PROYECTO (PROPAGATION) & CERTIFICADO = SÍ
 // =============================================================================
 async function onEditInicioProyecto(claveOrProy, fechaISO) {
+  if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   const recRef = STATE.records.find(x => x.clave === claveOrProy) ||
                  STATE.records.find(x => String(x.proyecto || '').toUpperCase() === String(claveOrProy || '').toUpperCase());
   const pKey = recRef ? getProjectKey(recRef) : String(claveOrProy || '').toUpperCase();
