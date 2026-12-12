@@ -636,19 +636,19 @@
         </div>
       </div>
 
-      <!-- BLOQUE 1: ACTIVIDADES CERRADAS, CONCILIADAS Y CONTROL TARGET (15 DÍAS HÁBILES) -->
+      <!-- BLOQUE 1: ACTIVIDADES CERRADAS, CONCILIADAS, TARGET (EJEC.) Y TTM 15D GLOBAL -->
       <div class="band-header">
-        <div class="band-title">Bloque 1 · Actividades Cerradas, Conciliadas y Control Target (15 Días Hábiles)</div>
+        <div class="band-title">Bloque 1 · Actividades Cerradas, Conciliadas, Target (Ejec.) y TTM 15d Global</div>
         <span class="chart-sub" id="lblBaseOperativa"></span>
       </div>
       <div class="kpi-grid" id="kpiBand1"></div>
 
-      <!-- ACTIVIDADES ASIGNADAS DEL DÍA (PLANIFICACIÓN · VISTA CLIENTE Y COORDINADOR) -->
-      <div class="card" id="clientDailyCard">
+      <!-- ACTIVIDADES ASIGNADAS DEL DÍA (PLANIFICACIÓN · VISTA CLIENTE) -->
+      <div class="card client-only" id="clientDailyCard">
         <div class="card-header">
           <div>
             <span class="card-title" id="clientDailyTitle">📅 Planificación · Actividades Asignadas del Día</span>
-            <div class="chart-sub" id="clientDailySub">Código de proyecto, especialista, horario (Hora inicio / Hora fin), comentarios y estado</div>
+            <div class="chart-sub" id="clientDailySub">Código de proyecto, especialista, comentarios y estado</div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <input type="date" id="resAsigFecha" class="date-inline" onchange="onChangeAsigDate(this.value)" title="Seleccionar día hábil laboral (fines de semana y feriados pasan al siguiente día hábil)" />
@@ -673,28 +673,28 @@
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">03 · Producción Diaria Hábil y Promedio</span>
+            <span class="chart-title">02 · Producción Diaria Hábil y Promedio</span>
             <span class="chart-sub" id="subChDia">Días hábiles y días con cierre</span>
           </div>
           <div class="chart-box"><canvas id="chDiario"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">05 · Control Target Mensual (Cerradas En Target vs Fuera de Target + % Efect.)</span>
-            <span class="chart-sub" id="subChTtmMes">Conteo real de actividades cerradas (15 días hábiles)</span>
+            <span class="chart-title">03 · Control Target Mensual (Fases de Ejecución · En Target vs Fuera + % Efect.)</span>
+            <span class="chart-sub" id="subChTtmMes">Solo fases de ejecución (no incluye preguntas)</span>
           </div>
           <div class="chart-box"><canvas id="chTtmMes"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">07 · Tiempo Promedio en Bandeja de Provisión (Mensual · d. háb.)</span>
-            <span class="chart-sub">Desde caída de pregunta / 1ra fase hasta cierre de ejecución</span>
+            <span class="chart-title">04 · Días en Provisión vs. E2E Global TTM 15d (Mensual · d. háb.)</span>
+            <span class="chart-sub">Fase Provisión (1ra fase/pregunta -> cierre) vs E2E proyecto TTM 15d (Inicio proyecto -> cierre)</span>
           </div>
           <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
         </div>
         <div class="chart-card full">
           <div class="chart-head">
-            <span class="chart-title">08 · Actividades Atendidas (Cerradas) por Servicio</span>
+            <span class="chart-title">05 · Actividades Atendidas (Cerradas) por Servicio</span>
             <span class="chart-sub" id="subChServ">Volumen cerrado del período</span>
           </div>
           <div class="chart-box"><canvas id="chServ"></canvas></div>
@@ -704,46 +704,36 @@
       <!-- TABLA INDICADORES INDIVIDUALES POR ESPECIALISTA -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Indicadores Individuales por Especialista (Cumplimiento, Duración y Target)</span>
-          <span class="chart-sub">% Cumplimiento (Realizadas vs Planificadas), Duración Promedio (Hora inicio-fin) y Días en Provisión</span>
+          <span class="card-title">Indicadores Individuales por Especialista (Cumplimiento, Promedio Diario y Target)</span>
+          <span class="chart-sub">Cerradas unificadas, Conciliadas, Promedio diario hábil, % Cumplimiento/Avance y Target por fase</span>
         </div>
         <div class="table-wrap">
           <table id="tblEsp"></table>
         </div>
       </div>
 
-      <!-- TABLA HISTORIAL MENSUAL DE RESULTADOS Y SUMATORIA ANUAL (SIN CARTERA ACTIVA · CON DÍAS EN PROVISIÓN) -->
+      <!-- TABLA HISTORIAL MENSUAL DE RESULTADOS Y SUMATORIA ANUAL -->
       <div class="card" id="cardResultadosMensuales">
         <div class="card-header">
           <div>
-            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción y Control Target (15d)</span>
-            <div class="chart-sub">Cerradas, Conciliadas, En Target vs Fuera de Target y Días en Provisión (excluye Avanzar fase)</div>
+            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y TTM 15d Global</span>
+            <div class="chart-sub">Cerradas unificadas, Conciliadas, Prom./d.háb., Target por fase de ejecución, TTM 15d global y Días en Provisión</div>
           </div>
-          <button class="btn btn-sm btn-accent" onclick="copyResultadosMensuales()">📋 Copiar tabla</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="setTab('conciliacion')">Ver detalle en Conciliación →</button>
+            <button class="btn btn-sm btn-accent" onclick="copyResultadosMensuales()">📋 Copiar tabla</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table id="tblResultadosMensuales"></table>
         </div>
       </div>
 
-      <!-- DETALLE DE PROYECTOS CERRADOS CONCILIABLES EN DASHBOARD -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <span class="card-title" id="resDetCerTitle">Detalle de Proyectos Cerrados Conciliables</span>
-            <div class="chart-sub" id="resDetCerSub">Filtrado por el período del Dashboard (Día / Mes / Año / Todo)</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table id="tblResDetCerrados"></table>
-        </div>
-      </div>
-
-      <!-- BLOQUE 2: ACTIVIDADES ABIERTAS (POR DÍA / MES / AÑO / TODO) -->
+      <!-- BLOQUE 2: CARTERA ABIERTA ACTUAL Y PROYECTOS EN ESPERA -->
       <div class="band-header" style="margin-top:20px;">
-        <div class="band-title">Bloque 2 · Actividades Abiertas, Fases/Servicios y Proyectos en Espera</div>
+        <div class="band-title">Bloque 2 · Cartera Abierta Actual, Fases/Servicios y Proyectos en Espera</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="chart-sub" id="lblSlaNote">Excluye fines de semana, 28 feriados VE y pausas en Espera</span>
+          <span class="chart-sub" id="lblSlaNote">Target aplica solo a fases de ejecución (sin preguntas) · TTM 15d mide tiempo global del proyecto</span>
           <button class="btn btn-sm" onclick="setTab('abiertos')">💬 Comentarios / Casos Abiertos →</button>
         </div>
       </div>
@@ -752,21 +742,21 @@
       <div class="charts-grid">
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">09 · Actividades Abiertas por Fase / Tarea</span>
-            <span class="chart-sub" id="subChAbFases">En Target (&lt;15d) vs Fuera de Target (≥15d)</span>
+            <span class="chart-title">06 · Cartera Abierta por Fase / Tarea</span>
+            <span class="chart-sub" id="subChAbFases">En Target vs Fuera vs En Espera vs No aplica (preguntas)/Sin fecha</span>
           </div>
           <div class="chart-box"><canvas id="chAbFases"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">10 · Actividades Abiertas por Servicio</span>
+            <span class="chart-title">07 · Cartera Abierta por Servicio</span>
             <span class="chart-sub" id="subChAbServ">Troncal SIP, Internet dedicado, MPLS, etc.</span>
           </div>
           <div class="chart-box"><canvas id="chAbServ"></canvas></div>
         </div>
         <div class="chart-card full">
           <div class="chart-head">
-            <span class="chart-title">11 · Proyectos en Espera por Motivo</span>
+            <span class="chart-title">08 · Proyectos en Espera por Motivo</span>
             <span class="chart-sub">Cliente · TX · Contratista · FoA · Lider GDP (use el botón Comentarios en Casos Abiertos para justificar)</span>
           </div>
           <div class="chart-box" style="height:220px;"><canvas id="chAbEspera"></canvas></div>
@@ -847,13 +837,14 @@
           <select id="abReg" onchange="renderAbiertos()"></select>
         </div>
         <div class="filter-group">
-          <label>Target (15 d. háb.)</label>
+          <label>Target (Solo Ejecución)</label>
           <select id="abSla" onchange="renderAbiertos()">
             <option value="">Todos</option>
-            <option value="FUERA_TARGET">Fuera de Target (≥15d)</option>
-            <option value="RIESGO">En Target · Riesgo (12–14d)</option>
-            <option value="EN_SLA">En Target (&lt;12d)</option>
+            <option value="FUERA_TARGET">Fuera de Target (Vencidas)</option>
+            <option value="RIESGO">En Target · Último día (0d)</option>
+            <option value="EN_SLA">En Target (Al día)</option>
             <option value="PAUSADO">En espera</option>
+            <option value="NA">No aplica (Preguntas)</option>
             <option value="SIN_FECHA">Sin fecha inicio</option>
           </select>
         </div>
@@ -876,9 +867,9 @@
         <div class="card-header">
           <div>
             <span class="card-title" id="abTitle">Casos Abiertos</span>
-            <div class="chart-sub" id="abSubtitle">Planificación del día · Hora inicio/fin editables · Use 💬 Comentarios para justificar espera o no cierre</div>
+            <div class="chart-sub" id="abSubtitle">Planificación del día · Target aplica solo a fases de ejecución; TTM 15d mide tiempo global del proyecto</div>
           </div>
-          <span class="chart-sub coord-only">💡 <b>Comentarios</b> y <b>Hora inicio/fin</b> se sincronizan directo con Excel</span>
+          <span class="chart-sub coord-only">💡 <b>Comentarios</b> y <b>Motivo espera</b> se sincronizan directo con Excel</span>
         </div>
         <div class="table-wrap desktop-table">
           <table id="tblAbiertos"></table>
@@ -922,11 +913,11 @@
           <select id="cerReg" onchange="renderCerrados()"></select>
         </div>
         <div class="filter-group">
-          <label>Target (15 d. háb.)</label>
+          <label>Target por fase</label>
           <select id="cerSla" onchange="renderCerrados()">
             <option value="">Todos</option>
-            <option value="EN_SLA">En Target (&lt;15d)</option>
-            <option value="FUERA_TARGET">Fuera de Target (≥15d)</option>
+            <option value="EN_SLA">En Target (A tiempo)</option>
+            <option value="FUERA_TARGET">Fuera de Target (Vencidas)</option>
             <option value="SIN_FECHA">Sin fecha inicio</option>
           </select>
         </div>
@@ -1051,7 +1042,7 @@
         </div>
       </div>
       <div class="notice" style="margin-bottom:14px;">
-        <strong>Avanzar fase (fuera de Target 15d y Conciliación):</strong> reúne las fases operativas no Core y preguntas cerradas en SIP+. Las filas con estatus <code>A</code> aparecen arriba y las cerradas <code>C</code> debajo.
+        <strong>Avanzar fase (fuera de Target y Conciliación):</strong> reúne las fases operativas no Core y preguntas cerradas en SIP+. Las filas con estatus <code>A</code> aparecen arriba y las cerradas <code>C</code> debajo.
       </div>
       <div class="card">
         <div class="card-header">
@@ -1092,6 +1083,10 @@
         <div class="filter-group" style="max-width:110px;">
           <label>Valor Router CP</label>
           <input type="number" step="0.25" min="0" id="wRouterCp" class="input" value="1" onchange="onChangeConcWeight()" />
+        </div>
+        <div class="filter-group" style="max-width:110px;">
+          <label>Valor Desinc.</label>
+          <input type="number" step="0.25" min="0" id="wDesinc" class="input" value="1" onchange="onChangeConcWeight()" />
         </div>
         <div class="filter-group" style="max-width:95px;">
           <label>Valor ATP</label>
@@ -1152,7 +1147,7 @@
           <div class="card-header">
             <div>
               <span class="card-title" id="concEspTitle">1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales</span>
-              <div class="chart-sub">4 fases Core en Estatus C + ATP + Manuales cobrables completadas</div>
+              <div class="chart-sub">5 fases Core en Estatus C + ATP + Manuales cobrables completadas</div>
             </div>
           </div>
           <div class="table-wrap"><table id="tblConcEsp"></table></div>
@@ -1177,7 +1172,7 @@
 
       <div id="concBloqueAbiertos" style="margin-top:18px;">
         <div class="notice" style="margin-bottom:14px;">
-          <strong>Proyectos Abiertos (Estatus A · Separados de la Conciliación):</strong> no suman en la conciliación mensual. Se muestran con su gráfica comparativa por Target (<15 d. háb. vs ≥15 d. háb.).
+          <strong>Proyectos Abiertos (Estatus A · Separados de la Conciliación):</strong> no suman en la conciliación mensual. Se muestran con su gráfica comparativa por Target (En Target vs Fuera de Target según SLA de cada fase).
         </div>
 
         <div class="grid-2">
@@ -1185,7 +1180,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title">Gráfica de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub" id="concOpenChartSub">4 fases Core + Requiere configurar CPE? (monitoreo) · En Target vs Fuera Target</div>
+                <div class="chart-sub" id="concOpenChartSub">5 fases Core + Requiere configurar CPE? (monitoreo) · En Target vs Fuera Target</div>
               </div>
             </div>
             <div id="concOpenChartWrap" class="chart-wrap" style="height:340px;">
@@ -1196,7 +1191,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title">3. Resumen de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub">Solo 4 fases de ejecución Core (amarillo) + Requiere configurar CPE? (monitoreo)</div>
+                <div class="chart-sub">Solo 5 fases de ejecución Core (amarillo) + Requiere configurar CPE? (monitoreo)</div>
               </div>
             </div>
             <div class="table-wrap"><table id="tblConcAbiertas"></table></div>
@@ -1624,15 +1619,7 @@
             <input type="date" id="edProxSeg" class="input" />
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
-          <div class="field">
-            <label for="edHoraInicio">Hora inicio</label>
-            <input type="time" id="edHoraInicio" class="input" />
-          </div>
-          <div class="field">
-            <label for="edHoraFin">Hora fin</label>
-            <input type="time" id="edHoraFin" class="input" />
-          </div>
+        <div style="display:grid;grid-template-columns:1fr;gap:10px;">
           <div class="field">
             <label for="edMotivoEspera">Motivo espera</label>
             <select id="edMotivoEspera">
@@ -1778,9 +1765,20 @@ const TAREA_ANALISIS_OFICIAL = 'Analisis Provision Acceso';
 const TAREA_EJECUCION_OFICIAL = 'Ejecucion Provision';
 const TAREA_CONFIG_CPE_OFICIAL = 'Configura CPE';
 const TAREA_CONFIG_ROUTER_OFICIAL = 'Configurar Router CP';
+const TAREA_DESINC_OFICIAL = 'Desinscorporacion de los Recursos Anteriores';
 const TAREA_CPE_OFICIAL = 'Requiere configurar CPE?';
 const TAREA_ROUTER_CP_OFICIAL = 'Requiere configurar router CP?';
 const TAREA_PROV_OFICIAL = 'Requiere Provision?';
+const TAREA_PREG_DESINC_OFICIAL = 'Requiere Desincorporacion de los Recursos Anteriores?';
+
+const DEFAULT_PHASE_TARGETS = {
+  analisis: 2,
+  ejecucion: 3,
+  configCpe: 3,
+  routerCp: 2,
+  desinc: 2,
+  def: 2
+};
 
 const BAND = {
   POR_ASIG: 'Por asignar',
@@ -1826,7 +1824,7 @@ const STATE = {
   avanzarSub: 'TODOS',
   concPeriodo: 'MES_ACT',
   concVista: 'AMBOS',
-  concWeights: (() => { try { return JSON.parse(localStorage.getItem('prov_conc_weights_v48') || 'null'); } catch { return null; } })() || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, atp: 2, manualOtra: 1 },
+  concWeights: (() => { try { return JSON.parse(localStorage.getItem('prov_conc_weights_v48') || 'null'); } catch { return null; } })() || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, atp: 2, manualOtra: 1 },
   selectedAbKeys: new Set(),
   provTargetKeys: [],
   provSelectedType: 'NORMAL',
@@ -2055,8 +2053,22 @@ function esFasePreguntaRouterCP(tarea) {
          e.includes(esqueleto('Requiere configura router CP'));
 }
 
+function esTipoReingenieria(tipo) {
+  return sinAcentos(String(tipo || '').replace(/\u00a0/g, ' ')).includes('reingenier');
+}
+
+function esFasePreguntaDesinc(tarea) {
+  const s = sinAcentos(String(tarea || '').replace(/\u00a0/g, ' '));
+  if (s.includes('tx')) return false;
+  const e = esqueleto(tarea);
+  return e === esqueleto('Requiere Desincorporacion de los Recursos Anteriores?') ||
+         e === esqueleto('Requiere Desinscorporacion de los Recursos Anteriores?') ||
+         e === esqueleto('Requiere Desincorporacion de Recursos Anteriores?') ||
+         e === esqueleto('Requiere Desinscorporacion de Recursos Anteriores?');
+}
+
 function esFasePreguntaCore(tarea) {
-  return esFasePreguntaProvision(tarea) || esFasePreguntaCPE(tarea) || esFasePreguntaRouterCP(tarea);
+  return esFasePreguntaProvision(tarea) || esFasePreguntaCPE(tarea) || esFasePreguntaRouterCP(tarea) || esFasePreguntaDesinc(tarea);
 }
 
 function esFaseAnalisisAcceso(tarea) {
@@ -2080,11 +2092,30 @@ function esFaseConfigurarRouterCP(tarea) {
   return e === esqueleto('Configurar Router CP') || e === esqueleto('Configura Router CP');
 }
 
+function esFaseDesincRecursos(tarea) {
+  const s = sinAcentos(String(tarea || '').replace(/\u00a0/g, ' '));
+  if (s.includes('tx')) return false;
+  const e = esqueleto(tarea);
+  return e === esqueleto('Desinscorporacion de los Recursos Anteriores') ||
+         e === esqueleto('Desincorporacion de los Recursos Anteriores') ||
+         e === esqueleto('Desinscorporacion de Recursos Anteriores') ||
+         e === esqueleto('Desincorporacion de Recursos Anteriores');
+}
+
+function esFaseDesincRedReing(tarea) {
+  const s = sinAcentos(String(tarea || '').replace(/\u00a0/g, ' '));
+  if (s.includes('tx') || s.includes('bdu') || s.includes('monitoreo')) return false;
+  const e = esqueleto(tarea);
+  return e === esqueleto('Desincorporacion de Recursos de Red') ||
+         e === esqueleto('Desinscorporacion de Recursos de Red');
+}
+
 function esFaseCoreProvision(tarea) {
   return esFaseAnalisisAcceso(tarea) ||
          esFaseEjecucionProvision(tarea) ||
          esFaseConfiguraCPE(tarea) ||
-         esFaseConfigurarRouterCP(tarea);
+         esFaseConfigurarRouterCP(tarea) ||
+         esFaseDesincRecursos(tarea);
 }
 
 function esServicioTroncalSIP(srv) {
@@ -2095,6 +2126,7 @@ function faseCoreDePregunta(tarea) {
   if (esFasePreguntaProvision(tarea)) return TAREA_EJECUCION_OFICIAL;
   if (esFasePreguntaCPE(tarea)) return TAREA_CONFIG_CPE_OFICIAL;
   if (esFasePreguntaRouterCP(tarea)) return TAREA_CONFIG_ROUTER_OFICIAL;
+  if (esFasePreguntaDesinc(tarea)) return TAREA_DESINC_OFICIAL;
   return '';
 }
 
@@ -2103,6 +2135,7 @@ function fasePreguntaDeCore(tarea) {
   if (e === esqueleto(TAREA_EJECUCION_OFICIAL)) return TAREA_PROV_OFICIAL;
   if (e === esqueleto(TAREA_CONFIG_CPE_OFICIAL)) return TAREA_CPE_OFICIAL;
   if (e === esqueleto(TAREA_CONFIG_ROUTER_OFICIAL)) return TAREA_ROUTER_CP_OFICIAL;
+  if (e === esqueleto(TAREA_DESINC_OFICIAL)) return TAREA_PREG_DESINC_OFICIAL;
   return '';
 }
 
@@ -2135,9 +2168,11 @@ function normalizarTareaOficial(tarea) {
   if (esFaseEjecucionProvision(tarea)) return TAREA_EJECUCION_OFICIAL;
   if (esFaseConfiguraCPE(tarea)) return TAREA_CONFIG_CPE_OFICIAL;
   if (esFaseConfigurarRouterCP(tarea)) return TAREA_CONFIG_ROUTER_OFICIAL;
+  if (esFaseDesincRecursos(tarea)) return TAREA_DESINC_OFICIAL;
   if (esFasePreguntaProvision(tarea)) return TAREA_PROV_OFICIAL;
   if (esFasePreguntaRouterCP(tarea)) return TAREA_ROUTER_CP_OFICIAL;
   if (esFasePreguntaCPE(tarea)) return TAREA_CPE_OFICIAL;
+  if (esFasePreguntaDesinc(tarea)) return TAREA_PREG_DESINC_OFICIAL;
   return String(tarea || '').trim();
 }
 
@@ -2193,22 +2228,37 @@ function normalizarHoraStr(v) {
   return `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
 }
 
-function calcDuracionMinutos(hIni, hFin) {
-  const a = normalizarHoraStr(hIni);
-  const b = normalizarHoraStr(hFin);
-  if (!a || !b) return null;
-  const [ah, am] = a.split(':').map(Number);
-  const [bh, bm] = b.split(':').map(Number);
-  const diff = (bh * 60 + bm) - (ah * 60 + am);
-  return (diff > 0 && diff <= 1440) ? diff : null;
+function getTargetDiasFase(tarea, tipo = '') {
+  const pt = (STATE.meta && STATE.meta.phaseTargets) ? STATE.meta.phaseTargets : DEFAULT_PHASE_TARGETS;
+  const numT = (v, def) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : def;
+  };
+  if (esFaseAnalisisAcceso(tarea)) return numT(pt.analisis, 2);
+  if (esFaseEjecucionProvision(tarea)) return numT(pt.ejecucion, 3);
+  if (esFaseConfiguraCPE(tarea)) return numT(pt.configCpe, 3);
+  if (esFaseConfigurarRouterCP(tarea)) return numT(pt.routerCp, 2);
+  if (esFaseDesincRecursos(tarea) || esFaseDesincRedReing(tarea)) {
+    const tp = String(tipo || '').trim();
+    return (!tp || esTipoReingenieria(tp)) ? numT(pt.desinc, 2) : 0;
+  }
+  return 0;
 }
 
-function formatDuracionMin(mins) {
-  if (mins === null || mins === undefined || !Number.isFinite(mins) || mins <= 0) return '—';
-  const r = Math.round(mins);
-  const h = Math.floor(r / 60);
-  const m = r % 60;
-  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+function getFechaInicioFaseTarget(r) {
+  if (!r) return '';
+  if (parseISODate(r.inicioFase)) return r.inicioFase;
+  if (parseISODate(r.inicioProy)) return r.inicioProy;
+  return '';
+}
+
+function getFechaCierreUnificada(r) {
+  if (!r) return '';
+  const estU = String(r.estatusTarea || '').trim().toUpperCase();
+  if ((estU === 'C' || r.bandeja === BAND.CERRADO_SIP) && parseISODate(r.finProy)) {
+    return r.finProy;
+  }
+  return getFechaCierreEfectiva(r);
 }
 
 function esFaseBandejaProvision(tarea) {
@@ -2219,7 +2269,7 @@ function buildProvOriginMap(records) {
   const map = new Map();
   (records || []).forEach(r => {
     if (!r || !esFaseBandejaProvision(r.tarea)) return;
-    const ini = String(r.inicioFase || '').slice(0, 10);
+    const ini = String(getFechaInicioFaseTarget(r) || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ini)) return;
     const pk = getProjectKey(r) || normClave(r.clave);
     if (!pk) return;
@@ -2231,11 +2281,11 @@ function buildProvOriginMap(records) {
 function calcDiasProvision(r, provOriginMap) {
   if (!r || r.bandeja === BAND.AVANZAR) return null;
   const pk = getProjectKey(r) || normClave(r.clave);
-  const iniStr = (provOriginMap && pk && provOriginMap.has(pk)) ? provOriginMap.get(pk) : String(r.inicioFase || '').slice(0, 10);
+  const iniStr = (provOriginMap && pk && provOriginMap.has(pk)) ? provOriginMap.get(pk) : String(getFechaInicioFaseTarget(r) || '').slice(0, 10);
   const dIni = parseISODate(iniStr);
   if (!dIni) return null;
-  const dFin = (esProvisionada(r) || r.bandeja === BAND.CERRADO_SIP)
-    ? (parseISODate(getFechaCierreEfectiva(r)) || parseISODate(todayISO()))
+  const dFin = esCerrada(r)
+    ? (parseISODate(getFechaCierreUnificada(r)) || parseISODate(todayISO()))
     : parseISODate(todayISO());
   if (!dFin) return null;
   return Math.max(0, diasHabilesEntre(dIni, dFin) - Number(r.diasPausa || 0));
@@ -2248,6 +2298,7 @@ function valorTareaManualConciliacion(tarea) {
   if (esFaseAnalisisAcceso(tarea)) return numW(w.analisis, 1);
   if (esFaseConfiguraCPE(tarea)) return numW(w.configCpe, 3);
   if (esFaseConfigurarRouterCP(tarea)) return numW(w.routerCp, 1);
+  if (esFaseDesincRecursos(tarea)) return numW(w.desinc, 1);
   if (esqueleto(tarea) === 'atp') return numW(w.atp, 2);
   return numW(w.manualOtra, 1);
 }
@@ -2314,7 +2365,7 @@ function normalizeRecordV46(raw) {
         rec.fechaRev = '';
       }
     }
-  } else if (rec.bandeja === BAND.CERRADO_SIP && !esFaseCoreProvision(rec.tarea)) {
+  } else if (rec.bandeja === BAND.CERRADO_SIP && !(esFaseCoreProvision(rec.tarea) || (esFaseDesincRedReing(rec.tarea) && (!String(rec.tipo || '').trim() || esTipoReingenieria(rec.tipo))))) {
     rec.bandeja = BAND.AVANZAR;
   }
 
@@ -2361,8 +2412,28 @@ function dedupOpenQuestionCore(records) {
   const metaFieldsCount = r => ['idSip', 'proyecto', 'estatusTarea', 'servicio', 'cliente', 'tipo', 'region',
     'encargado', 'cpe', 'certOk', 'inicioFase', 'inicioProy', 'finProy', 'finFase', 'comentarios', 'obs']
     .reduce((acc, k) => acc + (String(r[k] || '').trim() ? 1 : 0), 0);
+  const tipoByPkPre = buildProyTipoMap(records);
 
-  // Paso A: Preguntas auto-avanzables ya resueltas (Requiere Provision? con Encargado -> Ejecucion Provision;
+  // Migración V50: rescatar filas de Desinscorporacion de los Recursos Anteriores (o Desinc. Recursos de Red en Reingeniería)
+  // que habían quedado en "Avanzar fase" en versiones anteriores.
+  records.forEach(r => {
+    if (!r || r.bandeja !== BAND.AVANZAR) return;
+    if (!esFaseDesincRecursos(r.tarea) && !esFaseDesincRedReing(r.tarea)) return;
+    const pk = getProjectKey(r);
+    const tipoEff = esTipoReingenieria(r.tipo) ? r.tipo : ((pk && tipoByPkPre.get(pk)) || r.tipo || '');
+    if (esFaseDesincRedReing(r.tarea) && !esTipoReingenieria(tipoEff)) return;
+    if (!String(tipoEff || '').trim() || esTipoReingenieria(tipoEff)) {
+      if (r.estatusTarea === 'C') {
+        r.bandeja = BAND.CERRADO_SIP;
+        r.tipoCierre = 'Cerrado en SIP+';
+      } else if (r.estatusTarea === 'A' && esFaseDesincRecursos(r.tarea) && (!String(r.tipoCierre || '').trim() || r.tipoCierre === 'No aplica')) {
+        r.bandeja = BAND.EN_PROC;
+        r.tipoCierre = 'Abierta';
+      }
+    }
+  });
+
+  // Paso A: Preguntas auto-avanzables ya resueltas (Requiere Provision? / Requiere Desincorporacion? con Encargado,
   // Requiere configurar CPE? con CPE=Sí o Certificado=Sí -> Configura CPE)
   // Sin borrar ni agregar el oldK a deletedRecordKeys para que Paso G conserve la Pregunta en Avanzar fase.
   records.forEach(r => {
@@ -2373,6 +2444,17 @@ function dedupOpenQuestionCore(records) {
       const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
       if (pref) {
         const newK = `${pref}|${esqueleto(TAREA_EJECUCION_OFICIAL)}`;
+        if (normClave(newK) !== oldK) {
+          r.clave = newK;
+          STATE.fs.dirtyKeys.add(normClave(r.clave));
+        }
+      }
+    } else if (esFasePreguntaDesinc(r.tarea) && String(r.encargado || '').trim()) {
+      const oldK = normClave(r.clave);
+      r.tarea = TAREA_DESINC_OFICIAL;
+      const pref = String(r.proyecto || '').trim().toUpperCase() || getIdSip(r);
+      if (pref) {
+        const newK = `${pref}|${esqueleto(TAREA_DESINC_OFICIAL)}`;
         if (normClave(newK) !== oldK) {
           r.clave = newK;
           STATE.fs.dirtyKeys.add(normClave(r.clave));
@@ -2491,9 +2573,15 @@ function dedupOpenQuestionCore(records) {
     finalOut.push(r);
   });
 
-  // Paso D: En bandejas abiertas solo permanecen las 4 fases de ejecución Core + "Requiere configurar CPE?" (monitoreo)
+  // Paso D: En bandejas abiertas solo permanecen las 5 fases de ejecución Core + "Requiere configurar CPE?" (monitoreo)
+  const tipoByPk = buildProyTipoMap(finalOut);
   finalOut.forEach(r => {
-    if (!r || !esAbierta(r)) return;
+    if (!r) return;
+    if (r.bandeja === BAND.CERRADO_SIP && indiceCoreConciliacionRec(r, tipoByPk) < 0) {
+      r.bandeja = BAND.AVANZAR;
+      return;
+    }
+    if (!esAbierta(r)) return;
     if (esFasePreguntaCPE(r.tarea) && r.estatusTarea !== 'C') {
       if (sinAcentos(r.cpe) === 'no') {
         r.bandeja = BAND.AVANZAR;
@@ -2553,7 +2641,7 @@ function dedupOpenQuestionCore(records) {
     if (!String(r.inicioProy || '').trim() && pk && iniProyByPk.has(pk)) {
       r.inicioProy = iniProyByPk.get(pk);
     }
-    if ((esFaseEjecucionProvision(r.tarea) || esFaseAnalisisAcceso(r.tarea)) && !String(r.encargado || '').trim() && pk && encPairByPk.has(pk)) {
+    if ((esFaseEjecucionProvision(r.tarea) || esFaseAnalisisAcceso(r.tarea) || esFaseDesincRecursos(r.tarea)) && !String(r.encargado || '').trim() && pk && encPairByPk.has(pk)) {
       r.encargado = encPairByPk.get(pk);
     }
     const pref = String(r.proyecto || '').trim().toUpperCase();
@@ -2668,7 +2756,7 @@ function dedupOpenQuestionCore(records) {
   const createdPregs = [];
   allAfterF.forEach(r => {
     if (!r || r.bandeja === BAND.AVANZAR) return;
-    if (!esFaseEjecucionProvision(r.tarea) && !esFaseConfiguraCPE(r.tarea) && !esFaseConfigurarRouterCP(r.tarea)) return;
+    if (!esFaseEjecucionProvision(r.tarea) && !esFaseConfiguraCPE(r.tarea) && !esFaseConfigurarRouterCP(r.tarea) && !esFaseDesincRecursos(r.tarea)) return;
     const pk = getProjectKey(r);
     if (!pk) return;
     if (esFaseEjecucionProvision(r.tarea) && hasApaSet.has(pk)) return;
@@ -3023,13 +3111,16 @@ function getSipUrl(rOrCode) {
 }
 
 function calcSlaRow(r) {
-  const slaLim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
   const hoy = parseISODate(todayISO());
-  const dIni = parseISODate(r.inicioProy);
-  if (r.bandeja === BAND.AVANZAR) {
+  if (!r || r.bandeja === BAND.AVANZAR) {
     return { status: 'NA', text: '', netos: null };
   }
-  const pausa = Number(r.diasPausa || 0);
+  const slaLim = getTargetDiasFase(r.tarea, r.tipo);
+  if (slaLim <= 0) {
+    return { status: 'NA', text: '', netos: null };
+  }
+  const pausa = Math.max(0, Number(r.diasPausa || 0));
+  const dIni = parseISODate(getFechaInicioFaseTarget(r));
   if (r.bandeja === BAND.ESPERA) {
     const netos = dIni ? Math.max(0, diasHabilesEntre(dIni, hoy) - pausa) : null;
     const mot = normalizarMotivoEspera(r.motivoEspera);
@@ -3038,49 +3129,103 @@ function calcSlaRow(r) {
   if (!dIni) {
     return { status: 'SIN_FECHA', text: '', netos: null };
   }
-  if (esProvisionada(r) || r.bandeja === BAND.CERRADO_SIP) {
-    const dFin = parseISODate(getFechaCierreEfectiva(r)) || hoy;
-    const netos = Math.max(0, diasHabilesEntre(dIni, dFin) - pausa);
-    const unit = netos === 1 ? 'día' : 'días';
+  if (esCerrada(r)) {
+    const dFin = parseISODate(getFechaCierreUnificada(r)) || hoy;
+    const diasTrans = Math.max(0, diasHabilesEntre(dIni, dFin) - pausa);
+    const dCons = diasTrans + 1;
+    const unit = dCons === 1 ? 'día' : 'días';
     return {
-      status: netos >= slaLim ? 'FUERA_TARGET' : 'EN_SLA',
-      text: netos >= slaLim ? `Fuera de tiempo (${netos} ${unit})` : `En tiempo (${netos} ${unit})`,
-      netos
+      status: diasTrans >= slaLim ? 'FUERA_TARGET' : 'EN_SLA',
+      text: diasTrans >= slaLim ? `Fuera de tiempo (${dCons} ${unit})` : `En tiempo (${dCons} ${unit})`,
+      netos: dCons
     };
   }
-  const netos = Math.max(0, diasHabilesEntre(dIni, hoy) - pausa);
-  const unit = netos === 1 ? 'día' : 'días';
-  if (netos >= slaLim) {
-    return { status: 'FUERA_TARGET', text: `Fuera de tiempo (${netos} ${unit})`, netos };
+  const diasTrans = Math.max(0, diasHabilesEntre(dIni, hoy) - pausa);
+  const quedan = (slaLim - 1) - diasTrans;
+  if (quedan >= 0) {
+    const unitQ = quedan === 1 ? 'día)' : 'días)';
+    return {
+      status: quedan === 0 ? 'RIESGO' : 'EN_SLA',
+      text: `En tiempo (Quedan ${quedan} ${unitQ}`,
+      netos: diasTrans
+    };
   }
-  const faltan = slaLim - netos;
+  const retraso = -quedan;
+  const unitR = retraso === 1 ? 'día retraso)' : 'días retraso)';
   return {
-    status: faltan <= 3 ? 'RIESGO' : 'EN_SLA',
-    text: `En tiempo (${netos} ${unit})`,
-    netos
+    status: 'FUERA_TARGET',
+    text: `Fuera de tiempo (${retraso} ${unitR}`,
+    netos: diasTrans
   };
 }
 
+function calcTtm15Row(r) {
+  const hoy = parseISODate(todayISO());
+  if (!r || r.bandeja === BAND.AVANZAR) {
+    return { status: 'NA', text: '', netos: null };
+  }
+  const pausa = Math.max(0, Number(r.diasPausa || 0));
+  const dIni = parseISODate(r.inicioProy);
+  if (r.bandeja === BAND.ESPERA) {
+    const netos = dIni ? Math.max(0, diasHabilesEntre(dIni, hoy) - pausa) : null;
+    const mot = normalizarMotivoEspera(r.motivoEspera);
+    return { status: 'PAUSADO', text: `En espera (${mot})`, netos };
+  }
+  if (!dIni) {
+    return { status: 'SIN_FECHA', text: '', netos: null };
+  }
+  const lim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
+  if (esCerrada(r)) {
+    const dFin = parseISODate(getFechaCierreUnificada(r)) || hoy;
+    const net = Math.max(0, diasHabilesEntre(dIni, dFin) - pausa);
+    const unit = net === 1 ? 'día' : 'días';
+    return {
+      status: net >= lim ? 'FUERA_TARGET' : 'EN_SLA',
+      text: net >= lim ? `Fuera de tiempo (${net} ${unit})` : `En tiempo (${net} ${unit})`,
+      netos: net
+    };
+  }
+  const net = Math.max(0, diasHabilesEntre(dIni, hoy) - pausa);
+  const unit = net === 1 ? 'día' : 'días';
+  if (net >= lim) {
+    return { status: 'FUERA_TARGET', text: `Fuera de tiempo (${net} ${unit})`, netos: net };
+  }
+  if (net >= lim - 3) {
+    const quedan = lim - net;
+    return { status: 'RIESGO', text: `En tiempo (${net} ${unit} · Quedan ${quedan}d)`, netos: net };
+  }
+  return { status: 'EN_SLA', text: `En tiempo (${net} ${unit})`, netos: net };
+}
+
 function calcDiasAtencion(r) {
-  const dIni = parseISODate(r.inicioFase);
+  const dIni = parseISODate(getFechaInicioFaseTarget(r));
   if (!dIni || r.bandeja === BAND.AVANZAR) return null;
-  if (esProvisionada(r) || r.bandeja === BAND.CERRADO_SIP) {
-    const dFin = parseISODate(getFechaCierreEfectiva(r));
+  if (esCerrada(r)) {
+    const dFin = parseISODate(getFechaCierreUnificada(r));
     return dFin ? diasHabilesEntre(dIni, dFin) : null;
   }
   return diasHabilesEntre(dIni, parseISODate(todayISO()));
 }
 
 function prioridadCritica(r) {
-  const slaLim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
-  const dIniP = parseISODate(r.inicioProy);
+  const slaLim = getTargetDiasFase(r && r.tarea, r && r.tipo);
   const hoy = parseISODate(todayISO());
-  if (dIniP) {
-    const netos = Math.max(0, diasHabilesEntre(dIniP, hoy) - Number(r.diasPausa || 0));
-    return netos >= slaLim ? 100000 + netos : 50000 + netos;
+  const pausa = Math.max(0, Number((r && r.diasPausa) || 0));
+  if (slaLim > 0) {
+    const dIniF = parseISODate(getFechaInicioFaseTarget(r));
+    if (dIniF) {
+      const netos = Math.max(0, diasHabilesEntre(dIniF, hoy) - pausa);
+      if (netos >= slaLim) return 100000 + (netos - slaLim + 1) * 100 + netos;
+      return 50000 + (netos / Math.max(1, slaLim)) * 1000 + netos;
+    }
   }
-  const dIniF = parseISODate(r.inicioFase);
-  if (dIniF) return diasHabilesEntre(dIniF, hoy);
+  const dIniP = parseISODate(r && r.inicioProy);
+  if (dIniP) {
+    const lim15 = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
+    const netos = Math.max(0, diasHabilesEntre(dIniP, hoy) - pausa);
+    if (netos >= lim15) return 30000 + (netos - lim15 + 1) * 50 + netos;
+    return 10000 + (netos / Math.max(1, lim15)) * 500 + netos;
+  }
   return 0;
 }
 
@@ -3152,6 +3297,18 @@ function loadDataset(payload) {
     STATE.monthlyHistory = [];
   }
   STATE.meta = { ...(payload.meta || {}) };
+  if (STATE.meta.phaseTargets && typeof STATE.meta.phaseTargets === 'object') {
+    const pt = STATE.meta.phaseTargets;
+    STATE.meta.phaseTargets = {
+      analisis: Number(pt.analisis) >= 1 ? Number(pt.analisis) : DEFAULT_PHASE_TARGETS.analisis,
+      ejecucion: Number(pt.ejecucion) >= 1 ? Number(pt.ejecucion) : DEFAULT_PHASE_TARGETS.ejecucion,
+      configCpe: Number(pt.configCpe) >= 1 ? Number(pt.configCpe) : DEFAULT_PHASE_TARGETS.configCpe,
+      routerCp: Number(pt.routerCp) >= 1 ? Number(pt.routerCp) : DEFAULT_PHASE_TARGETS.routerCp,
+      desinc: Number(pt.desinc) >= 1 ? Number(pt.desinc) : DEFAULT_PHASE_TARGETS.desinc
+    };
+  } else {
+    STATE.meta.phaseTargets = { ...DEFAULT_PHASE_TARGETS };
+  }
   if (STATE.meta.concWeights && typeof STATE.meta.concWeights === 'object') {
     const w = STATE.meta.concWeights;
     STATE.concWeights = {
@@ -3159,6 +3316,7 @@ function loadDataset(payload) {
       ejecucion: Number(w.ejecucion) > 0 ? Number(w.ejecucion) : (STATE.concWeights.ejecucion || 3),
       configCpe: Number(w.configCpe) > 0 ? Number(w.configCpe) : (STATE.concWeights.configCpe || 3),
       routerCp: Number(w.routerCp) > 0 ? Number(w.routerCp) : (STATE.concWeights.routerCp || 1),
+      desinc: (w.desinc !== undefined && w.desinc !== null && w.desinc !== '' && Number(w.desinc) >= 0) ? Number(w.desinc) : (STATE.concWeights.desinc !== undefined ? STATE.concWeights.desinc : 1),
       atp: (w.atp !== undefined && w.atp !== null && w.atp !== '' && Number(w.atp) >= 0) ? Number(w.atp) : (STATE.concWeights.atp !== undefined ? STATE.concWeights.atp : 2),
       manualOtra: (w.manualOtra !== undefined && w.manualOtra !== null && w.manualOtra !== '' && Number(w.manualOtra) >= 0) ? Number(w.manualOtra) : (STATE.concWeights.manualOtra !== undefined ? STATE.concWeights.manualOtra : 1)
     };
@@ -3353,7 +3511,6 @@ function getFilteredMetrics() {
   const refYear = refYM.slice(0, 4);
   const hoyStr = todayISO();
   const hoyDate = parseISODate(hoyStr);
-  const slaLim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
   const provOriginMap = buildProvOriginMap(STATE.records);
   const wCore = getConcWeightsArr();
   const wAtp = getConcAtpWeight();
@@ -3374,26 +3531,44 @@ function getFilteredMetrics() {
   };
 
   // Pre-cálculo ganador único de ATP por proyecto en el período seleccionado y por mes calendario
+  const tipoByPk = buildProyTipoMap(STATE.records);
   const atpWinPer = new Map();
   const atpWinMes = new Map();
   STATE.records.forEach(r => {
     const estU = String(r.estatusTarea || '').trim().toUpperCase() ||
       ((r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS || r.bandeja === BAND.CERRADO_SIP) ? 'C' : 'A');
-    const idxC = indiceCoreConciliacion(r.tarea);
+    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
     if (estU === 'C' && idxC >= 0 && r.bandeja !== BAND.AVANZAR && (r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si')) {
       const pk = getProjectKey(r) || normClave(r.clave);
       const pr = prioridadFilaATP(idxC, Boolean(String(r.encargado || '').trim()));
-      const fcC = mesCierreEfectivo(r) ? (r.finProy || getFechaCierreEfectiva(r)) : '';
+      const fcC = getFechaCierreUnificada(r);
       const ymC = String(fcC || '').slice(0, 7);
       if (matchPeriod(fcC) && (!atpWinPer.has(pk) || pr > atpWinPer.get(pk).pr)) atpWinPer.set(pk, { rec: r, pr });
       if (ymC && (!atpWinMes.has(`${ymC}|${pk}`) || pr > atpWinMes.get(`${ymC}|${pk}`).pr)) atpWinMes.set(`${ymC}|${pk}`, { rec: r, pr });
     }
   });
 
+  // Planificación de HOY hábil para % Cumplimiento real cuando Período = HOY
+  const hoyList = getAsignadasDelDiaRaw(hoyStr).filter(matchDim);
+  const hoyPlanMap = new Map();
+  const hoyPlanTot = hoyList.length;
+  let hoyAprovTot = 0;
+  hoyList.forEach(r => {
+    const prov = esProvisionada(r);
+    if (prov) hoyAprovTot++;
+    const encH = String(r.encargado || '').trim();
+    if (encH) {
+      if (!hoyPlanMap.has(encH)) hoyPlanMap.set(encH, { plan: 0, aprob: 0 });
+      const o = hoyPlanMap.get(encH);
+      o.plan++;
+      if (prov) o.aprob++;
+    }
+  });
+
   let aprovHoy = 0, segHoy = 0, perTot = 0, perAprov = 0, perSeg = 0, perSip = 0, histProv = 0;
   let cerrEnTgt = 0, cerrFuTgt = 0, perConcPts = 0, perAtpCnt = 0, perAtpPts = 0, perManCnt = 0, perManPts = 0;
-  let abTot = 0, abEnTgt = 0, abRiesgo = 0, abFuTgt = 0, abSinFecha = 0, kEnProc = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
-  let provSumPer = 0, provCntPer = 0;
+  let abTot = 0, abEnTgt = 0, abRiesgo = 0, abFuTgt = 0, abSinFecha = 0, abFuTtm15 = 0, kEnProc = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
+  let provSumPer = 0, provCntPer = 0, perTtm15En = 0, perTtm15Fu = 0, perE2ESum = 0, perE2ECnt = 0;
   const motivosEspera = { 'Cliente': 0, 'TX': 0, 'Contratista': 0, 'FoA': 0, 'Lider GDP': 0 };
   const byEsp = new Map();
   const byServCerr = new Map();
@@ -3402,25 +3577,36 @@ function getFilteredMetrics() {
   const byDay = new Map();
   const byProy = new Map();
   const liveByYM = new Map();
-  const detCerradosDash = [];
+
+  const makeEspObj = name => {
+    const hp = hoyPlanMap.get(name);
+    return {
+      name, cerr: 0, norm: 0, seg: 0, concPts: 0,
+      enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0,
+      atSum: 0, atCnt: 0,
+      hoyPlan: hp ? hp.plan : 0, hoyAprob: hp ? hp.aprob : 0
+    };
+  };
+  let sinEspObj = makeEspObj('(Sin especialista / SIP+)');
+  let sinEspUsed = false;
 
   const ensureYM = ym => {
     if (!liveByYM.has(ym)) {
-      liveByYM.set(ym, { aprovNorm: 0, segCpe: 0, atSum: 0, atCnt: 0, e2eSum: 0, e2eCnt: 0, closedEn: 0, closedQuem: 0, concPts: 0 });
+      liveByYM.set(ym, { aprovNorm: 0, segCpe: 0, atSum: 0, atCnt: 0, e2eSum: 0, e2eCnt: 0, ttm15En: 0, ttm15Fu: 0, closedEn: 0, closedQuem: 0, concPts: 0 });
     }
     return liveByYM.get(ym);
   };
   ensureYM(refYM);
 
   (STATE.meta.especialistas || []).forEach(e => {
-    if (!fEnc || e === fEnc) {
-      byEsp.set(e, { name: e, cerr: 0, norm: 0, seg: 0, concPts: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, slaInMes: 0, slaOutMes: 0, durSum: 0, durCnt: 0, atSum: 0, atCnt: 0 });
-    }
+    const nm = String(e || '').trim();
+    if (nm && (!fEnc || nm === fEnc)) byEsp.set(nm, makeEspObj(nm));
   });
   const ensureEsp = name => {
-    if (!name) return null;
-    if (!byEsp.has(name)) byEsp.set(name, { name, cerr: 0, norm: 0, seg: 0, concPts: 0, enProc: 0, enEspera: 0, slaIn: 0, slaOut: 0, slaInMes: 0, slaOutMes: 0, durSum: 0, durCnt: 0, atSum: 0, atCnt: 0 });
-    return byEsp.get(name);
+    const nm = String(name || '').trim();
+    if (!nm) return null;
+    if (!byEsp.has(nm)) byEsp.set(nm, makeEspObj(nm));
+    return byEsp.get(nm);
   };
 
   STATE.records.forEach(r => {
@@ -3428,11 +3614,11 @@ function getFilteredMetrics() {
     const espObj = ensureEsp(r.encargado);
     const pKey = getProjectKey(r);
 
-    if (esProvisionada(r)) {
+    if (esCerrada(r)) {
       histProv++;
       const seg = esSegCPE(r);
-      const fcEff = getFechaCierreEfectiva(r);
-      const ymd = String(fcEff).slice(0, 10);
+      const fcUnif = getFechaCierreUnificada(r);
+      const ymd = String(fcUnif).slice(0, 10);
       const ym = ymd.slice(0, 7);
       const mBucket = ensureYM(ym);
       if (seg) mBucket.segCpe++; else mBucket.aprovNorm++;
@@ -3441,10 +3627,11 @@ function getFilteredMetrics() {
       if (dp !== null) {
         mBucket.atSum += dp; mBucket.atCnt++;
       }
-      const dIniP = parseISODate(r.inicioProy);
-      const dFinC = parseISODate(fcEff);
-      const closedEnTgtFlag = (dIniP && dFinC && r.bandeja !== BAND.AVANZAR)
-        ? (Math.max(0, diasHabilesEntre(dIniP, dFinC) - Number(r.diasPausa || 0)) < slaLim)
+      const dIniF = parseISODate(getFechaInicioFaseTarget(r));
+      const dFinC = parseISODate(fcUnif);
+      const slaLim = getTargetDiasFase(r.tarea, r.tipo);
+      const closedEnTgtFlag = (slaLim > 0 && dIniF && dFinC && r.bandeja !== BAND.AVANZAR)
+        ? (Math.max(0, diasHabilesEntre(dIniF, dFinC) - Number(r.diasPausa || 0)) < slaLim)
         : null;
       if (closedEnTgtFlag !== null) {
         if (closedEnTgtFlag) mBucket.closedEn++; else mBucket.closedQuem++;
@@ -3454,7 +3641,7 @@ function getFilteredMetrics() {
         aprovHoy++;
         if (seg) segHoy++;
       }
-      if (matchPeriod(fcEff)) {
+      if (matchPeriod(fcUnif)) {
         perTot++;
         if (r.bandeja === BAND.CERRADO_SIP) perSip++;
         else if (seg) perSeg++;
@@ -3468,64 +3655,66 @@ function getFilteredMetrics() {
         if (dp !== null) {
           provSumPer += dp; provCntPer++;
         }
-        const durMin = calcDuracionMinutos(r.horaInicio, r.horaFin);
-        if (espObj) {
-          espObj.cerr++;
-          if (seg) espObj.seg++; else espObj.norm++;
-          if (closedEnTgtFlag !== null) {
-            if (closedEnTgtFlag) { espObj.slaIn++; espObj.slaInMes++; } else { espObj.slaOut++; espObj.slaOutMes++; }
-          }
-          if (durMin !== null) { espObj.durSum += durMin; espObj.durCnt++; }
-          if (dp !== null) { espObj.atSum += dp; espObj.atCnt++; }
+        const targetEsp = espObj || (sinEspUsed = true, sinEspObj);
+        targetEsp.cerr++;
+        if (seg) targetEsp.seg++; else targetEsp.norm++;
+        if (closedEnTgtFlag !== null) {
+          if (closedEnTgtFlag) targetEsp.slaIn++; else targetEsp.slaOut++;
         }
+        if (dp !== null) { targetEsp.atSum += dp; targetEsp.atCnt++; }
       }
       if (ym === refYM) {
         if (!byDay.has(ymd)) byDay.set(ymd, { norm: 0, seg: 0 });
         if (seg) byDay.get(ymd).seg++; else byDay.get(ymd).norm++;
       }
     } else if (esAbierta(r)) {
+      abTot++;
+      const srvAb = r.servicio || '(Sin servicio)';
+      byServAb.set(srvAb, (byServAb.get(srvAb) || 0) + 1);
+
+      const tNom = r.tarea || '(Sin tarea)';
+      if (!byAbFases.has(tNom)) byAbFases.set(tNom, { tarea: tNom, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0 });
+      const bF = byAbFases.get(tNom);
+
       if (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) {
         kEnProc++;
-        if (espObj) espObj.enProc++;
+        (espObj || (sinEspUsed = true, sinEspObj)).enProc++;
       } else if (r.bandeja === BAND.ESPERA) {
         kEspCli++;
         const mot = normalizarMotivoEspera(r.motivoEspera);
         motivosEspera[mot] = (motivosEspera[mot] || 0) + 1;
-        if (espObj) espObj.enEspera++;
+        (espObj || (sinEspUsed = true, sinEspObj)).enEspera++;
       } else if (r.bandeja === BAND.ESPERA_CPE) {
         kEspCpe++;
-        if (espObj) espObj.enEspera++;
+        (espObj || (sinEspUsed = true, sinEspObj)).enEspera++;
       }
 
-      const fAbRef = r.inicioFase || r.carga;
-      if (per === 'TODO' || matchPeriod(fAbRef)) {
-        abTot++;
-        const srvAb = r.servicio || '(Sin servicio)';
-        byServAb.set(srvAb, (byServAb.get(srvAb) || 0) + 1);
-        const tNom = r.tarea || '(Sin tarea)';
-        if (!byAbFases.has(tNom)) byAbFases.set(tNom, { tarea: tNom, enT: 0, fuT: 0, sinF: 0, tot: 0 });
-        const bF = byAbFases.get(tNom);
-        const sl = calcSlaRow(r);
-        if (r.bandeja === BAND.ESPERA) {
-          bF.enT++;
-        } else if (sl.status === 'FUERA_TARGET') {
+      const sl = calcSlaRow(r);
+      if (r.bandeja === BAND.ESPERA) {
+        bF.enEsp++;
+      } else {
+        if (sl.status === 'FUERA_TARGET') {
           bF.fuT++; abFuTgt++;
-        } else if (sl.status === 'SIN_FECHA') {
+        } else if (sl.status === 'SIN_FECHA' || sl.status === 'NA') {
           bF.sinF++; abSinFecha++;
         } else {
           bF.enT++; abEnTgt++;
           if (sl.status === 'RIESGO') abRiesgo++;
         }
-        bF.tot++;
+        const t15 = calcTtm15Row(r);
+        if (t15.status === 'FUERA_TARGET') abFuTtm15++;
       }
+      bF.tot++;
+    } else if (r.bandeja === BAND.AVANZAR) {
+      kSoloAvz++;
     }
 
-    // Conciliación ponderada Core cerradas (C) + ATP único + detalle cerrados Dashboard
+    // Conciliación ponderada Core cerradas (C) + ATP único usando la misma fecha unificada
     const estU = String(r.estatusTarea || '').trim().toUpperCase() ||
       ((r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS || r.bandeja === BAND.CERRADO_SIP) ? 'C' : 'A');
-    const idxC = indiceCoreConciliacion(r.tarea);
+    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
     if (estU === 'C' && idxC >= 0 && r.bandeja !== BAND.AVANZAR) {
-      const fcConc = r.finProy || getFechaCierreEfectiva(r);
+      const fcConc = getFechaCierreUnificada(r);
       const ymConc = String(fcConc || '').slice(0, 7);
       const pk = getProjectKey(r) || normClave(r.clave);
       const valF = wCore[idxC];
@@ -3539,13 +3728,8 @@ function getFilteredMetrics() {
         const valA = esWin ? wAtp : 0;
         if (esWin) { perAtpCnt++; perAtpPts += valA; }
         perConcPts += valF + valA;
-        if (espObj) espObj.concPts += valF + valA;
-        detCerradosDash.push({
-          r, fcConc,
-          estT: estadoTiempoConciliacion(r, true),
-          atpTxt: esWin ? 'Sí' : ((r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si') ? 'Sí (en proy.)' : 'No'),
-          esWin, valF, valA, pts: valF + valA
-        });
+        const targetEspC = espObj || (sinEspUsed = true, sinEspObj);
+        targetEspC.concPts += valF + valA;
       }
     }
 
@@ -3556,9 +3740,9 @@ function getFilteredMetrics() {
       p.pausa += Number(r.diasPausa || 0);
       if (esFaseAbiertaSLA(r.bandeja)) p.hayAbierta = true;
       if (r.bandeja === BAND.ESPERA) p.hayCli = true;
-      if (esProvisionada(r)) {
+      if (esCerrada(r)) {
         p.hayProv = true;
-        const ymd = String(getFechaCierreEfectiva(r)).slice(0, 10);
+        const ymd = String(getFechaCierreUnificada(r)).slice(0, 10);
         if (ymd && (!p.maxRes || ymd > p.maxRes)) p.maxRes = ymd;
       }
     }
@@ -3573,19 +3757,27 @@ function getFilteredMetrics() {
       perManCnt++;
       perManPts += m.pts;
       perConcPts += m.pts;
-      const eM = ensureEsp(m.asignado);
-      if (eM) eM.concPts += m.pts;
+      const eM = ensureEsp(m.asignado) || (sinEspUsed = true, sinEspObj);
+      eM.concPts += m.pts;
     }
   });
 
+  const ttmLimGlobal = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
   byProy.forEach(p => {
     const dIni = parseISODate(p.iniProy);
     if (!dIni || p.hayAbierta || p.hayCli || !p.hayProv) return;
     const dFin = parseISODate(p.maxRes) || hoyDate;
     const ymFin = toISO(dFin).slice(0, 7);
+    const dNet15 = Math.max(0, diasHabilesEntre(dIni, dFin) - p.pausa);
     const mBucket = ensureYM(ymFin);
-    mBucket.e2eSum += Math.max(0, diasHabilesEntre(dIni, dFin) - p.pausa);
+    mBucket.e2eSum += dNet15;
     mBucket.e2eCnt++;
+    if (dNet15 < ttmLimGlobal) mBucket.ttm15En++; else mBucket.ttm15Fu++;
+    if (matchPeriod(toISO(dFin))) {
+      perE2ESum += dNet15;
+      perE2ECnt++;
+      if (dNet15 < ttmLimGlobal) perTtm15En++; else perTtm15Fu++;
+    }
   });
 
   const [ry, rm] = refYM.split('-').map(Number);
@@ -3629,6 +3821,11 @@ function getFilteredMetrics() {
     const concPts = lv ? lv.concPts : 0;
     const provSumM = lv ? lv.atSum : (sv ? sv.atSum : 0);
     const provCntM = lv ? lv.atCnt : (sv ? sv.atCnt : 0);
+    const e2eSumM = lv ? lv.e2eSum : (sv ? sv.e2eSum : 0);
+    const e2eCntM = lv ? lv.e2eCnt : (sv ? sv.e2eCnt : 0);
+    const ttm15EnM = lv ? lv.ttm15En : 0;
+    const ttm15FuM = lv ? lv.ttm15Fu : 0;
+    const eval15M = ttm15EnM + ttm15FuM;
     const closedEn = lv ? lv.closedEn : (sv ? sv.ttmEn : 0);
     const closedFuera = lv ? lv.closedQuem : (sv ? sv.ttmQuem : 0);
     const enEsperaM = ym === refYM ? kEspCli : (sv ? sv.pausadosCli : 0);
@@ -3641,33 +3838,60 @@ function getFilteredMetrics() {
       promDia: totalProd / dHab,
       enTarget: closedEn, fueraTarget: closedFuera,
       efTgt: evalM > 0 ? closedEn / evalM : null,
+      ttm15En: ttm15EnM, ttm15Fu: ttm15FuM,
+      efTtm15: eval15M > 0 ? ttm15EnM / eval15M : null,
+      e2eSum: e2eSumM, e2eCnt: e2eCntM,
+      e2eAvg: e2eCntM > 0 ? e2eSumM / e2eCntM : null,
       enEspera: enEsperaM,
       provSum: provSumM, provCnt: provCntM,
       provAvg: provCntM > 0 ? provSumM / provCntM : null
     };
   });
 
-  const cumplNum = perTot;
-  const cumplDen = perTot + kEnProc;
+  // Días hábiles efectivos del período seleccionado para Promedio Diario Hábil
+  let diasHabPer = diasHabMes;
+  if (per === 'HOY') {
+    diasHabPer = 1;
+  } else if (per === 'ANIO') {
+    const mesTtm = String(STATE.meta.mesInicioTtm || '2026-11');
+    const jan1 = new Date(Number(refYear), 0, 1);
+    const ttmD = /^\d{4}-\d{2}$/.test(mesTtm) ? parseISODate(`${mesTtm}-01`) : jan1;
+    const startA = (ttmD && ttmD > jan1 && ttmD <= hoyDate) ? ttmD : jan1;
+    diasHabPer = Math.max(1, diasHabilesInclusivos(startA, hoyDate));
+  } else if (per === 'TODO') {
+    diasHabPer = Math.max(1, monthlySeries.reduce((s, ms) => s + ms.diasHab, 0));
+  }
+  const promDiaPer = diasHabPer > 0 ? perTot / diasHabPer : 0;
+
+  const cumplNum = per === 'HOY' ? hoyAprovTot : perTot;
+  const cumplDen = per === 'HOY' ? hoyPlanTot : (perTot + kEnProc);
   const cumplPct = cumplDen > 0 ? cumplNum / cumplDen : null;
   const efTgtCerr = (cerrEnTgt + cerrFuTgt) > 0 ? cerrEnTgt / (cerrEnTgt + cerrFuTgt) : null;
+  const efTtm15 = (perTtm15En + perTtm15Fu) > 0 ? perTtm15En / (perTtm15En + perTtm15Fu) : null;
+
+  const espsList = [...byEsp.values()].sort((a, b) => b.cerr - a.cerr || b.concPts - a.concPts || b.enProc - a.enProc);
+  if (sinEspUsed && (sinEspObj.cerr > 0 || sinEspObj.concPts > 0 || sinEspObj.enProc > 0 || sinEspObj.enEspera > 0)) {
+    espsList.push(sinEspObj);
+  }
 
   return {
     per, refYM, aprovHoy, segHoy, perTot, perAprov, perSeg, perSip, histProv,
     perConcPts, perAtpCnt, perAtpPts, perManCnt, perManPts,
     cerrEnTgt, cerrFuTgt, efTgtCerr,
+    perTtm15En, perTtm15Fu, efTtm15,
+    e2eAvgPer: perE2ECnt > 0 ? perE2ESum / perE2ECnt : null, e2eCntPer: perE2ECnt,
+    diasHabPer, promDiaPer,
     cumplNum, cumplDen, cumplPct,
     provAvg: provCntPer > 0 ? provSumPer / provCntPer : null, provCnt: provCntPer,
-    abTot, abEnTgt, abRiesgo, abFuTgt, abSinFecha, abEsperaTot: kEspCli,
+    abTot, abEnTgt, abRiesgo, abFuTgt, abSinFecha, abFuTtm15, abEsperaTot: kEspCli,
     kEnProc, kEspCpe, kSoloAvz, motivosEspera,
     diasHabMes, mesTotChart, ritmoMesChart,
-    esps: [...byEsp.values()].sort((a, b) => b.cerr - a.cerr || b.concPts - a.concPts || b.enProc - a.enProc),
+    esps: espsList,
     servsCerr: [...byServCerr.entries()].sort((a, b) => b[1] - a[1]),
     servsAb: [...byServAb.entries()].sort((a, b) => b[1] - a[1]),
     abFases: [...byAbFases.values()].sort((a, b) => b.tot - a.tot || a.tarea.localeCompare(b.tarea)),
     daily: { labels: dailyLabels, norm: dailyNorm, seg: dailySeg, avg: dailyAvg },
-    monthlySeries,
-    detCerradosDash: detCerradosDash.sort((a, b) => String(b.fcConc || '').localeCompare(String(a.fcConc || '')))
+    monthlySeries
   };
 }
 
@@ -3749,32 +3973,32 @@ function renderResumen() {
   document.getElementById('lblBaseOperativa').textContent =
     `Período: ${perTag} (${getMonthLabel(m.refYM)}) · Total histórico cerradas: ${m.histProv}`;
 
-  // BLOQUE 1 KPIs: Actividades Cerradas, Conciliadas y Target
+  // BLOQUE 1 KPIs: Actividades Cerradas, Conciliadas, Target por fase y Promedio Diario Hábil
   const b1 = [
     kpiHTML('01', `Actividades Cerradas (${perTag})`, m.perTot,
       `${m.perAprov} Aprov. · ${m.perSeg} Seg. CPE · ${m.perSip} SIP+`, 'var(--navy)'),
     kpiHTML('02', `Actividades Conciliadas (${perTag})`, fmtN(m.perConcPts),
       `Core + ATP (${m.perAtpCnt}) + Manuales (${m.perManCnt})`, 'var(--blue)'),
-    kpiHTML('03', `Cerradas En Target (<15d)`, m.cerrEnTgt,
-      `Efectividad: ${pct(m.efTgtCerr)}`, 'var(--emerald)'),
-    kpiHTML('04', `Cerradas Fuera de Target (≥15d)`, m.cerrFuTgt,
-      `${(m.cerrEnTgt + m.cerrFuTgt) > 0 ? Math.round(m.cerrFuTgt / (m.cerrEnTgt + m.cerrFuTgt) * 100) + '% eval.' : '0 eval.'}`, m.cerrFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
-    kpiHTML('05', '% Cumplimiento (Real. vs Plan.)', pct(m.cumplPct),
-      m.cumplDen > 0 ? `${m.cumplNum} cerr. / ${m.cumplDen} planificadas` : 'Sin planificadas', (m.cumplPct || 0) >= 0.7 ? 'var(--emerald)' : 'var(--navy)'),
-    kpiHTML('06', 'Días en Provisión (Prom.)', m.provAvg !== null ? m.provAvg.toFixed(1) : '—',
-      `d. háb. (${m.provCnt} cierres · desde 1ra fase/preg.)`, 'var(--steel)')
+    kpiHTML('03', 'Cerradas En Target', m.cerrEnTgt,
+      `Efectividad (fases ejec.): ${pct(m.efTgtCerr)}`, 'var(--emerald)'),
+    kpiHTML('04', 'Cerradas Fuera de Target', m.cerrFuTgt,
+      `${(m.cerrEnTgt + m.cerrFuTgt) > 0 ? Math.round(m.cerrFuTgt / (m.cerrEnTgt + m.cerrFuTgt) * 100) + '% vencidas en ejecución' : '0 eval.'}`, m.cerrFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
+    kpiHTML('05', 'Promedio Diario Hábil', m.promDiaPer.toFixed(1),
+      `${m.perTot} cerr. en ${m.diasHabPer} d. háb.`, 'var(--navy)'),
+    kpiHTML('06', 'Días Prov. / E2E 15d', m.provAvg !== null ? m.provAvg.toFixed(1) : '—',
+      (m.e2eAvgPer !== null && m.efTtm15 !== null) ? `E2E Proy.: ${m.e2eAvgPer.toFixed(1)}d · TTM 15d: ${pct(m.efTtm15)}` : `d. háb. (${m.provCnt} cierres)`, 'var(--steel)')
   ];
   document.getElementById('kpiBand1').innerHTML = b1.join('');
 
-  // BLOQUE 2 KPIs: Actividades Abiertas y Proyectos en Espera
+  // BLOQUE 2 KPIs: Cartera Abierta Actual (viva y 100% cuadrada)
   const mot = m.motivosEspera || {};
   const b2 = [
-    kpiHTML('07', `Total Abiertas (${perTag})`, m.abTot,
-      `En proceso: ${m.kEnProc} · Req. seg. CPE?: ${m.kEspCpe}`, 'var(--navy)'),
-    kpiHTML('08', 'Abiertas En Target (<15d)', m.abEnTgt,
-      `Riesgo (12–14d): ${m.abRiesgo}`, 'var(--emerald)'),
-    kpiHTML('09', 'Abiertas Fuera de Target (≥15d)', m.abFuTgt,
-      `Sin fecha inicio: ${m.abSinFecha}`, m.abFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
+    kpiHTML('07', 'Total Abiertas (Vivo)', m.abTot,
+      `En proc.: ${m.kEnProc} · CPE?: ${m.kEspCpe} · Espera: ${m.abEsperaTot}`, 'var(--navy)'),
+    kpiHTML('08', 'Abiertas En Target', m.abEnTgt,
+      `Últ. día: ${m.abRiesgo} · No apl./Sin f.: ${m.abSinFecha}`, 'var(--emerald)'),
+    kpiHTML('09', 'Abiertas Fuera de Target', m.abFuTgt,
+      `Vencidas ejecución · TTM 15d fuera: ${m.abFuTtm15}`, m.abFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
     kpiHTML('10', 'Proyectos en Espera', m.abEsperaTot,
       `Cli:${mot['Cliente']||0} · TX:${mot['TX']||0} · Contr:${mot['Contratista']||0} · FoA:${mot['FoA']||0} · GDP:${mot['Lider GDP']||0}`, 'var(--muted)')
   ];
@@ -3783,9 +4007,9 @@ function renderResumen() {
   document.getElementById('subChDia').textContent =
     `${getMonthLabel(m.refYM)} · Total mes: ${m.mesTotChart} | Promedio: ${m.ritmoMesChart.toFixed(1)}/d. háb.`;
   document.getElementById('subChTtmMes').textContent =
-    `${m.monthlySeries.length} mes(es) · Real cerradas En Target (<15d) vs Fuera de Target (≥15d)`;
+    `${m.monthlySeries.length} mes(es) · Solo fases de ejecución (sin preguntas)`;
   document.getElementById('subChAbFases').textContent =
-    `${m.abTot} abierta(s) · En Target: ${m.abEnTgt} · Fuera Target: ${m.abFuTgt}`;
+    `${m.abTot} abierta(s) · En Target: ${m.abEnTgt} · Fuera: ${m.abFuTgt} · Espera: ${m.abEsperaTot} · No apl./Sin f.: ${m.abSinFecha}`;
 
   renderResumenCharts();
   renderClientDailyResumenCard();
@@ -3803,7 +4027,8 @@ function renderResumenCharts() {
   const emerald = dark ? '#22c55e' : '#15803d';
   const amber = '#f59e0b';
   const crimson = '#dc2626';
-  const slate = dark ? '#64748b' : '#94a3b8';
+  const waitClr = dark ? '#94a3b8' : '#64748b';
+  const slate = dark ? '#475569' : '#cbd5e1';
 
   const makeChart = (id, cfg) => {
     if (STATE.charts[id]) STATE.charts[id].destroy();
@@ -3839,7 +4064,7 @@ function renderResumenCharts() {
     options: baseOpts(false, true)
   });
 
-  // 03. Producción Diaria Hábil + Promedio
+  // 02. Producción Diaria Hábil + Promedio
   makeChart('chDiario', {
     type: 'bar',
     data: {
@@ -3856,7 +4081,7 @@ function renderResumenCharts() {
   const ms12 = (m.monthlySeries || []).slice(-12);
   const msLabels = ms12.map(x => x.shortLabel);
 
-  // 05. Control Target Mensual REAL (Cerradas En Target vs Fuera de Target + % Efect.)
+  // 03. Control Target Mensual REAL (Cerradas En Target vs Fuera de Target + % Efect.)
   const ttmMesOpts = baseOpts(false, false);
   ttmMesOpts.scales.y1 = {
     position: 'right',
@@ -3870,15 +4095,15 @@ function renderResumenCharts() {
     data: {
       labels: msLabels,
       datasets: [
-        { label: 'Cerradas En Target (<15d)', data: ms12.map(x => x.enTarget), backgroundColor: emerald, borderRadius: 4, yAxisID: 'y' },
-        { label: 'Cerradas Fuera Target (≥15d)', data: ms12.map(x => x.fueraTarget), backgroundColor: crimson, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Cerradas En Target', data: ms12.map(x => x.enTarget), backgroundColor: emerald, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Cerradas Fuera Target', data: ms12.map(x => x.fueraTarget), backgroundColor: crimson, borderRadius: 4, yAxisID: 'y' },
         { label: '% Efectividad Target', data: ms12.map(x => x.efTgt !== null ? Number((x.efTgt * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
       ]
     },
     options: ttmMesOpts
   });
 
-  // 07. Tiempo Promedio en Bandeja de Provisión (Mensual · d. háb.)
+  // 04. Tiempo Promedio en Bandeja de Provisión vs E2E Global Proyecto TTM 15d (Mensual · d. háb.)
   const provOpts = baseOpts(false, false);
   provOpts.scales.y.ticks.precision = 1;
   makeChart('chE2eMes', {
@@ -3886,13 +4111,15 @@ function renderResumenCharts() {
     data: {
       labels: msLabels,
       datasets: [
-        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4 }
+        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4 },
+        { label: 'E2E Proyecto TTM 15d (d. háb.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4 },
+        { label: 'Límite TTM (15d)', data: ms12.map(() => Number(STATE.meta.ttmDias || 15)), type: 'line', borderColor: amber, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false }
       ]
     },
     options: provOpts
   });
 
-  // 08. Servicios Atendidos (Cerradas)
+  // 05. Actividades Atendidas (Cerradas) por Servicio
   const srvOpts = baseOpts(false, true);
   srvOpts.plugins.legend.display = false;
   makeChart('chServ', {
@@ -3904,21 +4131,22 @@ function renderResumenCharts() {
     options: srvOpts
   });
 
-  // 09. Actividades Abiertas por Fase / Tarea
+  // 06. Cartera Abierta por Fase / Tarea (con En Espera separado de En Target)
   makeChart('chAbFases', {
     type: 'bar',
     data: {
       labels: m.abFases.length ? m.abFases.map(o => o.tarea) : ['(Sin abiertas)'],
       datasets: [
-        { label: 'En Target (<15d)', data: m.abFases.length ? m.abFases.map(o => o.enT) : [0], backgroundColor: emerald, borderRadius: 4 },
-        { label: 'Fuera de Target (≥15d)', data: m.abFases.length ? m.abFases.map(o => o.fuT) : [0], backgroundColor: crimson, borderRadius: 4 },
-        { label: 'Sin fecha', data: m.abFases.length ? m.abFases.map(o => o.sinF) : [0], backgroundColor: slate, borderRadius: 4 }
+        { label: 'En Target', data: m.abFases.length ? m.abFases.map(o => o.enT) : [0], backgroundColor: emerald, borderRadius: 4 },
+        { label: 'Fuera de Target', data: m.abFases.length ? m.abFases.map(o => o.fuT) : [0], backgroundColor: crimson, borderRadius: 4 },
+        { label: 'En Espera', data: m.abFases.length ? m.abFases.map(o => o.enEsp) : [0], backgroundColor: waitClr, borderRadius: 4 },
+        { label: 'No aplica / Sin fecha', data: m.abFases.length ? m.abFases.map(o => o.sinF) : [0], backgroundColor: slate, borderRadius: 4 }
       ]
     },
     options: baseOpts(true, true)
   });
 
-  // 10. Actividades Abiertas por Servicio
+  // 07. Cartera Abierta por Servicio
   const abSrvOpts = baseOpts(false, true);
   abSrvOpts.plugins.legend.display = false;
   makeChart('chAbServ', {
@@ -3930,14 +4158,14 @@ function renderResumenCharts() {
     options: abSrvOpts
   });
 
-  // 11. Proyectos en Espera por Motivo
+  // 08. Proyectos en Espera por Motivo
   const espMotOpts = baseOpts(false, true);
   espMotOpts.plugins.legend.display = false;
   makeChart('chAbEspera', {
     type: 'bar',
     data: {
       labels: MOTIVOS_ESPERA,
-      datasets: [{ label: 'Proyectos en Espera', data: MOTIVOS_ESPERA.map(k => (m.motivosEspera || {})[k] || 0), backgroundColor: slate, borderRadius: 5 }]
+      datasets: [{ label: 'Proyectos en Espera', data: MOTIVOS_ESPERA.map(k => (m.motivosEspera || {})[k] || 0), backgroundColor: waitClr, borderRadius: 5 }]
     },
     options: espMotOpts
   });
@@ -3947,26 +4175,30 @@ function renderResumenTables(m) {
   const fmtPct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
   const fmtDec = v => v === null ? '—' : `${v.toFixed(1)}`;
   const fmtN = v => Number.isFinite(Number(v)) ? (Number(v) % 1 === 0 ? String(v) : Number(v).toFixed(2)) : '0';
+  const isHoyMode = m.per === 'HOY';
+  const dHabPer = Math.max(1, m.diasHabPer || 1);
 
-  // 1) TABLA INDICADORES INDIVIDUALES POR ESPECIALISTA
-  let tCerr = 0, tConc = 0, tPlan = 0, tEn = 0, tFu = 0, tProc = 0, tEsp = 0, tDurSum = 0, tDurCnt = 0, tAtSum = 0, tAtCnt = 0;
+  // 1) TABLA INDICADORES INDIVIDUALES POR ESPECIALISTA (SIN HORA INICIO/FIN · CON PROM./D.HÁB.)
+  let tCerr = 0, tConc = 0, tPlan = 0, tHoyApr = 0, tEn = 0, tFu = 0, tProc = 0, tEsp = 0, tAtSum = 0, tAtCnt = 0;
   const rowsEsp = m.esps.map(e => {
-    const plan = e.cerr + e.enProc;
-    const cum = plan > 0 ? e.cerr / plan : null;
+    const plan = isHoyMode ? e.hoyPlan : (e.cerr + e.enProc);
+    const cum = isHoyMode
+      ? (e.hoyPlan > 0 ? e.hoyAprob / e.hoyPlan : null)
+      : (plan > 0 ? e.cerr / plan : null);
     const ev = e.slaIn + e.slaOut;
     const ef = ev > 0 ? e.slaIn / ev : null;
-    const durAvg = e.durCnt > 0 ? formatDuracionMin(e.durSum / e.durCnt) : '—';
+    const promD = (e.cerr / dHabPer).toFixed(1);
     const provD = e.atCnt > 0 ? `${(e.atSum / e.atCnt).toFixed(1)} d` : '—';
-    tCerr += e.cerr; tConc += e.concPts; tPlan += plan;
+    tCerr += e.cerr; tConc += e.concPts; tPlan += plan; tHoyApr += e.hoyAprob;
     tEn += e.slaIn; tFu += e.slaOut; tProc += e.enProc; tEsp += e.enEspera;
-    tDurSum += e.durSum; tDurCnt += e.durCnt; tAtSum += e.atSum; tAtCnt += e.atCnt;
+    tAtSum += e.atSum; tAtCnt += e.atCnt;
     return `<tr>
       <td class="font-bold">${esc(e.name)}</td>
       <td class="text-center font-bold">${e.cerr}</td>
       <td class="text-center font-bold">${fmtN(e.concPts)}</td>
+      <td class="text-center">${promD}</td>
       <td class="text-center">${plan}</td>
       <td class="text-center font-bold">${fmtPct(cum)}</td>
-      <td class="text-center">${esc(durAvg)}</td>
       <td class="text-center">${e.slaIn}</td>
       <td class="text-center">${e.slaOut > 0 ? `<span class="badge b-err">${e.slaOut}</span>` : 0}</td>
       <td class="text-center font-bold">${fmtPct(ef)}</td>
@@ -3976,10 +4208,13 @@ function renderResumenTables(m) {
     </tr>`;
   }).join('');
 
+  const totCum = isHoyMode
+    ? (tPlan > 0 ? fmtPct(tHoyApr / tPlan) : '—')
+    : (tPlan > 0 ? fmtPct(tCerr / tPlan) : '—');
   document.getElementById('tblEsp').innerHTML = `
     <thead><tr>
       <th>Especialista</th><th class="text-center">Cerradas</th><th class="text-center">Conciliadas</th>
-      <th class="text-center">Planificadas</th><th class="text-center">% Cumplim.</th><th class="text-center">Duración Prom.</th>
+      <th class="text-center">Prom./d.háb.</th><th class="text-center">${isHoyMode ? 'Planif. Hoy' : 'Cerr.+Proc.'}</th><th class="text-center">% Cumplim.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th><th class="text-center">% Efect.</th>
       <th class="text-center">Días Prov.</th><th class="text-center">En Proceso</th><th class="text-center">En Espera</th>
     </tr></thead>
@@ -3988,8 +4223,8 @@ function renderResumenTables(m) {
       <tr class="row-total">
         <td>Total Equipo</td>
         <td class="text-center">${tCerr}</td><td class="text-center">${fmtN(tConc)}</td>
-        <td class="text-center">${tPlan}</td><td class="text-center">${tPlan > 0 ? fmtPct(tCerr / tPlan) : '—'}</td>
-        <td class="text-center">${tDurCnt > 0 ? formatDuracionMin(tDurSum / tDurCnt) : '—'}</td>
+        <td class="text-center">${(tCerr / dHabPer).toFixed(1)}</td>
+        <td class="text-center">${tPlan}</td><td class="text-center">${totCum}</td>
         <td class="text-center">${tEn}</td><td class="text-center">${tFu}</td>
         <td class="text-center">${(tEn + tFu) > 0 ? fmtPct(tEn / (tEn + tFu)) : '—'}</td>
         <td class="text-center">${tAtCnt > 0 ? (tAtSum / tAtCnt).toFixed(1) + ' d' : '—'}</td>
@@ -3997,18 +4232,21 @@ function renderResumenTables(m) {
       </tr>
     </tbody>`;
 
-  // 2) TABLA RESULTADOS MENSUALES (SIN CARTERA ACTIVA · CON DÍAS EN PROVISIÓN)
+  // 2) TABLA RESULTADOS MENSUALES Y SUMATORIA ANUAL
   const rowsHistHTML = [];
   const listM = m.monthlySeries || [];
   let anioPrev = '', nAnios = 0;
-  const zeroAcc = () => ({ cerr: 0, conc: 0, dHab: 0, en: 0, fu: 0, esp: 0, provSum: 0, provCnt: 0 });
+  const zeroAcc = () => ({ cerr: 0, conc: 0, dHab: 0, en: 0, fu: 0, t15En: 0, t15Fu: 0, e2eSum: 0, e2eCnt: 0, esp: 0, provSum: 0, provCnt: 0 });
   let yAcc = zeroAcc();
   const gAcc = zeroAcc();
 
   const buildTotalRow = (label, acc, isGrand = false) => {
     const ev = acc.en + acc.fu;
     const efT = ev > 0 ? acc.en / ev : null;
+    const ev15 = acc.t15En + acc.t15Fu;
+    const ef15 = ev15 > 0 ? acc.t15En / ev15 : null;
     const promD = acc.dHab > 0 ? acc.cerr / acc.dHab : 0;
+    const eAvg = acc.e2eCnt > 0 ? acc.e2eSum / acc.e2eCnt : null;
     const pAvg = acc.provCnt > 0 ? acc.provSum / acc.provCnt : null;
     const st = isGrand ? 'style="background:#1b365d;color:#fff;"' : '';
     const tdCls = isGrand ? 'style="color:#fff;"' : '';
@@ -4021,8 +4259,10 @@ function renderResumenTables(m) {
       <td class="text-center" ${tdCls}>${acc.en}</td>
       <td class="text-center" ${tdCls}>${acc.fu}</td>
       <td class="text-center" ${tdCls}>${fmtPct(efT)}</td>
-      <td class="text-center" ${tdCls}>${acc.esp}</td>
+      <td class="text-center" ${tdCls}>${fmtPct(ef15)}</td>
+      <td class="text-center" ${tdCls}>${fmtDec(eAvg)}</td>
       <td class="text-center" ${tdCls}>${fmtDec(pAvg)}</td>
+      <td class="text-center" ${tdCls}>${acc.esp}</td>
     </tr>`;
   };
 
@@ -4036,6 +4276,9 @@ function renderResumenTables(m) {
     const efBadge = ms.efTgt === null
       ? '—'
       : `<span class="badge ${ms.efTgt >= 0.8 ? 'b-ok' : (ms.efTgt >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTgt)}</span>`;
+    const ef15Badge = ms.efTtm15 === null
+      ? '—'
+      : `<span class="badge ${ms.efTtm15 >= 0.8 ? 'b-ok' : (ms.efTtm15 >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTtm15)}</span>`;
     rowsHistHTML.push(`<tr ${isRef ? 'style="background:rgba(37,99,235,0.06);font-weight:600;"' : ''}>
       <td class="font-bold">${esc(ms.label)}${isRef ? ' <span class="badge b-cpe" style="font-size:10px;">Actual</span>' : ''}</td>
       <td class="text-center font-bold">${ms.totalProd}</td>
@@ -4045,12 +4288,17 @@ function renderResumenTables(m) {
       <td class="text-center">${ms.enTarget}</td>
       <td class="text-center">${ms.fueraTarget > 0 ? `<span class="badge b-err">${ms.fueraTarget}</span>` : 0}</td>
       <td class="text-center">${efBadge}</td>
-      <td class="text-center">${ms.enEspera}</td>
+      <td class="text-center">${ef15Badge}</td>
+      <td class="text-center font-bold">${fmtDec(ms.e2eAvg)}</td>
       <td class="text-center font-bold">${fmtDec(ms.provAvg)}</td>
+      <td class="text-center">${ms.enEspera}</td>
     </tr>`);
     [yAcc, gAcc].forEach(acc => {
       acc.cerr += ms.totalProd; acc.conc += ms.concPts; acc.dHab += ms.diasHab;
-      acc.en += ms.enTarget; acc.fu += ms.fueraTarget; acc.esp = ms.enEspera;
+      acc.en += ms.enTarget; acc.fu += ms.fueraTarget;
+      acc.t15En += (ms.ttm15En || 0); acc.t15Fu += (ms.ttm15Fu || 0);
+      acc.e2eSum += (ms.e2eSum || 0); acc.e2eCnt += (ms.e2eCnt || 0);
+      acc.esp = ms.enEspera;
       acc.provSum += ms.provSum; acc.provCnt += ms.provCnt;
     });
   });
@@ -4064,43 +4312,11 @@ function renderResumenTables(m) {
         <th>Mes</th><th class="text-center">Cerradas</th><th class="text-center">Conciliadas</th>
         <th class="text-center">Días Háb.</th><th class="text-center">Prom./d.háb.</th>
         <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
-        <th class="text-center">% Efect.</th><th class="text-center">En Espera</th>
-        <th class="text-center">Días Prov. (d)</th>
+        <th class="text-center">% Target</th><th class="text-center">% TTM 15d</th>
+        <th class="text-center">E2E Proy. (d)</th><th class="text-center">Días Prov. (d)</th>
+        <th class="text-center">En Espera</th>
       </tr></thead>
-      <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="10" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
-  }
-
-  // 3) TABLA DETALLE DE PROYECTOS CERRADOS CONCILIABLES EN DASHBOARD
-  const tblDet = document.getElementById('tblResDetCerrados');
-  if (tblDet) {
-    const det = m.detCerradosDash || [];
-    const titleEl = document.getElementById('resDetCerTitle');
-    const subEl = document.getElementById('resDetCerSub');
-    if (titleEl) titleEl.textContent = `Detalle de Proyectos Cerrados Conciliables (${det.length})`;
-    if (subEl) subEl.textContent = `Período seleccionado: ${m.per} · Conciliadas Core + ATP`;
-    tblDet.innerHTML = `
-      <thead><tr>
-        <th class="text-center">ID</th><th>Proyecto</th><th>Tarea</th><th>Especialista</th>
-        <th>Bandeja</th><th class="text-center">Fecha Cierre</th><th class="text-center">Estado Target</th>
-        <th class="text-center">ATP</th><th class="text-center">Total Act.</th>
-      </tr></thead>
-      <tbody>
-        ${det.length === 0 ? '<tr><td colspan="9" class="text-center" style="padding:18px;color:var(--muted);">Sin cierres conciliables en el período.</td></tr>' :
-        det.slice(0, 120).map(d => {
-          const r = d.r, urlS = getSipUrl(r);
-          return `<tr>
-            <td class="text-center"><a class="link-sip" href="${urlS}" target="_blank">${esc(getIdSip(r) || '—')}</a></td>
-            <td><a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></td>
-            <td class="font-bold">${esc(r.tarea)}</td>
-            <td>${esc(r.encargado || '(en blanco)')}</td>
-            <td>${esc(r.bandeja)}</td>
-            <td class="text-center">${fmtDDMMYYYY(d.fcConc)}</td>
-            <td class="text-center" style="${d.estT === 'Fuera Target' ? 'color:#dc2626;font-weight:700;' : 'color:#15803d;font-weight:600;'}">${esc(d.estT)}</td>
-            <td class="text-center">${d.esWin ? '<span class="badge b-ok">Sí</span>' : esc(d.atpTxt)}</td>
-            <td class="text-center font-bold">${fmtN(d.pts)}</td>
-          </tr>`;
-        }).join('')}
-      </tbody>`;
+      <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="12" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
   }
 }
 
@@ -4110,10 +4326,10 @@ function copyResultadosMensuales() {
   const pct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
   const fmtN = v => Number.isFinite(Number(v)) ? (Number(v) % 1 === 0 ? String(v) : Number(v).toFixed(2)) : '0';
   const lines = [
-    `Resultados Mensuales · Producción y Control Target (15d) · Corte ${nowStamp()}`,
+    `Resultados Mensuales · Producción, Target (Ejec.) y TTM 15d Global · Corte ${nowStamp()}`,
     '',
     ...listM.map(ms =>
-      `• ${ms.label}: Cerradas ${ms.totalProd} | Conciliadas ${fmtN(ms.concPts)} | Efect. Target: ${pct(ms.efTgt)} (${ms.enTarget} En / ${ms.fueraTarget} Fuera) | Espera: ${ms.enEspera} | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'}`
+      `• ${ms.label}: Cerradas ${ms.totalProd} | Conciliadas ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | TTM 15d Global: ${pct(ms.efTtm15)} (E2E: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} | Espera: ${ms.enEspera}`
     )
   ].join('\n');
   navigator.clipboard.writeText(lines)
@@ -4327,14 +4543,6 @@ function renderClientDailyResumenCard() {
       ? '   ·   (Próximo día hábil laboral · asignaciones adelantadas)'
       : (!isBizToday ? '   ·   (Último día hábil con actividad)' : '   ·   (Día hábil laboral)'));
 
-  const horaCell = (r, field) => {
-    const val = normalizarHoraStr(r[field]);
-    if (isCoord || !val) {
-      return `<input type="time" class="input" style="height:26px;padding:2px 5px;font-size:11.5px;width:96px;" value="${esc(val)}" onchange="onEditHoraActividad('${escJS(r.clave)}', '${field}', this.value)" />`;
-    }
-    return `<span style="white-space:nowrap;font-weight:600;">${esc(val)}</span>`;
-  };
-
   document.getElementById('tblClientDaily').innerHTML = `
     <thead><tr>
       <th style="width:36px;" class="text-center">#</th>
@@ -4342,14 +4550,12 @@ function renderClientDailyResumenCard() {
       <th>Proyecto</th>
       <th>Especialista Asignado</th>
       <th>Tarea / Servicio</th>
-      <th class="text-center">Hora inicio</th>
-      <th class="text-center">Hora fin</th>
       <th>Comentarios</th>
       <th class="text-center">¿Aprovisionada?</th>
     </tr></thead>
     <tbody>
       ${list.length === 0
-        ? `<tr><td colspan="9" class="text-center" style="padding:22px;color:var(--muted);">No hay actividades asignadas registradas para la jornada hábil del ${fmtDDMMYYYY(fecha)}.</td></tr>`
+        ? `<tr><td colspan="7" class="text-center" style="padding:22px;color:var(--muted);">No hay actividades asignadas registradas para la jornada hábil del ${fmtDDMMYYYY(fecha)}.</td></tr>`
         : list.map((r, idx) => {
             const idS = getIdSip(r);
             const urlS = getSipUrl(r);
@@ -4365,9 +4571,7 @@ function renderClientDailyResumenCard() {
               <div class="font-bold">${esc(r.tarea)}</div>
               <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}</div>
             </td>
-            <td class="text-center">${horaCell(r, 'horaInicio')}</td>
-            <td class="text-center">${horaCell(r, 'horaFin')}</td>
-            <td style="max-width:220px;font-size:11.5px;color:var(--text-2);">
+            <td style="max-width:260px;font-size:11.5px;color:var(--text-2);">
               ${r.comentarios ? esc(r.comentarios) : '<span style="color:var(--muted);">—</span>'}
               ${isCoord ? ` <button class="btn btn-sm" style="padding:1px 6px;font-size:11px;" onclick="editarComentarioRapido('${escJS(r.clave)}')" title="Editar comentario">💬</button>` : ''}
             </td>
@@ -4386,7 +4590,7 @@ function renderClientDailyResumenCard() {
           <div><span style="color:var(--muted);font-weight:700;margin-right:6px;">#${idx + 1}</span>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
           <div>${estadoAprovBadgeHTML(r)}</div>
         </div>
-        <div style="font-size:12px;"><b>Especialista:</b> ${esc(r.encargado || 'Sin asignar')} · <b>Horario:</b> ${esc(r.horaInicio || '--:--')} - ${esc(r.horaFin || '--:--')}</div>
+        <div style="font-size:12px;"><b>Especialista:</b> ${esc(r.encargado || 'Sin asignar')}</div>
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.tarea)} · ${esc(r.servicio || '—')} · ${esc(r.cliente || '—')}</div>
         ${r.comentarios ? `<div style="font-size:11.5px;color:var(--navy);"><b>Comentario:</b> ${esc(r.comentarios)}</div>` : ''}
       </div>`;
@@ -4451,17 +4655,9 @@ function renderAsignadasDelDia() {
     isAdelantado
       ? 'Próximo día hábil laboral (las asignaciones hechas en fin de semana o feriado se proyectan automáticamente a esta jornada)'
       : (fecha === bizToday
-          ? 'Planificación diaria · Hora inicio, Hora fin y Comentarios sincronizados con Excel'
+          ? 'Planificación diaria · Comentarios y avance sincronizados con Excel'
           : 'Día hábil seleccionado (solo días hábiles laborales · pulse "Hoy hábil" para volver)');
   document.getElementById('asigRatio').textContent = `${provCnt} Sí · ${pendCnt} No`;
-
-  const horaCellAsig = (r, field) => {
-    const val = normalizarHoraStr(r[field]);
-    if (isCoord || !val) {
-      return `<input type="time" class="input" style="height:26px;padding:2px 5px;font-size:11.5px;width:98px;" value="${esc(val)}" onchange="onEditHoraActividad('${escJS(r.clave)}', '${field}', this.value)" />`;
-    }
-    return `<span style="white-space:nowrap;font-weight:600;">${esc(val)}</span>`;
-  };
 
   document.getElementById('tblAsignadas').innerHTML = `
     <thead><tr>
@@ -4470,15 +4666,13 @@ function renderAsignadasDelDia() {
       <th>Proyecto</th>
       <th>Especialista Asignado</th>
       <th>Tarea / Servicio</th>
-      <th class="text-center">Hora inicio</th>
-      <th class="text-center">Hora fin</th>
       <th>Comentarios</th>
       <th class="text-center">¿Aprovisionada?</th>
       ${isCoord ? '<th class="text-right">Detalle</th>' : ''}
     </tr></thead>
     <tbody>
       ${filtered.length === 0
-        ? `<tr><td colspan="${isCoord ? 10 : 9}" class="text-center" style="padding:28px;color:var(--muted);">No hay actividades asignadas para el día hábil ${fmtDDMMYYYY(fecha)} con estos filtros.</td></tr>`
+        ? `<tr><td colspan="${isCoord ? 8 : 7}" class="text-center" style="padding:28px;color:var(--muted);">No hay actividades asignadas para el día hábil ${fmtDDMMYYYY(fecha)} con estos filtros.</td></tr>`
         : filtered.map((r, idx) => {
             const idS = getIdSip(r);
             const urlS = getSipUrl(r);
@@ -4494,9 +4688,7 @@ function renderAsignadasDelDia() {
               <div class="font-bold">${esc(r.tarea)}</div>
               <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}</div>
             </td>
-            <td class="text-center">${horaCellAsig(r, 'horaInicio')}</td>
-            <td class="text-center">${horaCellAsig(r, 'horaFin')}</td>
-            <td style="max-width:230px;font-size:11.5px;color:var(--text-2);">
+            <td style="max-width:260px;font-size:11.5px;color:var(--text-2);">
               ${r.comentarios ? esc(r.comentarios) : '<span style="color:var(--muted);">—</span>'}
               ${isCoord ? ` <button class="btn btn-sm" style="padding:1px 6px;font-size:11px;" onclick="editarComentarioRapido('${escJS(r.clave)}')" title="Editar comentario">💬</button>` : ''}
             </td>
@@ -4521,7 +4713,7 @@ function renderAsignadasDelDia() {
           <div><span style="color:var(--muted);font-weight:700;margin-right:6px;">#${idx + 1}</span>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
           <div>${estadoAprovBadgeHTML(r)}</div>
         </div>
-        <div style="font-size:12.5px;"><b>Especialista:</b> ${esc(r.encargado || 'Sin asignar')} · <b>Horario:</b> ${esc(r.horaInicio || '--:--')} - ${esc(r.horaFin || '--:--')}</div>
+        <div style="font-size:12.5px;"><b>Especialista:</b> ${esc(r.encargado || 'Sin asignar')}</div>
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.tarea)} · ${esc(r.servicio || '—')} · ${esc(r.cliente || '—')} (${esc(r.region || '—')})</div>
         ${r.comentarios ? `<div style="font-size:11.5px;color:var(--navy);"><b>Comentarios:</b> ${esc(r.comentarios)}</div>` : ''}
         ${isCoord ? `<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px;">
@@ -4542,7 +4734,7 @@ function copyAsignadasDelDia() {
     `Actividades Asignadas del Día (Jornada hábil) · ${fmtDDMMYYYY(fecha)}`,
     `Total: ${list.length} | Aprovisionadas (Sí): ${provCnt} | No aprovisionadas (No): ${pendCnt}`,
     '',
-    ...list.map((r, idx) => `${idx + 1}. ${getIdSip(r) ? '[' + getIdSip(r) + '] ' : ''}${getProjectLabel(r)} | ${r.encargado || 'Sin asignar'} | ${(r.horaInicio || '--:--')}-${(r.horaFin || '--:--')} | ${esProvisionada(r) ? 'SÍ' : 'NO'}${r.comentarios ? ' | Obs: ' + r.comentarios : ''}`)
+    ...list.map((r, idx) => `${idx + 1}. ${getIdSip(r) ? '[' + getIdSip(r) + '] ' : ''}${getProjectLabel(r)} | ${r.encargado || 'Sin asignar'} | ${esProvisionada(r) ? 'SÍ' : 'NO'}${r.comentarios ? ' | Obs: ' + r.comentarios : ''}`)
   ].join('\n');
   navigator.clipboard.writeText(lines)
     .then(() => showToast('📋 Listado de actividades del día copiado'))
@@ -4625,9 +4817,9 @@ function renderAbiertos() {
   };
 
   const allAbChecked = isCoord && list.length > 0 && list.every(r => STATE.selectedAbKeys.has(r.clave));
-  const colSpanEmpty = 9 + (isCoord ? 2 : 0) + (showEsperaDias ? 1 : 0);
+  const colSpanEmpty = 8 + (isCoord ? 2 : 0) + (showEsperaDias ? 1 : 0);
 
-  // DESKTOP TABLE (Planificación V49: sin Inicio Proyecto; con Inicio/Fin fase, Hora inicio, Hora fin, Target, Motivo Espera y Comentarios)
+  // DESKTOP TABLE (Planificación V52: Target solo fases de ejecución + TTM 15d global del proyecto)
   document.getElementById('tblAbiertos').innerHTML = `
     <thead><tr>
       ${isCoord ? `<th style="width:30px;"><input type="checkbox" ${allAbChecked ? 'checked' : ''} onchange="toggleSelectAllAb(this.checked)" /></th>` : ''}
@@ -4636,9 +4828,8 @@ function renderAbiertos() {
       <th>Tarea / Estatus</th>
       <th>Bandeja / Motivo Espera</th>
       <th>Especialista</th>
-      <th class="text-center">Hora inicio</th>
-      <th class="text-center">Hora fin</th>
-      <th class="text-center">Target</th>
+      <th class="text-center">Target (Fase)</th>
+      <th class="text-center">TTM 15d (Proy.)</th>
       ${showEsperaDias ? '<th class="text-center">dias_en_espera</th>' : ''}
       <th>Comentarios</th>
       ${isCoord ? '<th class="text-right">Acciones</th>' : ''}
@@ -4647,6 +4838,7 @@ function renderAbiertos() {
       ${list.length === 0 ? `<tr><td colspan="${colSpanEmpty}" class="text-center" style="padding:28px;color:var(--muted);">No hay casos abiertos con estos filtros.</td></tr>` :
       list.map(r => {
         const sla = calcSlaRow(r);
+        const t15 = calcTtm15Row(r);
         const isLav = r.bandeja === BAND.ESPERA_CPE && grupoCert(r) === 1;
         const checked = STATE.selectedAbKeys.has(r.clave) ? 'checked' : '';
         const cpeTag = esFaseCPE(r.tarea) ? `<span class="badge b-cpe" style="font-size:10px;">CPE</span>` : '';
@@ -4670,12 +4862,6 @@ function renderAbiertos() {
         const motSelect = (r.bandeja === BAND.ESPERA && isCoord)
           ? `<div style="margin-top:4px;"><select class="select" style="height:22px;padding:0 5px;font-size:11px;width:auto;" onchange="onChangeMotivoEspera('${escJS(r.clave)}', this.value)">${MOTIVOS_ESPERA.map(mt => `<option value="${mt}"${motCur === mt ? ' selected' : ''}>${mt}</option>`).join('')}</select></div>`
           : (r.bandeja === BAND.ESPERA ? `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Motivo: ${esc(motCur)}</div>` : '');
-        const hIniCell = isCoord
-          ? `<input type="time" class="input" style="height:24px;padding:1px 4px;font-size:11px;width:90px;" value="${esc(normalizarHoraStr(r.horaInicio))}" onchange="onEditHoraActividad('${escJS(r.clave)}', 'horaInicio', this.value)" />`
-          : esc(r.horaInicio || '—');
-        const hFinCell = isCoord
-          ? `<input type="time" class="input" style="height:24px;padding:1px 4px;font-size:11px;width:90px;" value="${esc(normalizarHoraStr(r.horaFin))}" onchange="onEditHoraActividad('${escJS(r.clave)}', 'horaFin', this.value)" />`
-          : esc(r.horaFin || '—');
         return `<tr class="${rowClass(r)}">
           ${isCoord ? `<td><input type="checkbox" ${checked} onchange="toggleAbKey('${escJS(r.clave)}', this.checked)" /></td>` : ''}
           <td class="text-center" style="white-space:nowrap;"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
@@ -4690,11 +4876,10 @@ function renderAbiertos() {
           </td>
           <td>${bandBadge(r.bandeja)}${motSelect}</td>
           <td>${encCell}</td>
-          <td class="text-center">${hIniCell}</td>
-          <td class="text-center">${hFinCell}</td>
           <td class="text-center">${slaBadge(sla)}</td>
+          <td class="text-center">${slaBadge(t15)}</td>
           ${showEsperaDias ? `<td class="text-center font-bold" style="font-size:11.5px;color:var(--navy);">${esc(dEspVal)}</td>` : ''}
-          <td style="max-width:200px;font-size:11.5px;color:var(--text-2);">
+          <td style="max-width:220px;font-size:11.5px;color:var(--text-2);">
             ${r.comentarios ? esc(r.comentarios) : '<span style="color:var(--muted);">—</span>'}
             ${isCoord ? ` <button class="btn btn-sm" style="padding:1px 6px;font-size:11px;" onclick="editarComentarioRapido('${escJS(r.clave)}')" title="Comentarios (casado con Excel)">💬</button>` : ''}
           </td>
@@ -4716,6 +4901,7 @@ function renderAbiertos() {
     ? `<div style="text-align:center;padding:24px;color:var(--muted);">Sin casos abiertos para este filtro.</div>`
     : list.map(r => {
       const sla = calcSlaRow(r);
+      const t15 = calcTtm15Row(r);
       const isLav = r.bandeja === BAND.ESPERA_CPE && grupoCert(r) === 1;
       const idS = getIdSip(r);
       const urlS = getSipUrl(r);
@@ -4729,9 +4915,9 @@ function renderAbiertos() {
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')} · ${esc(r.region || '—')}</div>
         <div class="m-card-grid">
           <div><span>Especialista</span>${esc(r.encargado || 'Sin asignar')}</div>
-          <div><span>Target</span>${slaBadge(sla)}</div>
+          <div><span>Target (Fase)</span>${slaBadge(sla)}</div>
+          <div><span>TTM 15d (Proy.)</span>${slaBadge(t15)}</div>
           <div><span>Inicio Fase</span>${fmtDDMMYYYY(r.inicioFase)}</div>
-          <div><span>Horario</span>${esc(r.horaInicio || '--:--')} - ${esc(r.horaFin || '--:--')}</div>
           ${showEsperaDias ? `<div><span>dias_en_espera</span>${esc(dEspVal)}</div>` : ''}
         </div>
         ${r.comentarios ? `<div style="font-size:11.5px;color:var(--navy);"><b>Comentarios:</b> ${esc(r.comentarios)}</div>` : ''}
@@ -4744,27 +4930,6 @@ function renderAbiertos() {
         </div>` : ''}
       </div>`;
     }).join('');
-}
-
-async function onEditHoraActividad(clave, campo, valor) {
-  if (campo !== 'horaInicio' && campo !== 'horaFin') return;
-  const r = STATE.records.find(x => x.clave === clave);
-  if (!r) return;
-  const hNorm = normalizarHoraStr(valor);
-  if (r[campo] === hNorm) return;
-  r[campo] = hNorm;
-  const editStamp = nowStamp();
-  r.actualiz = editStamp;
-  STATE.fs.dirtyKeys.add(normClave(r.clave));
-  const ev = {
-    fecha: editStamp, proyecto: getProjectLabel(r), tarea: r.tarea,
-    accion: campo === 'horaInicio' ? 'Hora inicio' : 'Hora fin',
-    ant: '', nueva: hNorm || '(vacío)', encargado: r.encargado || '', detalle: `${campo}: ${hNorm || '(vacío)'}`
-  };
-  STATE.events.unshift(ev);
-  renderAll();
-  showToast(`✓ ${getProjectLabel(r)}: ${campo === 'horaInicio' ? 'Hora inicio' : 'Hora fin'} = ${hNorm || '(vacío)'}`);
-  await syncRowsToOneDrive([r], [ev]);
 }
 
 async function onChangeMotivoEspera(clave, motivo) {
@@ -4820,6 +4985,8 @@ async function onChangeEncargadoAbiertos(clave, nuevoEnc) {
   let touched = [r];
   if (enc && esFasePreguntaProvision(r.tarea)) {
     touched = avanzarTareaRecord(r, TAREA_EJECUCION_OFICIAL, `Asignado a ${enc} -> Ejecucion Provision`, BAND.EN_PROC, editStamp);
+  } else if (enc && esFasePreguntaDesinc(r.tarea)) {
+    touched = avanzarTareaRecord(r, TAREA_DESINC_OFICIAL, `Asignado a ${enc} -> ${TAREA_DESINC_OFICIAL}`, BAND.EN_PROC, editStamp);
   } else {
     if (enc && r.bandeja === BAND.POR_ASIG) r.bandeja = BAND.EN_PROC;
     r.actualiz = editStamp;
@@ -5161,8 +5328,9 @@ function renderCerrados() {
   const cntCpe = list.filter(r => esProvisionada(r) && esSegCPE(r)).length;
   const cntSip = list.filter(r => r.bandeja === BAND.CERRADO_SIP).length;
   const cntBurn = list.filter(r => calcSlaRow(r).status === 'FUERA_TARGET').length;
+  const cntBurn15 = list.filter(r => calcTtm15Row(r).status === 'FUERA_TARGET').length;
   document.getElementById('cerSummary').textContent =
-    `${cntProv} Aprov. · ${cntCpe} Seg. CPE · ${cntSip} SIP+ · ${cntBurn} fuera Target`;
+    `${cntProv} Aprov. · ${cntCpe} Seg. CPE · ${cntSip} SIP+ · ${cntBurn} fuera Target · ${cntBurn15} fuera TTM 15d`;
 
   const tipoBadge = r => {
     if (r.bandeja === BAND.CERRADO_SIP) return `<span class="badge b-avz">🔒 Cerrado en SIP+</span>`;
@@ -5185,14 +5353,16 @@ function renderCerrados() {
       <th>Especialista</th>
       <th class="text-center">Inicio Proyecto</th>
       <th class="text-center">Fecha Cierre</th>
-      <th class="text-center">Target</th>
+      <th class="text-center">Target (Fase)</th>
+      <th class="text-center">TTM 15d (Proy.)</th>
       <th class="text-center">Días atención</th>
       ${isCoord ? '<th class="text-right">Editar</th>' : ''}
     </tr></thead>
     <tbody>
-      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 10 : 9}" class="text-center" style="padding:28px;color:var(--muted);">No hay casos cerrados para este período y filtros.</td></tr>` :
+      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 11 : 10}" class="text-center" style="padding:28px;color:var(--muted);">No hay casos cerrados para este período y filtros.</td></tr>` :
       list.map(r => {
         const sla = calcSlaRow(r);
+        const t15 = calcTtm15Row(r);
         const da = calcDiasAtencion(r);
         const idS = getIdSip(r);
         const urlS = getSipUrl(r);
@@ -5216,6 +5386,7 @@ function renderCerrados() {
           <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(r.inicioProy)}</td>
           <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(fcEff)}</td>
           <td class="text-center">${ttmBadgeCer(sla)}</td>
+          <td class="text-center">${ttmBadgeCer(t15)}</td>
           <td class="text-center font-bold">${da !== null ? da + ' d' : '—'}</td>
           ${isCoord ? `<td class="text-right" style="white-space:nowrap;">
             <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos">✎</button>
@@ -5228,6 +5399,7 @@ function renderCerrados() {
     ? `<div style="text-align:center;padding:24px;color:var(--muted);">Sin casos cerrados para este período y filtros.</div>`
     : list.map(r => {
       const sla = calcSlaRow(r);
+      const t15 = calcTtm15Row(r);
       const da = calcDiasAtencion(r);
       const idS = getIdSip(r);
       const urlS = getSipUrl(r);
@@ -5242,7 +5414,8 @@ function renderCerrados() {
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')} · ${esc(r.region || '—')}</div>
         <div class="m-card-grid">
           <div><span>Especialista</span>${esc(r.encargado || '—')}</div>
-          <div><span>Target</span>${ttmBadgeCer(sla)}</div>
+          <div><span>Target (Fase)</span>${ttmBadgeCer(sla)}</div>
+          <div><span>TTM 15d (Proy.)</span>${ttmBadgeCer(t15)}</div>
           <div><span>Fecha Cierre</span>${fmtDDMMYYYY(fcEff)}</div>
           <div><span>Atención</span>${da !== null ? da + ' d' : '—'}</div>
         </div>
@@ -5551,8 +5724,6 @@ function openEditRecord(clave) {
   document.getElementById('edProxSeg').value = String(r.proxSeg || '').slice(0, 10);
   document.getElementById('edDiasEnEspera').value = (r.diasEnEspera !== null && r.diasEnEspera !== undefined) ? r.diasEnEspera : '';
   document.getElementById('edDiasPausa').value = Number(r.diasPausa || 0);
-  if (document.getElementById('edHoraInicio')) document.getElementById('edHoraInicio').value = normalizarHoraStr(r.horaInicio);
-  if (document.getElementById('edHoraFin')) document.getElementById('edHoraFin').value = normalizarHoraStr(r.horaFin);
   if (document.getElementById('edMotivoEspera')) document.getElementById('edMotivoEspera').value = r.motivoEspera ? normalizarMotivoEspera(r.motivoEspera) : '';
   document.getElementById('edComentarios').value = r.comentarios || '';
   document.getElementById('edObservaciones').value = r.observaciones || '';
@@ -5655,8 +5826,6 @@ async function saveEditRecord() {
   }
 
   r.proxSeg = document.getElementById('edProxSeg').value || '';
-  if (document.getElementById('edHoraInicio')) r.horaInicio = normalizarHoraStr(document.getElementById('edHoraInicio').value);
-  if (document.getElementById('edHoraFin')) r.horaFin = normalizarHoraStr(document.getElementById('edHoraFin').value);
   if (document.getElementById('edMotivoEspera')) {
     const motRaw = document.getElementById('edMotivoEspera').value;
     r.motivoEspera = motRaw ? normalizarMotivoEspera(motRaw) : (r.bandeja === BAND.ESPERA ? 'Cliente' : '');
@@ -5670,6 +5839,9 @@ async function saveEditRecord() {
   const modified = [r];
   if (esAbierta(r) && r.encargado && esFasePreguntaProvision(r.tarea)) {
     const tMod = avanzarTareaRecord(r, TAREA_EJECUCION_OFICIAL, `Asignado a ${r.encargado} -> Ejecucion Provision`, BAND.EN_PROC, editStamp);
+    tMod.forEach(m => { if (!modified.includes(m)) modified.push(m); });
+  } else if (esAbierta(r) && r.encargado && esFasePreguntaDesinc(r.tarea)) {
+    const tMod = avanzarTareaRecord(r, TAREA_DESINC_OFICIAL, `Asignado a ${r.encargado} -> ${TAREA_DESINC_OFICIAL}`, BAND.EN_PROC, editStamp);
     tMod.forEach(m => { if (!modified.includes(m)) modified.push(m); });
   } else if (sinAcentos(r.cpe) === 'no' && (esFaseCPE(r.tarea) || r.bandeja === BAND.ESPERA_CPE)) {
     r.bandeja = BAND.AVANZAR;
@@ -5891,18 +6063,20 @@ function renderAprovisionados() {
       <th>Tipo de cierre</th>
       <th>Especialista</th>
       <th class="text-center">Fin fase / Proy.</th>
-      <th class="text-center">Target</th>
+      <th class="text-center">Target (Fase)</th>
+      <th class="text-center">TTM 15d (Proy.)</th>
       <th class="text-center">Días atención</th>
       <th class="text-center">ATP</th>
       ${isCoord ? '<th class="text-center">Revisión interna</th>' : ''}
       ${isCoord ? '<th class="text-right">Editar</th>' : ''}
     </tr></thead>
     <tbody>
-      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 11 : 9}" class="text-center" style="padding:26px;color:var(--muted);">No hay aprovisionamientos para estos filtros.</td></tr>` :
+      ${list.length === 0 ? `<tr><td colspan="${isCoord ? 12 : 10}" class="text-center" style="padding:26px;color:var(--muted);">No hay aprovisionamientos para estos filtros.</td></tr>` :
       list.map(r => {
         const tc = getTipoCierre(r);
         const da = calcDiasAtencion(r);
         const sla = calcSlaRow(r);
+        const t15 = calcTtm15Row(r);
         const rev = r.bandeja === BAND.REVISADOS;
         const idS = getIdSip(r);
         const urlS = getSipUrl(r);
@@ -5929,6 +6103,7 @@ function renderAprovisionados() {
           <td>${esc(r.encargado)}</td>
           <td class="text-center">${fmtDDMMYYYY(fcEff)}</td>
           <td class="text-center">${ttmBadgeAprov(sla)}</td>
+          <td class="text-center">${ttmBadgeAprov(t15)}</td>
           <td class="text-center font-bold">${da !== null ? da + ' d' : '—'}</td>
           <td class="text-center">${atpCell}</td>
           ${isCoord ? `<td class="text-center">
@@ -5947,6 +6122,7 @@ function renderAprovisionados() {
       const tc = getTipoCierre(r);
       const da = calcDiasAtencion(r);
       const sla = calcSlaRow(r);
+      const t15 = calcTtm15Row(r);
       const rev = r.bandeja === BAND.REVISADOS;
       const idS = getIdSip(r);
       const urlS = getSipUrl(r);
@@ -5957,7 +6133,7 @@ function renderAprovisionados() {
           <div>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
           ${tc === 'Seguridad CPE' ? '<span class="badge b-cpe">🛡️ Seg. CPE</span>' : '<span class="badge b-ok">✅ Aprov.</span>'}
         </div>
-        <div class="font-bold" style="font-size:12.5px;">${esc(r.tarea)} ${ttmBadgeAprov(sla)} ${atpCur === 'Sí' ? '<span class="badge b-ok" style="font-size:10px;">ATP: Sí</span>' : '<span class="badge" style="font-size:10px;">ATP: No</span>'}</div>
+        <div class="font-bold" style="font-size:12.5px;">${esc(r.tarea)} ${ttmBadgeAprov(sla)} ${t15.text ? `<span style="margin-left:4px;">${ttmBadgeAprov(t15)}</span>` : ''} ${atpCur === 'Sí' ? '<span class="badge b-ok" style="font-size:10px;">ATP: Sí</span>' : '<span class="badge" style="font-size:10px;">ATP: No</span>'}</div>
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')} · ${esc(r.encargado)} · Cierre: ${fmtDDMMYYYY(fcEff)} (${da !== null ? da+' d' : '—'})</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
           ${isCoord ? `<select class="select" style="height:28px;padding:0 6px;font-size:11.5px;width:auto;" onchange="onChangeATP('${escJS(r.clave)}', this.value)"><option value="No"${atpCur === 'No' ? ' selected' : ''}>ATP: No</option><option value="Sí"${atpCur === 'Sí' ? ' selected' : ''}>ATP: Sí</option></select>` : ''}
@@ -6118,13 +6294,40 @@ function indiceCoreConciliacion(tarea) {
   if (esFaseEjecucionProvision(tarea)) return 1;
   if (esFaseConfiguraCPE(tarea)) return 2;
   if (esFaseConfigurarRouterCP(tarea)) return 3;
+  if (esFaseDesincRecursos(tarea)) return 4;
+  return -1;
+}
+
+function buildProyTipoMap(records) {
+  const m = new Map();
+  (records || []).forEach(r => {
+    if (!r) return;
+    const pk = getProjectKey(r);
+    const tp = String(r.tipo || '').trim();
+    if (pk && tp) {
+      if (!m.has(pk) || esTipoReingenieria(tp)) m.set(pk, tp);
+    }
+  });
+  return m;
+}
+
+function indiceCoreConciliacionRec(r, tipoByPk) {
+  if (!r) return -1;
+  const idx = indiceCoreConciliacion(r.tarea);
+  if (idx >= 0 && idx <= 3) return idx;
+  const pk = getProjectKey(r);
+  const tipoEff = esTipoReingenieria(r.tipo) ? String(r.tipo || '').trim() : ((pk && tipoByPk && tipoByPk.get(pk)) || String(r.tipo || '').trim());
+  if (idx === 4) {
+    return (!tipoEff || esTipoReingenieria(tipoEff)) ? 4 : -1;
+  }
+  if (esFaseDesincRedReing(r.tarea) && esTipoReingenieria(tipoEff)) return 4;
   return -1;
 }
 
 function getConcWeightsArr() {
   const w = STATE.concWeights || {};
   const val = (x, def) => (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x)) && Number(x) >= 0) ? Number(x) : def;
-  return [val(w.analisis, 1), val(w.ejecucion, 3), val(w.configCpe, 3), val(w.routerCp, 1)];
+  return [val(w.analisis, 1), val(w.ejecucion, 3), val(w.configCpe, 3), val(w.routerCp, 1), val(w.desinc, 1)];
 }
 
 function getConcAtpWeight() {
@@ -6159,6 +6362,7 @@ function onChangeConcWeight() {
     ejecucion: readNum('wEjecucion', 3),
     configCpe: readNum('wConfigCpe', 3),
     routerCp: readNum('wRouterCp', 1),
+    desinc: readNum('wDesinc', 1),
     atp: readNum('wAtp', 2),
     manualOtra: readNum('wManualOtra', 1)
   };
@@ -6168,7 +6372,7 @@ function onChangeConcWeight() {
 }
 
 function mesCierreEfectivo(r) {
-  const f = r.finProy || getFechaCierreEfectiva(r);
+  const f = getFechaCierreUnificada(r);
   const ym = String(f || '').slice(0, 7);
   return /^\d{4}-\d{2}$/.test(ym) ? ym : '';
 }
@@ -6191,22 +6395,23 @@ function cumplePeriodoConc(fechaISO, mode) {
 }
 
 function estadoTiempoConciliacion(r, esCerrada) {
-  const dIni = parseISODate(r.inicioProy);
+  const lim = getTargetDiasFase(r.tarea, r.tipo);
+  if (lim <= 0) return '(en blanco)';
+  const dIni = parseISODate(getFechaInicioFaseTarget(r));
   if (!dIni) return '(en blanco)';
   let dFin = null;
   if (esCerrada) {
-    dFin = parseISODate(getFechaCierreEfectiva(r)) || parseISODate(r.finProy);
+    dFin = parseISODate(getFechaCierreUnificada(r));
     if (!dFin) return '(en blanco)';
   } else {
     dFin = parseISODate(todayISO());
   }
-  const lim = Number(STATE.meta.ttmDias || STATE.meta.slaDias || 15);
   const net = Math.max(0, diasHabilesEntre(dIni, dFin) - Number(r.diasPausa || 0));
   return net < lim ? 'En Target' : 'Fuera Target';
 }
 
 function prioridadFilaATP(idxC, tieneEnc) {
-  const base = idxC === 1 ? 4 : (idxC === 2 ? 3 : (idxC === 3 ? 2 : (idxC === 0 ? 1 : 0)));
+  const base = idxC === 1 ? 5 : (idxC === 2 ? 4 : (idxC === 3 ? 3 : (idxC === 0 ? 2 : (idxC === 4 ? 1 : 0))));
   return base + (tieneEnc ? 10 : 0);
 }
 
@@ -6227,23 +6432,24 @@ function computeConciliacionData() {
   const wAtp = getConcAtpWeight();
   const wManDef = getConcManualOtraWeight();
   const dEsp = new Map();
+  const tipoByPk = buildProyTipoMap(STATE.records);
   (STATE.meta.especialistas || []).forEach(sp => {
     const k = String(sp || '').trim();
-    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
+    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
   });
   const ensureEspC = name => {
     const k = String(name || '').trim() || '(en blanco)';
-    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
+    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
     return dEsp.get(k);
   };
 
-  // Pasada 1: elegir exactamente 1 fila ganadora por proyecto único con ATP = Sí entre las 4 fases Core cerradas (C)
+  // Pasada 1: elegir exactamente 1 fila ganadora por proyecto único con ATP = Sí entre las 5 fases Core cerradas (C)
   const atpWinPer = new Map();
   const atpWinMes = new Map();
   STATE.records.forEach(r => {
     const estU = String(r.estatusTarea || '').trim().toUpperCase() ||
       ((r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS || r.bandeja === BAND.CERRADO_SIP) ? 'C' : 'A');
-    const idxC = indiceCoreConciliacion(r.tarea);
+    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
     if (estU === 'C' && idxC >= 0 && r.bandeja !== BAND.AVANZAR) {
       const tieneAtp = (r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si');
       if (tieneAtp) {
@@ -6253,7 +6459,7 @@ function computeConciliacionData() {
         if (!atpWinMes.has(pk) || pr > atpWinMes.get(pk).pr) {
           atpWinMes.set(pk, { rec: r, pr });
         }
-        const fcCierre = r.finProy || getFechaCierreEfectiva(r);
+        const fcCierre = getFechaCierreUnificada(r);
         if (cumplePeriodoConc(fcCierre, mode)) {
           if (!atpWinPer.has(pk) || pr > atpWinPer.get(pk).pr) {
             atpWinPer.set(pk, { rec: r, pr });
@@ -6263,7 +6469,7 @@ function computeConciliacionData() {
     }
   });
 
-  const coreCnt = [0, 0, 0, 0];
+  const coreCnt = [0, 0, 0, 0, 0];
   let totAtpProy = 0, totManCnt = 0, totManPts = 0, totEnTgt = 0, totFueraTgt = 0, totSinTgt = 0;
   const dMes = new Map();
   const dOpen = new Map();
@@ -6277,11 +6483,11 @@ function computeConciliacionData() {
   STATE.records.forEach(r => {
     const estU = String(r.estatusTarea || '').trim().toUpperCase() ||
       ((r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS || r.bandeja === BAND.CERRADO_SIP) ? 'C' : 'A');
-    const idxC = indiceCoreConciliacion(r.tarea);
+    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
 
     if (estU === 'C') {
       if (idxC >= 0 && r.bandeja !== BAND.AVANZAR) {
-        const fcCierre = r.finProy || getFechaCierreEfectiva(r);
+        const fcCierre = getFechaCierreUnificada(r);
         const ym = mesCierreEfectivo(r);
         if (ym) allMesSet.add(ym);
         const estT = estadoTiempoConciliacion(r, true);
@@ -6291,7 +6497,7 @@ function computeConciliacionData() {
         const valFase = wCore[idxC];
 
         if (ym) {
-          if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
+          if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
           const m = dMes.get(ym);
           m.cols[idxC]++;
           if (estT === 'En Target') m.enT++;
@@ -6353,7 +6559,7 @@ function computeConciliacionData() {
     const ymM = String(m.fecha || '').slice(0, 7);
     if (ymM && /^\d{4}-\d{2}$/.test(ymM)) {
       allMesSet.add(ymM);
-      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
+      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
       const mb = dMes.get(ymM);
       mb.manCnt++;
       mb.manPts += m.pts;
@@ -6388,8 +6594,8 @@ function computeConciliacionData() {
   const openList = [...dOpen.values()].sort((a, b) =>
     (b.esCore ? 1 : 0) - (a.esCore ? 1 : 0) || b.tot - a.tot || a.tarea.localeCompare(b.tarea)
   );
-  const totCoreCnt = coreCnt[0] + coreCnt[1] + coreCnt[2] + coreCnt[3];
-  const totCorePts = coreCnt[0] * wCore[0] + coreCnt[1] * wCore[1] + coreCnt[2] * wCore[2] + coreCnt[3] * wCore[3];
+  const totCoreCnt = coreCnt[0] + coreCnt[1] + coreCnt[2] + coreCnt[3] + coreCnt[4];
+  const totCorePts = coreCnt[0] * wCore[0] + coreCnt[1] * wCore[1] + coreCnt[2] * wCore[2] + coreCnt[3] * wCore[3] + coreCnt[4] * wCore[4];
   const totAtpPts = totAtpProy * wAtp;
   const totGeneral = totCorePts + totAtpPts + totManPts;
 
@@ -6413,6 +6619,7 @@ function renderConciliacion() {
   if (document.getElementById('wEjecucion')) document.getElementById('wEjecucion').value = w[1];
   if (document.getElementById('wConfigCpe')) document.getElementById('wConfigCpe').value = w[2];
   if (document.getElementById('wRouterCp')) document.getElementById('wRouterCp').value = w[3];
+  if (document.getElementById('wDesinc')) document.getElementById('wDesinc').value = w[4];
   if (document.getElementById('wAtp')) document.getElementById('wAtp').value = wAtp;
   if (document.getElementById('wManualOtra')) document.getElementById('wManualOtra').value = wManDef;
 
@@ -6445,25 +6652,25 @@ function renderConciliacion() {
     kpiEl.innerHTML = `
       <div class="kpi-card navy"><div class="kpi-label">CERRADAS CORE (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} actividades Core ponderadas</div></div>
       <div class="kpi-card"><div class="kpi-label">TOTAL GENERAL CONCILIADAS</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Manuales (${c.totManCnt})</div></div>
-      <div class="kpi-card emerald"><div class="kpi-label">CERRADAS TARGET (<15d vs ≥15d)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
+      <div class="kpi-card emerald"><div class="kpi-label">CERRADAS TARGET (POR FASE)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
       <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP (${esc(c.lblPer)})</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts)} pts · Abiertas Core: ${totAbCore}</div></div>`;
   }
 
   // 0A. GLOBAL POR MES PRIMERO
-  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   document.getElementById('tblConcMes').innerHTML = `
     <thead><tr>
       <th>Mes Cierre</th><th class="text-center">Cerradas</th><th class="text-center">Analisis</th><th class="text-center">Ejecucion</th>
-      <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th>
+      <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th><th class="text-center">Desinc. Rec.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
       <th class="text-center">(en blanco)</th><th class="text-center">% En Target</th>
       <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Total Conciliadas</th>
     </tr></thead>
     <tbody>
-      ${c.mesList.length === 0 ? '<tr><td colspan="13" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
+      ${c.mesList.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
       c.mesList.map(m => {
         m.cols.forEach((v, idx) => { tMes[idx] += v; });
-        tMes[4] += m.enT; tMes[5] += m.fuT; tMes[6] += m.enB; tMes[7] += m.tot; tMes[8] += m.atp; tMes[9] += m.manCnt; tMes[10] += m.pts;
+        tMes[5] += m.enT; tMes[6] += m.fuT; tMes[7] += m.enB; tMes[8] += m.tot; tMes[9] += m.atp; tMes[10] += m.manCnt; tMes[11] += m.pts;
         const mmY = `${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`;
         const pct = (m.enT + m.fuT) > 0 ? `${Math.round(m.enT / (m.enT + m.fuT) * 100)}%` : '—';
         return `<tr>
@@ -6471,6 +6678,7 @@ function renderConciliacion() {
           <td class="text-center font-bold">${m.tot}</td>
           <td class="text-center">${m.cols[0] || ''}</td><td class="text-center">${m.cols[1] || ''}</td>
           <td class="text-center">${m.cols[2] || ''}</td><td class="text-center">${m.cols[3] || ''}</td>
+          <td class="text-center">${m.cols[4] || ''}</td>
           <td class="text-center">${m.enT || ''}</td><td class="text-center">${m.fuT || ''}</td>
           <td class="text-center">${m.enB || ''}</td><td class="text-center font-bold">${pct}</td>
           <td class="text-center font-bold">${m.atp || ''}</td>
@@ -6480,14 +6688,15 @@ function renderConciliacion() {
       }).join('')}
       <tr class="row-total">
         <td>Total general</td>
-        <td class="text-center">${tMes[7]}</td>
+        <td class="text-center">${tMes[8]}</td>
         <td class="text-center">${tMes[0]}</td><td class="text-center">${tMes[1]}</td>
         <td class="text-center">${tMes[2]}</td><td class="text-center">${tMes[3]}</td>
-        <td class="text-center">${tMes[4]}</td><td class="text-center">${tMes[5]}</td>
-        <td class="text-center">${tMes[6]}</td>
-        <td class="text-center">${(tMes[4] + tMes[5]) > 0 ? `${Math.round(tMes[4] / (tMes[4] + tMes[5]) * 100)}%` : '—'}</td>
-        <td class="text-center">${tMes[8]}</td><td class="text-center">${tMes[9]}</td>
-        <td class="text-center">${fmtN(tMes[10])}</td>
+        <td class="text-center">${tMes[4]}</td>
+        <td class="text-center">${tMes[5]}</td><td class="text-center">${tMes[6]}</td>
+        <td class="text-center">${tMes[7]}</td>
+        <td class="text-center">${(tMes[5] + tMes[6]) > 0 ? `${Math.round(tMes[5] / (tMes[5] + tMes[6]) * 100)}%` : '—'}</td>
+        <td class="text-center">${tMes[9]}</td><td class="text-center">${tMes[10]}</td>
+        <td class="text-center">${fmtN(tMes[11])}</td>
       </tr>
     </tbody>`;
 
@@ -6500,7 +6709,8 @@ function renderConciliacion() {
       [TAREA_EJECUCION_OFICIAL, c.coreCnt[1], c.wCore[1]],
       [TAREA_ANALISIS_OFICIAL, c.coreCnt[0], c.wCore[0]],
       [TAREA_CONFIG_CPE_OFICIAL, c.coreCnt[2], c.wCore[2]],
-      [TAREA_CONFIG_ROUTER_OFICIAL, c.coreCnt[3], c.wCore[3]]
+      [TAREA_CONFIG_ROUTER_OFICIAL, c.coreCnt[3], c.wCore[3]],
+      [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4]]
     ];
     tblRes.innerHTML = `
       <thead><tr>
@@ -6566,10 +6776,10 @@ function renderConciliacion() {
       STATE.charts['chartConcTareas'] = new Chart(cvCore, {
         type: 'bar',
         data: {
-          labels: ['Manuales', 'ATP', TAREA_CONFIG_ROUTER_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL],
+          labels: ['Manuales', 'ATP', TAREA_DESINC_OFICIAL, TAREA_CONFIG_ROUTER_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL],
           datasets: [{
             label: 'Recuento',
-            data: [c.totManCnt, c.totAtpProy, c.coreCnt[3], c.coreCnt[2], c.coreCnt[0], c.coreCnt[1]],
+            data: [c.totManCnt, c.totAtpProy, c.coreCnt[4], c.coreCnt[3], c.coreCnt[2], c.coreCnt[0], c.coreCnt[1]],
             backgroundColor: dark ? '#3b82f6' : '#2563eb',
             borderRadius: 5
           }]
@@ -6590,7 +6800,7 @@ function renderConciliacion() {
 
   // 1. CONCILIACIÓN POR ESPECIALISTA
   document.getElementById('concEspTitle').textContent = `1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales · ${c.lblPer}`;
-  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0];
+  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   tblEsp.innerHTML = `
     <thead><tr>
       <th>Especialista</th>
@@ -6598,22 +6808,24 @@ function renderConciliacion() {
       <th class="text-center">Ejecucion Prov.</th>
       <th class="text-center">Configura CPE</th>
       <th class="text-center">Router CP</th>
+      <th class="text-center">Desinc. Rec.</th>
       <th class="text-center">Total Core (C)</th>
       <th class="text-center">ATP (Proy.)</th>
       <th class="text-center">Manuales</th>
       <th class="text-center">Total Conciliadas</th>
     </tr></thead>
     <tbody>
-      ${c.espList.length === 0 ? '<tr><td colspan="9" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
+      ${c.espList.length === 0 ? '<tr><td colspan="10" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
       c.espList.map(e => {
         e.cols.forEach((v, idx) => { tEsp[idx] += v; });
-        tEsp[4] += e.totC; tEsp[5] += e.atp; tEsp[6] += e.manCnt; tEsp[7] += e.pts;
+        tEsp[5] += e.totC; tEsp[6] += e.atp; tEsp[7] += e.manCnt; tEsp[8] += e.pts;
         return `<tr>
           <td class="font-bold">${esc(e.name)}</td>
           <td class="text-center">${e.cols[0] || ''}</td>
           <td class="text-center">${e.cols[1] || ''}</td>
           <td class="text-center">${e.cols[2] || ''}</td>
           <td class="text-center">${e.cols[3] || ''}</td>
+          <td class="text-center">${e.cols[4] || ''}</td>
           <td class="text-center font-bold">${e.totC}</td>
           <td class="text-center font-bold">${e.atp || ''}</td>
           <td class="text-center font-bold">${e.manCnt || ''}</td>
@@ -6627,7 +6839,8 @@ function renderConciliacion() {
         <td class="text-center">${tEsp[4]}</td>
         <td class="text-center">${tEsp[5]}</td>
         <td class="text-center">${tEsp[6]}</td>
-        <td class="text-center">${fmtN(tEsp[7])}</td>
+        <td class="text-center">${tEsp[7]}</td>
+        <td class="text-center">${fmtN(tEsp[8])}</td>
       </tr>
     </tbody>`;
 
@@ -6637,7 +6850,7 @@ function renderConciliacion() {
   document.getElementById('tblConcDetalle').innerHTML = `
     <thead><tr>
       <th class="text-center">ID</th><th>Proyecto</th><th>Tarea</th>
-      <th>Especialista</th><th>Bandeja</th><th class="text-center">Inicio Proy.</th>
+      <th>Especialista</th><th>Bandeja</th><th class="text-center">Inicio Fase/Proy.</th>
       <th class="text-center">Fin Proy./Fase</th><th class="text-center">Mes Cierre</th>
       <th class="text-center">Estado Target</th><th class="text-center">ATP</th>
       <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Total Act.</th>
@@ -6657,8 +6870,8 @@ function renderConciliacion() {
           <td class="font-bold">${esc(r.tarea)}</td>
           <td>${esc(r.encargado || '(en blanco)')}</td>
           <td>${esc(r.bandeja)}</td>
-          <td class="text-center">${fmtDDMMYYYY(r.inicioProy)}</td>
-          <td class="text-center">${fmtDDMMYYYY(getFechaCierreEfectiva(r))}</td>
+          <td class="text-center">${fmtDDMMYYYY(getFechaInicioFaseTarget(r))}</td>
+          <td class="text-center">${fmtDDMMYYYY(getFechaCierreUnificada(r))}</td>
           <td class="text-center">${esc(mmY)}</td>
           <td class="text-center" style="${d.estT === 'Fuera Target' ? 'color:#dc2626;font-weight:700;' : (d.estT === 'En Target' ? 'color:#15803d;font-weight:600;' : '')}">${esc(d.estT)}</td>
           <td class="text-center">${atpTag}</td>
@@ -6800,8 +7013,8 @@ function exportConciliacionXlsx() {
   const c = computeConciliacionData();
   const wb = XLSX.utils.book_new();
 
-  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Total Conciliadas']];
-  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.enT, m.fuT, m.enB, m.atp, m.manCnt, Number(m.pts.toFixed(2))]));
+  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Total Conciliadas']];
+  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.enT, m.fuT, m.enB, m.atp, m.manCnt, Number(m.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMes), 'Global_Mensual');
 
   const rRes = [
@@ -6811,6 +7024,7 @@ function exportConciliacionXlsx() {
     [TAREA_ANALISIS_OFICIAL, c.coreCnt[0], c.wCore[0], Number((c.coreCnt[0] * c.wCore[0]).toFixed(2))],
     [TAREA_CONFIG_CPE_OFICIAL, c.coreCnt[2], c.wCore[2], Number((c.coreCnt[2] * c.wCore[2]).toFixed(2))],
     [TAREA_CONFIG_ROUTER_OFICIAL, c.coreCnt[3], c.wCore[3], Number((c.coreCnt[3] * c.wCore[3]).toFixed(2))],
+    [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4], Number((c.coreCnt[4] * c.wCore[4]).toFixed(2))],
     ['Subtotal Provisión', c.totCoreCnt, '', Number(c.totCorePts.toFixed(2))],
     [],
     ['Actividades Manuales (ATP + Cobro manual)', '', '', ''],
@@ -6820,8 +7034,8 @@ function exportConciliacionXlsx() {
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rRes), 'Conciliacion_Provision');
 
-  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Total Conciliadas']];
-  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.totC, e.atp, e.manCnt, Number(e.pts.toFixed(2))]));
+  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Total Conciliadas']];
+  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, Number(e.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rEsp), 'Cerrados_Especialista');
 
   const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Total Act.']];
@@ -7175,12 +7389,13 @@ function copyExecutiveSummary() {
     `Resumen Ejecutivo · Provisión (Corte ${nowStamp()})`,
     '',
     `• Producción hoy: ${m.aprovHoy} cerradas (${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE)`,
-    `• Cerradas período (${getMonthLabel(m.refYM)}): ${m.perTot} cerradas | Conciliadas: ${fmtN(m.perConcPts)} pts (ATP: ${m.perAtpCnt} · Manuales: ${m.perManCnt})`,
+    `• Cerradas período (${getMonthLabel(m.refYM)}): ${m.perTot} cerradas (Prom.: ${m.promDiaPer.toFixed(1)}/d. háb.) | Conciliadas: ${fmtN(m.perConcPts)} pts (ATP: ${m.perAtpCnt} · Manuales: ${m.perManCnt})`,
     m.cumplPct !== null ? `• % Cumplimiento (Realizadas vs Planificadas): ${(m.cumplPct * 100).toFixed(1)}% (${m.cumplNum}/${m.cumplDen})` : '',
-    m.efTgtCerr !== null ? `• Efectividad Target Cerradas (<15 d. háb.): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
+    m.efTgtCerr !== null ? `• Efectividad Target Cerradas (solo ejecución): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
+    m.efTtm15 !== null ? `• TTM Global Proyecto (15d háb.): ${(m.efTtm15 * 100).toFixed(1)}% (${m.perTtm15En} En tiempo | ${m.perTtm15Fu} Fuera · E2E prom: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'})` : '',
     m.provAvg !== null ? `• Promedio días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)` : '',
     espLine ? `• Por especialista: ${espLine}` : '',
-    `• Actividades Abiertas (${m.abTot}): En proceso: ${m.kEnProc} | Req. seg. CPE?: ${m.kEspCpe} | En Target: ${m.abEnTgt} | Fuera Target: ${m.abFuTgt}`,
+    `• Actividades Abiertas (${m.abTot}): En proceso: ${m.kEnProc} | Req. seg. CPE?: ${m.kEspCpe} | En Target (ejec.): ${m.abEnTgt} | Fuera Target (ejec.): ${m.abFuTgt} | Fuera TTM 15d: ${m.abFuTtm15}`,
     `• Proyectos en Espera (${m.abEsperaTot}): Cli:${mot['Cliente']||0} | TX:${mot['TX']||0} | Contr:${mot['Contratista']||0} | FoA:${mot['FoA']||0} | Lider GDP:${mot['Lider GDP']||0}`
   ].filter(Boolean).join('\n');
 
@@ -7217,7 +7432,8 @@ function buildHeaderIndexMap(headerRow) {
     else if (k === 'inicio proyecto' || k === 'fecha_inicio') map.inicioProy = c;
     else if (k === 'fin proyecto' || k === 'fecha_fin') map.finProy = c;
     else if (k === 'fin fase' || k === 'fecha resolucion' || k === 'fecha cierre') map.finFase = c;
-    else if (k === 'target' || k === 'ttm 15d' || k === 'sla 15d') map.sla15 = c;
+    else if (k === 'ttm 15d' || k === 'sla 15d') map.ttm15 = c;
+    else if (k === 'target' || k === 'target fase') map.targetFase = c;
     else if (k === 'hora inicio') map.horaInicio = c;
     else if (k === 'hora fin') map.horaFin = c;
     else if (k === 'motivo espera') map.motivoEspera = c;
@@ -7245,6 +7461,7 @@ function extractMetaFromConfigSheet(wb) {
   if (!wsCfg) return [];
   const mat = XLSX.utils.sheet_to_json(wsCfg, { header: 1, defval: '' });
   const esps = [], fers = [];
+  const tMap = { ...DEFAULT_PHASE_TARGETS };
   let diasSeg = 2, urlBase = '';
   let inFeriados = false;
   for (let i = 1; i < mat.length; i++) {
@@ -7258,9 +7475,28 @@ function extractMetaFromConfigSheet(wb) {
       const fIso = excelSerialToISO(r[8], false);
       if (fIso) fers.push([fIso, String(r[9] || '')]);
     }
+    const tNom = sinAcentos(r[23]);
+    const tVal = Number(r[25]);
+    if (tNom && Number.isFinite(tVal) && tVal >= 1) {
+      if (tNom.includes('analisis provision')) tMap.analisis = Math.floor(tVal);
+      else if (tNom.includes('ejecucion provision')) tMap.ejecucion = Math.floor(tVal);
+      else if (tNom.includes('configura cpe')) tMap.configCpe = Math.floor(tVal);
+      else if (tNom.includes('configurar router cp')) tMap.routerCp = Math.floor(tVal);
+      else if (tNom.includes('desinc')) tMap.desinc = Math.floor(tVal);
+    }
   }
   const out = [['Especialistas', '', 'Parámetro', 'Valor', '', 'Fecha_Feriado', 'Descripción']];
-  const params = [['TTM_Dias_Habiles', 15], ['Dias_Seguimiento', diasSeg], ['URL_Base_SIP', urlBase], ['Version_Excel', 'V48']];
+  const params = [
+    ['TTM_Dias_Habiles', 15],
+    ['Target_Analisis', tMap.analisis],
+    ['Target_Ejecucion', tMap.ejecucion],
+    ['Target_ConfigCpe', tMap.configCpe],
+    ['Target_RouterCp', tMap.routerCp],
+    ['Target_Desinc', tMap.desinc],
+    ['Dias_Seguimiento', diasSeg],
+    ['URL_Base_SIP', urlBase],
+    ['Version_Excel', 'V52']
+  ];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
     out.push([esps[i] || '', '', params[i] ? params[i][0] : '', params[i] ? params[i][1] : '', '', fers[i] ? fers[i][0] : '', fers[i] ? fers[i][1] : '']);
@@ -7446,13 +7682,18 @@ function parseRowsMatrix(bdMatrix, logMatrix, metaMatrix, sourceName, manualMatr
   }
 
   // Parse Meta_Config
-  const meta = { ...SEED_DATA.meta, sourceName, fechaCorte: nowStamp() };
+  const meta = { ...SEED_DATA.meta, phaseTargets: { ...DEFAULT_PHASE_TARGETS }, sourceName, fechaCorte: nowStamp() };
   if (metaMatrix && metaMatrix.length > 1) {
     const esps = [], fers = [];
     for (let i = 1; i < metaMatrix.length; i++) {
       const r = metaMatrix[i] || [];
       if (r[0]) esps.push(String(r[0]).trim());
       if ((r[2] === 'TTM_Dias_Habiles' || r[2] === 'SLA_Dias_Habiles') && r[3]) { meta.ttmDias = Number(r[3]); meta.slaDias = Number(r[3]); }
+      if (r[2] === 'Target_Analisis' && Number(r[3]) >= 1) meta.phaseTargets.analisis = Number(r[3]);
+      if (r[2] === 'Target_Ejecucion' && Number(r[3]) >= 1) meta.phaseTargets.ejecucion = Number(r[3]);
+      if (r[2] === 'Target_ConfigCpe' && Number(r[3]) >= 1) meta.phaseTargets.configCpe = Number(r[3]);
+      if (r[2] === 'Target_RouterCp' && Number(r[3]) >= 1) meta.phaseTargets.routerCp = Number(r[3]);
+      if (r[2] === 'Target_Desinc' && Number(r[3]) >= 1) meta.phaseTargets.desinc = Number(r[3]);
       if (r[2] === 'Dias_Seguimiento' && r[3]) meta.diasSeg = Number(r[3]);
       if (r[2] === 'URL_Base_SIP' && r[3]) meta.urlBase = String(r[3]).trim();
       if (r[2] === 'Fecha_Corte' && r[3]) meta.fechaCorte = excelSerialToISO(r[3], true) || String(r[3]);
@@ -7542,9 +7783,9 @@ function buildExportWorkbook() {
     p.pausa += Number(r.diasPausa || 0);
     if (esFaseAbiertaSLA(r.bandeja)) p.ab = true;
     if (r.bandeja === BAND.ESPERA) p.cli = true;
-    if (esProvisionada(r)) {
+    if (esCerrada(r)) {
       p.prov = true;
-      const ymd = String(getFechaCierreEfectiva(r)).slice(0, 10);
+      const ymd = String(getFechaCierreUnificada(r)).slice(0, 10);
       if (ymd && (!p.fin || ymd > p.fin)) p.fin = ymd;
     }
   });
@@ -7560,35 +7801,37 @@ function buildExportWorkbook() {
   const headersBD = [
     'Clave', 'ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Servicio', 'Cliente', 'Tipo', 'Región',
     'Encargado', 'Inicio proyecto', 'Fin proyecto', 'Inicio fase', 'Fin fase', 'Bandeja', 'Tipo cierre',
-    'Target', 'dias_en_espera', 'Días atención', 'Días pausados', 'Próximo seguimiento', 'Comentarios',
+    'TTM 15d', 'Target', 'dias_en_espera', 'Días atención', 'Días pausados', 'Próximo seguimiento', 'Comentarios',
     'CPE cotizado', 'Certificado', 'Revisado', 'ATP', 'Hora inicio', 'Hora fin', 'Motivo espera',
     'Observaciones', 'Control bandeja', 'Ingreso a bandeja', 'Último seguimiento',
     'Fecha de carga', 'Última actualización', 'Planificada certificación', 'Seg. CPE configurada', 'Fecha revisión',
     'Fecha act. espera',
-    'Mes_Cierre', 'Dias_Hab_Netos_Target', 'Estado_Target', 'Dias_Espera_Hab', 'Dias_E2E_Real'
+    'Mes_Cierre', 'Dias_Hab_Netos_TTM', 'Estado_TTM_15d', 'Dias_Espera_Hab', 'Dias_E2E_Real'
   ];
-  const slaLabelMap = { EN_SLA: 'En Target (<12d)', RIESGO: 'En Target · Riesgo (12–14d)', FUERA_TARGET: 'Fuera de Target (>=15d)', PAUSADO: 'En espera', SIN_FECHA: 'Sin fecha', NA: 'No aplica' };
+  const ttmLabelMap = { EN_SLA: 'En tiempo (<12d)', RIESGO: 'En tiempo · Riesgo (12–14d)', FUERA_TARGET: 'Fuera de tiempo (>=15d)', PAUSADO: 'En espera', SIN_FECHA: 'Sin fecha', NA: 'No aplica' };
   const rowsBD = [headersBD];
   STATE.records.forEach(r => {
-    const sla = calcSlaRow(r);
+    const ttm = calcTtm15Row(r);
+    const tgt = calcSlaRow(r);
     const da = calcDiasAtencion(r);
-    const fcEff = getFechaCierreEfectiva(r);
-    const mesCierre = esProvisionada(r) ? String(fcEff).slice(0, 7) : '';
+    const fcEff = getFechaCierreUnificada(r);
+    const mesCierre = esCerrada(r) ? String(fcEff).slice(0, 7) : '';
     const dEsp = (r.bandeja === BAND.ESPERA || r.bandeja === BAND.ESPERA_CPE) && r.ingreso
       ? diasHabilesEntre(parseISODate(r.ingreso), hoyDate) : '';
     const pKey = getProjectKey(r);
     const dEspVal = (r.diasEnEspera !== null && r.diasEnEspera !== undefined) ? r.diasEnEspera : '';
+    const ttmStateLbl = esCerrada(r) && ttm.status === 'EN_SLA' ? 'En tiempo (<15d)' : (ttmLabelMap[ttm.status] || 'No aplica');
     rowsBD.push([
       r.clave, getIdSip(r), r.proyecto, r.tarea, r.estatusTarea || '', r.servicio, r.cliente, r.tipo, r.region,
       r.encargado, isoToExcelCell(r.inicioProy, false), isoToExcelCell(r.finProy, false),
       isoToExcelCell(r.inicioFase, false), isoToExcelCell(r.finFase, true), r.bandeja, getTipoCierre(r),
-      sla.text, dEspVal, da !== null ? da : '', r.diasPausa || 0, isoToExcelCell(r.proxSeg, false), r.comentarios,
+      ttm.text, tgt.text, dEspVal, da !== null ? da : '', r.diasPausa || 0, isoToExcelCell(r.proxSeg, false), r.comentarios,
       r.cpe, r.certOk, r.revisado, (r.bandeja === BAND.REVISADOS || r.revisado === 'Sí' || sinAcentos(r.atp) === 'si') ? 'Sí' : 'No',
       r.horaInicio || '', r.horaFin || '', r.motivoEspera || '',
       r.observaciones, r.bandeja, isoToExcelCell(r.ingreso, false), isoToExcelCell(r.ultSeg, false),
       isoToExcelCell(r.carga, true), isoToExcelCell(r.actualiz, true), isoToExcelCell(r.planCert, false),
       isoToExcelCell(r.segCpe, true), isoToExcelCell(r.fechaRev, true), isoToExcelCell(r.fechaEsperaAct, false),
-      mesCierre ? { t: 's', v: mesCierre, z: '@' } : '', sla.netos !== null ? sla.netos : '', slaLabelMap[sla.status] || 'No aplica', dEsp,
+      mesCierre ? { t: 's', v: mesCierre, z: '@' } : '', ttm.netos !== null ? ttm.netos : '', ttmStateLbl, dEsp,
       e2eMap.has(pKey) ? e2eMap.get(pKey) : ''
     ]);
   });
@@ -7605,12 +7848,18 @@ function buildExportWorkbook() {
   const rowsMeta = [['Especialistas', '', 'Parámetro', 'Valor', '', 'Fecha_Feriado', 'Descripción']];
   const esps = STATE.meta.especialistas || [];
   const fers = STATE.meta.feriados || [];
+  const pt = (STATE.meta && STATE.meta.phaseTargets) ? STATE.meta.phaseTargets : DEFAULT_PHASE_TARGETS;
   const params = [
     ['TTM_Dias_Habiles', STATE.meta.ttmDias || STATE.meta.slaDias || 15],
+    ['Target_Analisis', pt.analisis],
+    ['Target_Ejecucion', pt.ejecucion],
+    ['Target_ConfigCpe', pt.configCpe],
+    ['Target_RouterCp', pt.routerCp],
+    ['Target_Desinc', pt.desinc],
     ['Dias_Seguimiento', STATE.meta.diasSeg || 2],
     ['URL_Base_SIP', STATE.meta.urlBase || ''],
     ['Fecha_Corte', nowStamp().slice(0, 16)],
-    ['Version_Excel', 'V49-Web']
+    ['Version_Excel', 'V52-Web']
   ];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
@@ -7671,7 +7920,7 @@ function exportWorkbookXlsx() {
   const wb = buildExportWorkbook();
   const fname = FS_DEFAULT_FILENAME;
   XLSX.writeFile(wb, fname);
-  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V48)`);
+  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V52)`);
 }
 
 // =============================================================================
@@ -7969,12 +8218,13 @@ function buildCloudPayload() {
     monthlyHistory: STATE.monthlyHistory || [],
     meta: {
       ...STATE.meta,
+      phaseTargets: STATE.meta.phaseTargets || DEFAULT_PHASE_TARGETS,
       concWeights: STATE.concWeights,
       fechaCorte: stamp,
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V49-Live'
+    version: 'V52-Live'
   };
 }
 
