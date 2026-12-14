@@ -518,7 +518,7 @@
       .toast-wrap { bottom: 74px; left: 12px; right: 12px; max-width: none; }
     }
 
-    /* CONCILIACIÓN & UTILIDADES CSS V56 */
+    /* CONCILIACIÓN & UTILIDADES CSS V57 */
     .subtab-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .subtab-pill {
       padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -1327,7 +1327,7 @@
         <div class="card-header">
           <div>
             <span class="card-title" id="manTitle">Actividades Manuales y Factibilidades (0)</span>
-            <div class="chart-sub" id="manSubtitle">Orden exacto Excel V56: 1 Proyecto · 2 Tarea · 3 Servicio · 4 Cliente · 5 Tipo · 6 Región · 7 Asignado · 8 Fecha · 9 Cobro · 10 Estado · 11 Factibilidad · 12 Carga proyecto · 13 Proyecto asociado · 14 Comentarios</div>
+            <div class="chart-sub" id="manSubtitle">Orden exacto Excel V57: 1 Proyecto · 2 Tarea · 3 Servicio · 4 Cliente · 5 Tipo · 6 Región · 7 Asignado · 8 Fecha · 9 Cobro · 10 Estado · 11 Factibilidad · 12 Carga proyecto · 13 Proyecto asociado · 14 Comentarios</div>
           </div>
           <span class="chart-sub" id="manRatio"></span>
         </div>
@@ -1559,7 +1559,7 @@
       </div>
       <div class="modal-body">
         <div class="notice" style="font-size:11.5px;">
-          <b>ID</b> y <b>Tarea</b> son los únicos campos bloqueados (se llenan automáticamente desde SIP+). Todos los demás campos son editables y se sincronizan con Excel V56 y Firebase.
+          <b>ID</b> y <b>Tarea</b> son los únicos campos bloqueados (se llenan automáticamente desde SIP+). Todos los demás campos son editables y se sincronizan con Excel V57 y Firebase.
         </div>
         <div style="display:grid;grid-template-columns:120px 1fr 1fr 110px;gap:10px;">
           <div class="field">
@@ -1647,6 +1647,14 @@
               <option value="Sí">Sí</option>
             </select>
           </div>
+          <div class="field">
+            <label for="edTipoCierre">Tipo cierre (Carga manual = C)</label>
+            <select id="edTipoCierre">
+              <option value="">Automático (según bandeja)</option>
+              <option value="Carga manual">Carga manual (Estatus C protegido)</option>
+              <option value="Avanzada manualmente">Avanzada manualmente</option>
+            </select>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;">
           <div class="field">
@@ -1725,7 +1733,7 @@
             <span class="badge b-ok" id="cloudConnState">Conectando...</span>
           </div>
           <div id="cloudActiveInfo" class="notice ok">
-            Conectado automáticamente en doble vía con <b>Excel V56</b> y <b>GitHub Pages</b>. Todo cambio que hagas en Excel (o desde el celular) se sincroniza solo en ~5–15 segundos sin presionar botones.
+            Conectado automáticamente en doble vía con <b>Excel V57</b> y <b>GitHub Pages</b>. Todo cambio que hagas en Excel (o desde el celular) se sincroniza solo en ~5–15 segundos sin presionar botones.
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <button class="btn btn-sm btn-accent" onclick="copyShareLink('client')" title="Copia el enlace público solo lectura para clientes/gerencia (sin login ni opciones técnicas)">🔗 Copiar enlace Público (Clientes)</button>
@@ -1770,14 +1778,14 @@
           </div>
         </div>
 
-        <!-- BLOQUE 3: PUENTE AUTOMÁTICO CON EXCEL V56 (SOLO EN TU PC CON ONEDRIVE) -->
+        <!-- BLOQUE 3: PUENTE AUTOMÁTICO CON EXCEL V57 (SOLO EN TU PC CON ONEDRIVE) -->
         <div style="border:1.5px solid var(--blue);border-radius:10px;padding:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13.5px;color:var(--navy);">🔄 Puente Local de Respaldo con Excel V56 (Opcional · Solo sin internet)</strong>
+            <strong style="font-size:13.5px;color:var(--navy);">🔄 Puente Local de Respaldo con Excel V57 (Opcional · Solo sin internet)</strong>
             <span class="badge b-ok" id="fsConnState">Listo para vincular</span>
           </div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.45;">
-            <b>Excel V56 ya sincroniza directamente con la Nube Firebase</b> (no necesitas vincular nada aquí para que GitHub Pages se actualice solo).
+            <b>Excel V57 ya sincroniza directamente con la Nube Firebase</b> (no necesitas vincular nada aquí para que GitHub Pages se actualice solo).
             Este puente local con <code>BD_Provision_Sync.xlsx</code> queda únicamente como respaldo opcional si trabajas en una red sin acceso a Firebase.
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -2531,6 +2539,10 @@ function getManualesCobrables() {
     .map(m => ({ ...m, pts: valorTareaManualConciliacion(m.tarea || 'Actividad manual') }));
 }
 
+function esCargaManual(r) {
+  return Boolean(r && sinAcentos(r.tipoCierre || '').includes('carga manual'));
+}
+
 function normalizeRecordV46(raw) {
   const rec = { ...raw };
   if (rec.bandeja === 'NO REQUIERE PROVISIÓN' || rec.bandeja === 'Solo avanzar fase') {
@@ -2549,8 +2561,12 @@ function normalizeRecordV46(raw) {
   rec.idSip = getIdSip(rec);
   rec.observaciones = String(rec.observaciones !== undefined ? rec.observaciones : (rec.obs || '')).trim();
   rec.planCert = String(rec.planCert !== undefined ? rec.planCert : (rec.certPlan || '')).trim();
+  const isManualRec = esCargaManual(rec);
   const est = String(rec.estatusTarea || '').trim().toUpperCase();
-  if (est === 'A' || est === 'C') {
+  if (isManualRec) {
+    rec.tipoCierre = 'Carga manual';
+    rec.estatusTarea = 'C';
+  } else if (est === 'A' || est === 'C') {
     rec.estatusTarea = est;
   } else if (rec.bandeja === BAND.CERRADO_SIP) {
     rec.estatusTarea = 'C';
@@ -2564,13 +2580,13 @@ function normalizeRecordV46(raw) {
 
   const hasEnc = Boolean(String(rec.encargado || '').trim());
   const revSi = sinAcentos(rec.revisado) === 'si';
-  if ((rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) && !hasEnc && rec.estatusTarea === 'C' && !revSi) {
+  if (!isManualRec && (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) && !hasEnc && rec.estatusTarea === 'C' && !revSi) {
     rec.finFase = '';
     rec.segCpe = '';
     rec.revisado = 'No';
     rec.fechaRev = '';
     rec.bandeja = esFaseCoreProvision(rec.tarea) ? BAND.CERRADO_SIP : BAND.AVANZAR;
-  } else if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) {
+  } else if (!isManualRec && (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS)) {
     if (!esFaseCoreProvision(rec.tarea)) {
       const tExec = faseCoreDePregunta(rec.tarea);
       if (tExec && sinAcentos(rec.cpe) !== 'no') {
@@ -2594,9 +2610,9 @@ function normalizeRecordV46(raw) {
         rec.fechaRev = '';
       }
     }
-  } else if (rec.bandeja === BAND.CERRADO_SIP && !(esFaseCoreProvision(rec.tarea) || (esFaseDesincRedReing(rec.tarea) && (!String(rec.tipo || '').trim() || esTipoReingenieria(rec.tipo))))) {
+  } else if (!isManualRec && rec.bandeja === BAND.CERRADO_SIP && !(esFaseCoreProvision(rec.tarea) || (esFaseDesincRedReing(rec.tarea) && (!String(rec.tipo || '').trim() || esTipoReingenieria(rec.tipo))))) {
     rec.bandeja = BAND.AVANZAR;
-  } else if (esAbierta(rec) && rec.estatusTarea === 'C' && esFaseMonitoreo(rec.tarea)) {
+  } else if (!isManualRec && esAbierta(rec) && rec.estatusTarea === 'C' && esFaseMonitoreo(rec.tarea)) {
     rec.bandeja = BAND.AVANZAR;
     rec.tipoCierre = 'Avanzar fase';
   }
@@ -3320,6 +3336,7 @@ function grupoCert(r) {
 }
 
 function getTipoCierre(r) {
+  if (esCargaManual(r)) return 'Carga manual';
   if (esProvisionada(r)) return esSegCPE(r) ? 'Seguridad CPE' : 'Aprovisionamiento';
   if (r.bandeja === BAND.CERRADO_SIP) return 'Cerrado en SIP+';
   if (r.bandeja === BAND.AVANZAR) return r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : 'Avanzar fase';
@@ -6050,6 +6067,9 @@ function openEditRecord(clave) {
   if (document.getElementById('edAtp')) {
     document.getElementById('edAtp').value = (r.revisado === 'Sí' || r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si') ? 'Sí' : 'No';
   }
+  if (document.getElementById('edTipoCierre')) {
+    document.getElementById('edTipoCierre').value = esCargaManual(r) ? 'Carga manual' : (r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : '');
+  }
   document.getElementById('edInicioProy').value = String(r.inicioProy || '').slice(0, 10);
   document.getElementById('edFinProy').value = String(r.finProy || '').slice(0, 10);
   document.getElementById('edInicioFase').value = String(r.inicioFase || '').slice(0, 10);
@@ -6134,6 +6154,18 @@ async function saveEditRecord() {
     } else {
       r.fechaRev = '';
       r.atp = (sinAcentos(atpVal) === 'si') ? 'Sí' : 'No';
+    }
+  }
+  const edTcEl = document.getElementById('edTipoCierre');
+  if (edTcEl) {
+    const tcVal = edTcEl.value;
+    if (tcVal === 'Carga manual') {
+      r.tipoCierre = 'Carga manual';
+      r.estatusTarea = 'C';
+    } else if (tcVal === 'Avanzada manualmente') {
+      r.tipoCierre = 'Avanzada manualmente';
+    } else if (esCargaManual(r) || r.tipoCierre === 'Avanzada manualmente') {
+      r.tipoCierre = '';
     }
   }
 
@@ -6798,6 +6830,7 @@ function computeConciliacionData() {
   const detAbiertos = [];
   const allMesSet = new Set([curYM, prevYM]);
   let pendSipCount = 0;
+  let sinCruceCount = 0;
 
   STATE.records.forEach(r => {
     const estU = String(r.estatusTarea || '').trim().toUpperCase() || (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
@@ -6842,7 +6875,11 @@ function computeConciliacionData() {
         if (esWinAtp) e.atp++;
         e.ptsFases += valFase;
         e.pts += valFase + valAtp;
-        detCerrados.push({ r, estU, ym, fcCierre, estT, valFase, esWinAtp, valAtp, atpTxt, pts: valFase + valAtp });
+        const auditoria = esCargaManual(r)
+          ? 'Carga manual'
+          : ((!String(r.tipo || '').trim() || !String(r.encargado || '').trim()) ? 'Sin cruce BANDEJA' : 'Validado');
+        if (auditoria === 'Sin cruce BANDEJA') sinCruceCount++;
+        detCerrados.push({ r, estU, ym, fcCierre, estT, valFase, esWinAtp, valAtp, atpTxt, auditoria, pts: valFase + valAtp });
       }
     } else if (estU !== 'C') {
       if (r.bandeja !== BAND.AVANZAR && (idxC >= 0 || esFasePreguntaCPE(r.tarea) || esFaseMonitoreo(r.tarea) || esFasePreguntaProvision(r.tarea))) {
@@ -6922,7 +6959,7 @@ function computeConciliacionData() {
     targetYM: mode, lblPer, curYM, prevYM, wCore, wAtp, wManDef,
     coreCnt, totCoreCnt, totCorePts, totAtpProy, totAtpPts, totManCnt, totManPts, totGeneral,
     totEnTgt, totFueraTgt, totSinTgt, allMesSet, espList, mesList, manTaskList, openList,
-    detCerrados, detManuales, detAbiertos, pendSipCount
+    detCerrados, detManuales, detAbiertos, pendSipCount, sinCruceCount
   };
 }
 
@@ -7165,17 +7202,18 @@ function renderConciliacion() {
 
   // 2. DETALLE CERRADOS CONCILIABLES
   document.getElementById('concDetTitle').textContent = `2. Detalle de Proyectos Cerrados Conciliables · ${c.lblPer} (${c.detCerrados.length})`;
-  document.getElementById('concDetSub').textContent = `${c.totCoreCnt} fase(s) Core + ${c.totAtpProy} ATP + ${c.totManCnt} Manuales`;
+  document.getElementById('concDetSub').textContent = `${c.totCoreCnt} fase(s) Core + ${c.totAtpProy} ATP + ${c.totManCnt} Manuales` +
+    (c.sinCruceCount > 0 ? ` · ⚠ ${c.sinCruceCount} sin cruce BANDEJA/Tipo` : '');
   document.getElementById('tblConcDetalle').innerHTML = `
     <thead><tr>
       <th class="text-center">ID</th><th>Proyecto</th><th>Tarea</th>
       <th>Especialista</th><th>Bandeja</th><th class="text-center">Inicio Fase/Proy.</th>
       <th class="text-center">Fin Proy./Fase</th><th class="text-center">Mes Cierre</th>
       <th class="text-center">Estado Target</th><th class="text-center">ATP</th>
-      <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Total Act.</th>
+      <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Total Act.</th><th class="text-center">Auditoría</th>
     </tr></thead>
     <tbody>
-      ${c.detCerrados.length === 0 ? '<tr><td colspan="13" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos cerrados conciliables en este período.</td></tr>' :
+      ${c.detCerrados.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos cerrados conciliables en este período.</td></tr>' :
       c.detCerrados.map(d => {
         const r = d.r;
         const urlS = getSipUrl(r);
@@ -7183,6 +7221,11 @@ function renderConciliacion() {
         const atpTag = d.esWinAtp
           ? `<span class="badge b-ok">Sí</span>`
           : (d.atpTxt === 'Sí (en proy.)' ? `<span style="color:var(--muted);font-size:11px;font-style:italic;">Sí (en proy.)</span>` : `No`);
+        const audTag = d.auditoria === 'Carga manual'
+          ? `<span class="badge b-cpe">Carga manual</span>`
+          : (d.auditoria === 'Sin cruce BANDEJA'
+            ? `<span class="badge b-proc">Sin cruce BANDEJA</span>`
+            : `<span class="badge b-ok">Validado</span>`);
         return `<tr>
           <td class="text-center"><a class="link-sip" href="${urlS}" target="_blank">${esc(getIdSip(r) || '—')}</a></td>
           <td><a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></td>
@@ -7197,6 +7240,7 @@ function renderConciliacion() {
           <td class="text-center">${fmtN(d.valFase)}</td>
           <td class="text-center">${fmtN(d.valAtp)}</td>
           <td class="text-center font-bold">${fmtN(d.pts)}</td>
+          <td class="text-center">${audTag}</td>
         </tr>`;
       }).join('')}
     </tbody>`;
@@ -7357,10 +7401,10 @@ function exportConciliacionXlsx() {
   c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, Number(e.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rEsp), 'Cerrados_Especialista');
 
-  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Total Act.']];
+  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Total Act.', 'Auditoría']];
   c.detCerrados.forEach(d => {
     const r = d.r;
-    rDetC.push([getIdSip(r), r.proyecto, r.tarea, 'C', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, r.inicioProy, getFechaCierreEfectiva(r), d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '', d.estT, d.atpTxt, d.valFase, d.valAtp, Number(d.pts.toFixed(2))]);
+    rDetC.push([getIdSip(r), r.proyecto, r.tarea, 'C', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, r.inicioProy, getFechaCierreEfectiva(r), d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '', d.estT, d.atpTxt, d.valFase, d.valAtp, Number(d.pts.toFixed(2)), d.auditoria || 'Validado']);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDetC), 'Detalle_Cerrados');
 
@@ -7828,7 +7872,7 @@ function extractMetaFromConfigSheet(wb) {
     ['Target_Desinc', tMap.desinc],
     ['Dias_Seguimiento', diasSeg],
     ['URL_Base_SIP', urlBase],
-    ['Version_Excel', 'V56']
+    ['Version_Excel', 'V57']
   ];
   if (hasWeights) {
     params.push(
@@ -8221,7 +8265,7 @@ function buildExportWorkbook() {
     ['Dias_Seguimiento', STATE.meta.diasSeg || 2],
     ['URL_Base_SIP', STATE.meta.urlBase || ''],
     ['Fecha_Corte', nowStamp().slice(0, 16)],
-    ['Version_Excel', 'V56-Web']
+    ['Version_Excel', 'V57-Web']
   ];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
@@ -8282,7 +8326,7 @@ function exportWorkbookXlsx() {
   const wb = buildExportWorkbook();
   const fname = FS_DEFAULT_FILENAME;
   XLSX.writeFile(wb, fname);
-  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V56)`);
+  showToast(`⬇ Descargado ${fname} (listo para sincronizar en Excel V57)`);
 }
 
 // =============================================================================
@@ -8603,7 +8647,7 @@ function buildCloudPayload() {
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V56-Live'
+    version: 'V57-Live'
   };
 }
 
@@ -9378,7 +9422,7 @@ function updateFsModalUI() {
       st.textContent = STATE.fs.pendingWrite ? 'Reintentando Excel...' : 'Puente activo';
       st.className = 'badge ' + (STATE.fs.pendingWrite ? 'b-proc' : 'b-ok');
       info.className = STATE.fs.pendingWrite ? 'notice warn' : 'notice ok';
-      info.innerHTML = `<b>Puente activo:</b> ${esc(STATE.fs.fileName)} · Sincronizando en doble vía con la Nube y Excel V56.`;
+      info.innerHTML = `<b>Puente activo:</b> ${esc(STATE.fs.fileName)} · Sincronizando en doble vía con la Nube y Excel V57.`;
       if (banner) banner.classList.add('hidden');
     }
     btnUn.classList.remove('hidden'); btnUn.textContent = 'Desvincular';
@@ -9392,7 +9436,7 @@ function updateFsModalUI() {
     btnTopRe.classList.add('hidden');
     btnModRe.classList.remove('hidden'); btnModRe.textContent = `🔄 Reconectar ${sName}`;
     if (banner && bannerMsg && btnBanner && btnAuth) {
-      bannerMsg.innerHTML = `Puente de Excel V56 disponible en este PC: <b>${esc(sName)}</b>`;
+      bannerMsg.innerHTML = `Puente de Excel V57 disponible en este PC: <b>${esc(sName)}</b>`;
       btnBanner.textContent = `🔄 Reconectar con ${sName}`;
       btnBanner.classList.remove('hidden');
       btnAuth.classList.toggle('hidden', !STATE.fs.permBlocked);
