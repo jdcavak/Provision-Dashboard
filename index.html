@@ -3690,8 +3690,9 @@ function populateFilterSelects() {
       aEl.value = sortedY.includes(prevY) ? prevY : ym.slice(0, 4);
     }
   };
-  initPeriodControls(STATE.cerradosPer, 'cerFecha', 'cerMes', 'cerAnio', esCerrada);
-  initPeriodControls(STATE.abiertosPer, 'abFecha', 'abMes', 'abAnio', esAbierta);
+  const tipoByPkSel = buildProyTipoMap(STATE.records);
+  initPeriodControls(STATE.cerradosPer, 'cerFecha', 'cerMes', 'cerAnio', r => esCerrada(r, tipoByPkSel));
+  initPeriodControls(STATE.abiertosPer, 'abFecha', 'abMes', 'abAnio', r => esAbierta(r));
 }
 
 function setTheme(theme) {
@@ -4199,9 +4200,10 @@ function renderAll() {
 }
 
 function updateBadges() {
-  const abiertos = STATE.records.filter(esAbierta);
-  const cerrados = STATE.records.filter(esCerrada);
-  const aprov = STATE.records.filter(esProvisionada);
+  const tipoByPk = buildProyTipoMap(STATE.records);
+  const abiertos = STATE.records.filter(r => esAbierta(r));
+  const cerrados = STATE.records.filter(r => esCerrada(r, tipoByPk));
+  const aprov = STATE.records.filter(r => esProvisionada(r));
   const avz = STATE.records.filter(r => r.bandeja === BAND.AVANZAR);
   const segs = getSeguimientosList('PEND', '', '');
   const asigDia = getAsignadasDelDiaRaw(aDiaHabilLaboralISO(STATE.asigDate) || todayBusinessISO());
@@ -4641,7 +4643,8 @@ function tipoElegibleAsignadasDelDia(r, tipoByPk) {
   if (esFasePreguntaProvision(r.tarea)) return 1;
   if (esFasePreguntaDesinc(r.tarea)) {
     const pk = getProjectKey(r) || normClave(r.clave);
-    const tp = sinAcentos((tipoByPk && tipoByPk.get(pk)) || r.tipo || '');
+    const hasTipoMap = Boolean(tipoByPk && typeof tipoByPk.get === 'function');
+    const tp = sinAcentos((hasTipoMap && tipoByPk.get(pk)) || r.tipo || '');
     if (tp.includes('reingenier')) return 1;
   }
   return 0;
@@ -6678,7 +6681,8 @@ function indiceCoreConciliacionRec(r, tipoByPk) {
   const idx = indiceCoreConciliacion(r.tarea);
   if (idx >= 0 && idx <= 3) return idx;
   const pk = getProjectKey(r);
-  const tipoEff = esTipoReingenieria(r.tipo) ? String(r.tipo || '').trim() : ((pk && tipoByPk && tipoByPk.get(pk)) || String(r.tipo || '').trim());
+  const hasTipoMap = Boolean(tipoByPk && typeof tipoByPk.get === 'function');
+  const tipoEff = esTipoReingenieria(r.tipo) ? String(r.tipo || '').trim() : ((pk && hasTipoMap && tipoByPk.get(pk)) || String(r.tipo || '').trim());
   if (idx === 4) {
     return (!tipoEff || esTipoReingenieria(tipoEff)) ? 4 : -1;
   }
@@ -8630,14 +8634,35 @@ function getCloudStampUrl(fullUrl) {
   return '';
 }
 
+function buildLiveRecordKeySet(records) {
+  const set = new Set();
+  (records || []).forEach(r => {
+    if (!r) return;
+    const ck = normClave(r.clave);
+    if (ck) set.add(ck);
+    const idS = getIdSip(r);
+    const tNorm = normalizarTareaOficial(r.tarea || '');
+    if (idS && tNorm) set.add(normClave(`${idS}|${esqueleto(tNorm)}`));
+  });
+  return set;
+}
+
 function buildCloudPayload() {
   const stamp = nowStamp();
+  const liveKeys = buildLiveRecordKeySet(STATE.records);
+  if (liveKeys.size > 0 && STATE.deletedRecordKeys.size > 0) {
+    let purged = false;
+    liveKeys.forEach(k => {
+      if (STATE.deletedRecordKeys.delete(k)) purged = true;
+    });
+    if (purged) persistDeletedRecordKeys();
+  }
   return {
     records: STATE.records.map(normalizeRecordV46),
     events: STATE.events,
     manualActivities: STATE.manualActivities || [],
     deletedManualIds: [...STATE.deletedManualIds].slice(-300),
-    deletedRecordKeys: [...STATE.deletedRecordKeys].slice(-300),
+    deletedRecordKeys: [...STATE.deletedRecordKeys].filter(k => !liveKeys.has(normClave(k))).slice(-300),
     monthlyHistory: STATE.monthlyHistory || [],
     meta: {
       ...STATE.meta,
@@ -8647,7 +8672,7 @@ function buildCloudPayload() {
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V57-Live'
+    version: 'V58-Live'
   };
 }
 
@@ -8840,29 +8865,33 @@ async function cloudPullNow(showNotif = false, forceFull = false) {
       persistDeletedManualIds();
     }
 
-    // Fusionar tombstones de BD_Proyectos (unión con tombstones locales para no perder eliminaciones pendientes)
+    const isFirstLoad = !STATE.cloud.connected && !STATE.fs.handle;
+    const remoteRecordsArr = Array.isArray(data.records) ? data.records : [];
+    const liveRemoteKeys = buildLiveRecordKeySet(remoteRecordsArr);
+
+    // Fusionar tombstones de BD_Proyectos excluyendo registros vivos en la nube (evita ocultar/borrar filas activas)
+    if (isFirstLoad && liveRemoteKeys.size > 0 && STATE.deletedRecordKeys.size > 0) {
+      liveRemoteKeys.forEach(k => STATE.deletedRecordKeys.delete(k));
+    }
     if (Array.isArray(data.deletedRecordKeys)) {
       const remDel = new Set(STATE.deletedRecordKeys);
       data.deletedRecordKeys.forEach(rk => {
         const k = normClave(rk);
-        if (k) remDel.add(k);
+        if (k && !liveRemoteKeys.has(k)) remDel.add(k);
       });
-      if (Array.isArray(data.records)) {
-        data.records.forEach(r => {
-          const rk = normClave(r.clave);
-          if (!STATE.deletedRecordKeys.has(rk)) remDel.delete(rk);
-        });
-      }
+      liveRemoteKeys.forEach(k => {
+        if (!STATE.deletedRecordKeys.has(k)) remDel.delete(k);
+      });
       STATE.deletedRecordKeys = remDel;
       persistDeletedRecordKeys();
-    } else if (Array.isArray(data.records)) {
-      data.records.forEach(r => STATE.deletedRecordKeys.delete(normClave(r.clave)));
+    } else if (remoteRecordsArr.length > 0) {
+      liveRemoteKeys.forEach(k => STATE.deletedRecordKeys.delete(k));
       persistDeletedRecordKeys();
     }
 
     const remoteStamp = data.publishedAt || (data.meta && data.meta.fechaCorte) || nowStamp();
     const incomingPayload = {
-      records: Array.isArray(data.records) ? data.records : [],
+      records: remoteRecordsArr,
       events: Array.isArray(data.events) ? data.events : [],
       manualActivities: Array.isArray(data.manualActivities) ? data.manualActivities : [],
       monthlyHistory: Array.isArray(data.monthlyHistory) ? data.monthlyHistory : [],
@@ -8874,7 +8903,6 @@ async function cloudPullNow(showNotif = false, forceFull = false) {
       }
     };
 
-    const isFirstLoad = !STATE.cloud.connected && !STATE.fs.handle;
     STATE.cloud.lastPublishedAt = remoteStamp;
     STATE.cloud.connected = true;
     STATE.cloud.lastError = '';
