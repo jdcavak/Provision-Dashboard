@@ -728,8 +728,8 @@
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">04 · % Global de Proyectos (15d) vs. Días en Provisión y % Peso</span>
-            <span class="chart-sub">Barras: Días en Provisión (FECHA_INICIO → cierre) vs. Global Proy. (FECHA_REGISTRO → cierre) · Líneas: % Global (≤15d) y % Peso Provisión</span>
+            <span class="chart-title">04 · Días en Provisión vs. Global de Proyectos (d. háb.)</span>
+            <span class="chart-sub">Comparativa mensual en días hábiles: Días en Provisión (FECHA_INICIO → cierre) vs. Global Proy. (FECHA_REGISTRO → cierre)</span>
           </div>
           <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
         </div>
@@ -4532,23 +4532,17 @@ function renderResumenCharts() {
     options: ttmMesOpts
   });
 
-  // 04. % Global de Proyectos (15d) vs Días en Provisión (d. háb.) + Tiempo Global + % Peso Provisión
+  // 04. Días en Provisión vs. Global de Proyectos (solo en días hábiles)
   const provOpts = baseOpts(false, false);
+  provOpts.scales.y.beginAtZero = true;
   provOpts.scales.y.ticks.precision = 1;
-  provOpts.scales.y1 = {
-    position: 'right',
-    min: 0,
-    max: 100,
-    ticks: { color: amber, callback: v => `${v}%`, font: { size: 11 } },
-    grid: { drawOnChartArea: false }
-  };
+  provOpts.scales.y.ticks.callback = v => `${v}d`;
   provOpts.plugins.tooltip = {
     callbacks: {
       label: ctx => {
         const val = ctx.parsed.y;
         if (val === null || val === undefined) return `${ctx.dataset.label}: —`;
-        const suf = ctx.dataset.yAxisID === 'y1' ? '%' : ' d.h.';
-        return `${ctx.dataset.label}: ${Number(val).toFixed(1)}${suf}`;
+        return `${ctx.dataset.label}: ${Number(val).toFixed(1)} d. háb.`;
       }
     }
   };
@@ -4558,9 +4552,7 @@ function renderResumenCharts() {
       labels: msLabels,
       datasets: [
         { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4, yAxisID: 'y' },
-        { label: 'Global Proy. (FECHA_REGISTRO → Fin · d.h.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4, yAxisID: 'y' },
-        { label: '% Global de Proyectos (≤15d)', data: ms12.map(x => x.efTtm15 !== null ? Number((x.efTtm15 * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' },
-        { label: '% Peso Provisión (Prov./Global)', data: ms12.map(x => x.provShare !== null ? Number((x.provShare * 100).toFixed(1)) : null), type: 'line', borderColor: '#0d9488', backgroundColor: '#0d9488', borderWidth: 2.5, borderDash: [5, 4], pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
+        { label: 'Global Proy. (FECHA_REGISTRO → Fin · d.h.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4, yAxisID: 'y' }
       ]
     },
     options: provOpts
