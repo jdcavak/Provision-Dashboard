@@ -728,8 +728,8 @@
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">04 · % Global de Proyectos (15d) vs. Días en Provisión (Mensual)</span>
-            <span class="chart-sub">% Global de Proyectos (FECHA_REGISTRO → Fin proyecto ≤15d) y comparativa Tiempo Global (d) vs. Días en Provisión (d. háb.)</span>
+            <span class="chart-title">04 · % Global de Proyectos (15d) vs. Días en Provisión y % Peso</span>
+            <span class="chart-sub">Barras: Días en Provisión (FECHA_INICIO → cierre) vs. Global Proy. (FECHA_REGISTRO → cierre) · Líneas: % Global (≤15d) y % Peso Provisión</span>
           </div>
           <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
         </div>
@@ -4234,6 +4234,9 @@ function getFilteredMetrics() {
     const closedFuera = lv ? lv.closedQuem : (sv ? sv.ttmQuem : 0);
     const enEsperaM = ym === refYM ? kEspCli : (sv ? sv.pausadosCli : 0);
     const evalM = closedEn + closedFuera;
+    const e2eAvgM = e2eCntM > 0 ? e2eSumM / e2eCntM : null;
+    const provAvgM = provCntM > 0 ? provSumM / provCntM : null;
+    const provShareM = (e2eAvgM !== null && e2eAvgM > 0 && provAvgM !== null) ? Math.min(1, provAvgM / e2eAvgM) : null;
     return {
       ym, year: ym.slice(0, 4),
       label: getMonthLabel(ym),
@@ -4245,10 +4248,11 @@ function getFilteredMetrics() {
       ttm15En: ttm15EnM, ttm15Fu: ttm15FuM,
       efTtm15: eval15M > 0 ? ttm15EnM / eval15M : null,
       e2eSum: e2eSumM, e2eCnt: e2eCntM,
-      e2eAvg: e2eCntM > 0 ? e2eSumM / e2eCntM : null,
+      e2eAvg: e2eAvgM,
       enEspera: enEsperaM,
       provSum: provSumM, provCnt: provCntM,
-      provAvg: provCntM > 0 ? provSumM / provCntM : null
+      provAvg: provAvgM,
+      provShare: provShareM
     };
   });
 
@@ -4287,6 +4291,9 @@ function getFilteredMetrics() {
     diasHabPer, promDiaPer,
     cumplNum, cumplDen, cumplPct,
     provAvg: provCntPer > 0 ? provSumPer / provCntPer : null, provCnt: provCntPer,
+    provSharePer: (perE2ECnt > 0 && provCntPer > 0 && (perE2ESum / perE2ECnt) > 0)
+      ? Math.min(1, (provSumPer / provCntPer) / (perE2ESum / perE2ECnt))
+      : null,
     abTot, abEnTgt, abRiesgo, abFuTgt, abSinFecha, abFuTtm15, abEsperaTot: kEspCli,
     kEnProc, kEspCpe, kSoloAvz, motivosEspera,
     diasHabMes, mesTotChart, ritmoMesChart,
@@ -4405,7 +4412,9 @@ function renderResumen() {
       `${m.perTot} cerr. en ${m.diasHabPer} d. háb.`, 'var(--navy)'),
     kpiHTML('06', '% Global de Proyectos', pct(m.efTtm15),
       (m.e2eAvgPer !== null || m.provAvg !== null)
-        ? `Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'} vs. Días Prov.: ${m.provAvg !== null ? m.provAvg.toFixed(1)+'d' : '—'}`
+        ? (m.e2eAvgPer !== null && m.provAvg !== null
+            ? `Global: ${m.e2eAvgPer.toFixed(1)}d · Prov.: ${m.provAvg.toFixed(1)}d (${m.provSharePer !== null ? (m.provSharePer * 100).toFixed(1) + '%' : '—'})`
+            : `Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'} vs. Días Prov.: ${m.provAvg !== null ? m.provAvg.toFixed(1)+'d' : '—'}`)
         : `FECHA_REGISTRO → Fin proyecto (≤15d)`, 'var(--steel)')
   ];
   document.getElementById('kpiBand1').innerHTML = b1.join('');
@@ -4523,7 +4532,7 @@ function renderResumenCharts() {
     options: ttmMesOpts
   });
 
-  // 04. % Global de Proyectos (15d) vs Días en Provisión (d. háb.) + Tiempo Global
+  // 04. % Global de Proyectos (15d) vs Días en Provisión (d. háb.) + Tiempo Global + % Peso Provisión
   const provOpts = baseOpts(false, false);
   provOpts.scales.y.ticks.precision = 1;
   provOpts.scales.y1 = {
@@ -4533,6 +4542,16 @@ function renderResumenCharts() {
     ticks: { color: amber, callback: v => `${v}%`, font: { size: 11 } },
     grid: { drawOnChartArea: false }
   };
+  provOpts.plugins.tooltip = {
+    callbacks: {
+      label: ctx => {
+        const val = ctx.parsed.y;
+        if (val === null || val === undefined) return `${ctx.dataset.label}: —`;
+        const suf = ctx.dataset.yAxisID === 'y1' ? '%' : ' d.h.';
+        return `${ctx.dataset.label}: ${Number(val).toFixed(1)}${suf}`;
+      }
+    }
+  };
   makeChart('chE2eMes', {
     type: 'bar',
     data: {
@@ -4540,7 +4559,8 @@ function renderResumenCharts() {
       datasets: [
         { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4, yAxisID: 'y' },
         { label: 'Global Proy. (FECHA_REGISTRO → Fin · d.h.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4, yAxisID: 'y' },
-        { label: '% Global de Proyectos (≤15d)', data: ms12.map(x => x.efTtm15 !== null ? Number((x.efTtm15 * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
+        { label: '% Global de Proyectos (≤15d)', data: ms12.map(x => x.efTtm15 !== null ? Number((x.efTtm15 * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' },
+        { label: '% Peso Provisión (Prov./Global)', data: ms12.map(x => x.provShare !== null ? Number((x.provShare * 100).toFixed(1)) : null), type: 'line', borderColor: '#0d9488', backgroundColor: '#0d9488', borderWidth: 2.5, borderDash: [5, 4], pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
       ]
     },
     options: provOpts
@@ -4675,6 +4695,7 @@ function renderResumenTables(m) {
     const promD = acc.dHab > 0 ? acc.cerr / acc.dHab : 0;
     const eAvg = acc.e2eCnt > 0 ? acc.e2eSum / acc.e2eCnt : null;
     const pAvg = acc.provCnt > 0 ? acc.provSum / acc.provCnt : null;
+    const pShare = (eAvg !== null && eAvg > 0 && pAvg !== null) ? Math.min(1, pAvg / eAvg) : null;
     const st = isGrand ? 'style="background:#1b365d;color:#fff;"' : '';
     const tdCls = isGrand ? 'style="color:#fff;"' : '';
     return `<tr class="row-total" ${st}>
@@ -4689,6 +4710,7 @@ function renderResumenTables(m) {
       <td class="text-center" ${tdCls}>${fmtPct(ef15)}</td>
       <td class="text-center" ${tdCls}>${fmtDec(eAvg)}</td>
       <td class="text-center" ${tdCls}>${fmtDec(pAvg)}</td>
+      <td class="text-center" ${tdCls}>${fmtPct(pShare)}</td>
       <td class="text-center" ${tdCls}>${acc.esp}</td>
     </tr>`;
   };
@@ -4706,6 +4728,9 @@ function renderResumenTables(m) {
     const ef15Badge = ms.efTtm15 === null
       ? '—'
       : `<span class="badge ${ms.efTtm15 >= 0.8 ? 'b-ok' : (ms.efTtm15 >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTtm15)}</span>`;
+    const shareBadge = ms.provShare === null
+      ? '—'
+      : `<span class="badge b-cpe">${fmtPct(ms.provShare)}</span>`;
     rowsHistHTML.push(`<tr ${isRef ? 'style="background:rgba(37,99,235,0.06);font-weight:600;"' : ''}>
       <td class="font-bold">${esc(ms.label)}${isRef ? ' <span class="badge b-cpe" style="font-size:10px;">Actual</span>' : ''}</td>
       <td class="text-center font-bold">${ms.totalProd}</td>
@@ -4718,6 +4743,7 @@ function renderResumenTables(m) {
       <td class="text-center">${ef15Badge}</td>
       <td class="text-center font-bold">${fmtDec(ms.e2eAvg)}</td>
       <td class="text-center font-bold">${fmtDec(ms.provAvg)}</td>
+      <td class="text-center">${shareBadge}</td>
       <td class="text-center">${ms.enEspera}</td>
     </tr>`);
     [yAcc, gAcc].forEach(acc => {
@@ -4741,9 +4767,9 @@ function renderResumenTables(m) {
         <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
         <th class="text-center">% Target</th><th class="text-center">% Global Proy.</th>
         <th class="text-center">Global Proy. (d)</th><th class="text-center">Días Prov. (d)</th>
-        <th class="text-center">En Espera</th>
+        <th class="text-center">% Peso Prov.</th><th class="text-center">En Espera</th>
       </tr></thead>
-      <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="12" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
+      <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="13" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
   }
 }
 
@@ -4756,7 +4782,7 @@ function copyResultadosMensuales() {
     `Resultados Mensuales · Producción, Target (Ejec.) y TTM 15d Global · Corte ${nowStamp()}`,
     '',
     ...listM.map(ms =>
-      `• ${ms.label}: Cerradas ${ms.totalProd} | Subactividades ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | % Global Proy.: ${pct(ms.efTtm15)} (Global: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} | Espera: ${ms.enEspera}`
+      `• ${ms.label}: Cerradas ${ms.totalProd} | Subactividades ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | % Global Proy.: ${pct(ms.efTtm15)} (Global: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} (Peso: ${pct(ms.provShare)}) | Espera: ${ms.enEspera}`
     )
   ].join('\n');
   navigator.clipboard.writeText(lines)
@@ -8430,7 +8456,7 @@ function copyExecutiveSummary() {
     m.cumplPct !== null ? `• % Cumplimiento (Realizadas vs Planificadas): ${(m.cumplPct * 100).toFixed(1)}% (${m.cumplNum}/${m.cumplDen})` : '',
     m.efTgtCerr !== null ? `• Efectividad Target Cerradas (solo ejecución): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
     m.efTtm15 !== null ? `• % Global de Proyectos (FECHA_REGISTRO -> Fin proyecto · 15d): ${(m.efTtm15 * 100).toFixed(1)}% (${m.perTtm15En} En tiempo | ${m.perTtm15Fu} Fuera · Prom. Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'})` : '',
-    m.provAvg !== null ? `• Días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)` : '',
+    m.provAvg !== null ? `• Días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)${m.provSharePer !== null ? ` | Peso Provisión: ${(m.provSharePer * 100).toFixed(1)}%` : ''}` : '',
     espLine ? `• Por especialista: ${espLine}` : '',
     `• Actividades Abiertas (${m.abTot}): En proceso: ${m.kEnProc} | Req. seg. CPE?: ${m.kEspCpe} | En Target (ejec.): ${m.abEnTgt} | Fuera Target (ejec.): ${m.abFuTgt} | Fuera TTM 15d: ${m.abFuTtm15}`,
     `• Proyectos en Espera (${m.abEsperaTot}): Cli:${mot['Cliente']||0} | TX:${mot['TX']||0} | Contr:${mot['Contratista']||0} | FoA:${mot['FoA']||0} | Lider GDP:${mot['Lider GDP']||0}`
