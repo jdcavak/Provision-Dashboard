@@ -2684,10 +2684,65 @@ function getManualesCobrables() {
     .map(m => ({ ...m, pts: valorTareaManualConciliacion(m.tarea || 'Actividad manual') }));
 }
 
-function getManualesDescuento() {
+function buildCerradasConciliablesMap(records = STATE.records, tipoByPk = null) {
+  const map = new Map();
+  const tpMap = tipoByPk || buildProyTipoMap(records);
+  const wCore = getConcWeightsArr();
+  (records || []).forEach(r => {
+    if (!esCerradaConciliable(r, tpMap)) return;
+    const pk = getProjectKey(r) || String(r.proyecto || '').trim().toUpperCase();
+    const tNorm = normalizarTareaOficial(r.tarea);
+    const sig = (pk && tNorm) ? `${pk}|${esqueleto(tNorm)}`.toUpperCase() : '';
+    if (!sig || map.has(sig)) return;
+    const idxC = indiceCoreConciliacionRec(r, tpMap);
+    const dtCierre = String(getFechaCierreUnificada(r) || '').slice(0, 10);
+    const ym = /^\d{4}-\d{2}-\d{2}$/.test(dtCierre) ? dtCierre.slice(0, 7) : '';
+    map.set(sig, {
+      rec: r,
+      dtCierre,
+      ym,
+      enc: String(r.encargado || '').trim() || '(en blanco)',
+      valFase: idxC >= 0 ? Number(wCore[idxC] || 0) : valorTareaManualConciliacion(r.tarea || 'Actividad manual'),
+      cliente: String(r.cliente || '').trim(),
+      servicio: String(r.servicio || '').trim(),
+      region: String(r.region || '').trim()
+    });
+  });
+  return map;
+}
+
+function getManualesDescuento(records = STATE.records, tipoByPk = null) {
+  const cerrMap = buildCerradasConciliablesMap(records, tipoByPk);
+  const usedSig = new Set();
   return dedupManualActivities(STATE.manualActivities)
     .filter(m => sinAcentos(m.cobro).includes('no cobrar') && sinAcentos(m.estado) !== 'descartada')
-    .map(m => ({ ...m, pts: valorTareaManualConciliacion(m.tarea || 'Actividad manual') }));
+    .map(m => {
+      const tNom = m.tarea || 'Actividad manual';
+      const pk = getProjectKey({ proyecto: m.proyecto, idSip: m.idSip, clave: m.proyecto }) ||
+        String(m.proyecto || '').trim().toUpperCase();
+      const kSig = (pk && tNom) ? `${pk}|${esqueleto(normalizarTareaOficial(tNom))}`.toUpperCase() : '';
+      let aplicaDesc = false;
+      let hit = null;
+      if (kSig && cerrMap.has(kSig) && !usedSig.has(kSig)) {
+        hit = cerrMap.get(kSig);
+        usedSig.add(kSig);
+        aplicaDesc = true;
+      }
+      const ptsRef = aplicaDesc ? hit.valFase : valorTareaManualConciliacion(tNom);
+      return {
+        ...m,
+        aplicaDesc,
+        estadoDesc: aplicaDesc ? 'Aplicado (Cerrado SIP+)' : 'Ya excluida (0 pts)',
+        fechaEfectiva: (aplicaDesc && hit.dtCierre) ? hit.dtCierre : m.fecha,
+        ymEfectivo: (aplicaDesc && hit.ym) ? hit.ym : String(m.fecha || '').slice(0, 7),
+        encEfectivo: aplicaDesc ? hit.enc : (String(m.asignado || '').trim() || '(en blanco)'),
+        clienteEff: String(m.cliente || '').trim() || (hit ? hit.cliente : ''),
+        servicioEff: String(m.servicio || '').trim() || (hit ? hit.servicio : ''),
+        regionEff: String(m.region || '').trim() || (hit ? hit.region : ''),
+        ptsRef,
+        pts: aplicaDesc ? hit.valFase : 0
+      };
+    });
 }
 
 function esCargaManual(r) {
@@ -4096,15 +4151,16 @@ function getFilteredMetrics() {
       eM.concPts += m.pts;
     }
   });
-  getManualesDescuento().forEach(m => {
-    if ((fEnc && m.asignado !== fEnc) || (fReg && m.region !== fReg) || (fSrv && m.servicio !== fSrv)) return;
-    const ymM = String(m.fecha || '').slice(0, 7);
+  getManualesDescuento(STATE.records, tipoByPk).forEach(m => {
+    if (!m.aplicaDesc) return;
+    if ((fEnc && m.encEfectivo !== fEnc) || (fReg && m.regionEff !== fReg) || (fSrv && m.servicioEff !== fSrv)) return;
+    const ymM = String(m.ymEfectivo || '').slice(0, 7);
     if (ymM) ensureYM(ymM).concPts -= m.pts;
-    if (matchPeriod(m.fecha)) {
+    if (matchPeriod(m.fechaEfectiva)) {
       perDescCnt++;
       perDescPts += m.pts;
       perConcPts -= m.pts;
-      const eM = ensureEsp(m.asignado) || (sinEspUsed = true, sinEspObj);
+      const eM = ensureEsp(m.encEfectivo === '(en blanco)' ? '' : m.encEfectivo) || (sinEspUsed = true, sinEspObj);
       eM.concPts -= m.pts;
     }
   });
@@ -4971,7 +5027,7 @@ function renderClientDailyResumenCard() {
       }).join('');
 }
 
-function getManualesPlanificacionEnRango(iniISO, finISO) {
+function getManualesPlanificacionEnRango(iniISO, finISO, plannedPkSet = null) {
   let manPlusPlan = 0, manPlusEjec = 0, noCobrar = 0;
   dedupManualActivities(STATE.manualActivities || []).forEach(m => {
     if (sinAcentos(m.estado) === 'descartada') return;
@@ -4980,7 +5036,9 @@ function getManualesPlanificacionEnRango(iniISO, finISO) {
     if ((iniISO && f < iniISO) || (finISO && f > finISO)) return;
     const cob = sinAcentos(m.cobro);
     if (cob.includes('no cobrar')) {
-      noCobrar++;
+      const pk = (getProjectKey({ proyecto: m.proyecto, idSip: m.idSip, clave: m.proyecto }) ||
+        String(m.proyecto || '').trim()).toUpperCase();
+      if (!plannedPkSet || (pk && plannedPkSet.has(pk))) noCobrar++;
     } else if (cob === 'cobro manual' && !esCargaProyectoInstalacion(m.cargaProyecto)) {
       manPlusPlan++;
       if (sinAcentos(m.estado) === 'completada') manPlusEjec++;
@@ -5069,9 +5127,11 @@ function computePlanificacionResumen() {
 
   const evalRange = (label, loISO, hiISO, isHighlight = false) => {
     let planBase = 0, ejecBase = 0, enTgt = 0, fuTgt = 0;
+    const plannedPkSet = new Set();
     dayMap.forEach((best, dISO) => {
       if (dISO >= loISO && dISO <= hiISO) {
-        best.forEach(v => {
+        best.forEach((v, kPk) => {
+          plannedPkSet.add(String(kPk || '').toUpperCase());
           planBase++;
           if (v.esDone) ejecBase++;
           if (v.isEnT) enTgt++;
@@ -5079,7 +5139,7 @@ function computePlanificacionResumen() {
         });
       }
     });
-    const man = getManualesPlanificacionEnRango(loISO, hiISO);
+    const man = getManualesPlanificacionEnRango(loISO, hiISO, plannedPkSet);
     const planNeto = Math.max(0, planBase + man.manPlusPlan - man.noCobrar);
     const ejecNeto = Math.max(0, ejecBase + man.manPlusEjec - man.noCobrar);
     return {
@@ -5140,8 +5200,9 @@ function renderAsignadasDelDia() {
     return true;
   });
 
+  const rawPlannedPks = new Set(rawList.map(r => String(getProjectKey(r) || normClave(r.clave) || '').toUpperCase()));
   const manDia = (!fEnc && !fEst && !q)
-    ? getManualesPlanificacionEnRango(fecha, fecha)
+    ? getManualesPlanificacionEnRango(fecha, fecha, rawPlannedPks)
     : { manPlusPlan: 0, manPlusEjec: 0, noCobrar: 0 };
   const baseTot = filtered.length;
   const baseProv = filtered.filter(esProvisionada).length;
@@ -7445,24 +7506,28 @@ function computeConciliacionData() {
     }
   });
 
-  // Pasada 4: descontar "No cobrar en conciliación" (activas o completadas; no Descartada)
-  getManualesDescuento().forEach(m => {
-    const ymD = String(m.fecha || '').slice(0, 7);
-    if (ymD && /^\d{4}-\d{2}$/.test(ymD)) {
-      allMesSet.add(ymD);
-      if (!dMes.has(ymD)) dMes.set(ymD, { ym: ymD, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
-      const mb = dMes.get(ymD);
-      mb.descCnt++;
-      mb.descPts += m.pts;
-      mb.pts -= m.pts;
-    }
-    if (cumplePeriodoConc(m.fecha, mode)) {
-      totDescCnt++;
-      totDescPts += m.pts;
-      const e = ensureEspC(m.asignado);
-      e.descCnt++;
-      e.descPts += m.pts;
-      e.pts -= m.pts;
+  // Pasada 4: evaluar "No cobrar en conciliación" (Opción A: solo descuenta cuando la fase ya cerró en SIP+ conciliable)
+  getManualesDescuento(STATE.records, tipoByPk).forEach(m => {
+    if (m.aplicaDesc) {
+      const ymD = String(m.ymEfectivo || '').slice(0, 7);
+      if (ymD && /^\d{4}-\d{2}$/.test(ymD)) {
+        allMesSet.add(ymD);
+        if (!dMes.has(ymD)) dMes.set(ymD, { ym: ymD, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
+        const mb = dMes.get(ymD);
+        mb.descCnt++;
+        mb.descPts += m.pts;
+        mb.pts -= m.pts;
+      }
+      if (cumplePeriodoConc(m.fechaEfectiva, mode)) {
+        totDescCnt++;
+        totDescPts += m.pts;
+        const e = ensureEspC(m.encEfectivo);
+        e.descCnt++;
+        e.descPts += m.pts;
+        e.pts -= m.pts;
+        detDescuentos.push(m);
+      }
+    } else if (cumplePeriodoConc(m.fechaEfectiva, mode)) {
       detDescuentos.push(m);
     }
   });
@@ -7810,25 +7875,29 @@ function renderConciliacion() {
     }
   }
 
-  // 2C. DESCUENTOS · NO COBRAR EN CONCILIACIÓN
+  // 2C. DESCUENTOS Y EXCLUSIONES · NO COBRAR EN CONCILIACIÓN
   const cardDesc = document.getElementById('cardConcDescuentos');
   if (cardDesc) {
     cardDesc.classList.toggle('hidden', c.detDescuentos.length === 0);
     if (c.detDescuentos.length > 0) {
-      document.getElementById('concDescTitle').textContent = `2C. Descuentos · No cobrar en conciliación · ${c.lblPer} (-${c.detDescuentos.length} act. / -${fmtN(c.totDescPts)} pts)`;
+      const appliedCnt = c.detDescuentos.filter(m => m.aplicaDesc).length;
+      const exclCnt = c.detDescuentos.length - appliedCnt;
+      document.getElementById('concDescTitle').textContent =
+        `2C. Descuentos y Exclusiones · No cobrar en conciliación · ${c.lblPer} (-${appliedCnt} aplicadas / -${fmtN(c.totDescPts)} pts · ${exclCnt} ya excluidas)`;
       document.getElementById('tblConcDescuentos').innerHTML = `
         <thead><tr>
           <th>Proyecto</th><th>Tarea / Actividad</th><th>Especialista</th><th class="text-center">Fecha</th>
-          <th class="text-center">Estado</th><th>Cliente</th><th class="text-center">Descuento</th><th>Comentarios</th>
+          <th class="text-center">Estado Manual</th><th>Cliente</th><th class="text-center">Aplicación</th><th class="text-center">Descuento</th><th>Comentarios</th>
         </tr></thead>
-        <tbody>${c.detDescuentos.map(m => `<tr style="background:rgba(220,38,38,0.04);">
+        <tbody>${c.detDescuentos.map(m => `<tr style="${m.aplicaDesc ? 'background:rgba(220,38,38,0.05);' : ''}">
           <td class="font-bold">${esc(m.proyecto || '—')}</td>
           <td>${esc(m.tarea)}</td>
-          <td>${esc(m.asignado || '(en blanco)')}</td>
-          <td class="text-center">${fmtDDMMYYYY(m.fecha)}</td>
+          <td>${esc(m.encEfectivo || m.asignado || '(en blanco)')}</td>
+          <td class="text-center">${fmtDDMMYYYY(m.fechaEfectiva || m.fecha)}</td>
           <td class="text-center"><span class="badge b-cli">${esc(m.estado || '—')}</span></td>
-          <td>${esc(m.cliente || '—')}</td>
-          <td class="text-center font-bold" style="color:#b91c1c;">-${fmtN(m.pts)}</td>
+          <td>${esc(m.clienteEff || m.cliente || '—')}</td>
+          <td class="text-center">${m.aplicaDesc ? '<span class="badge b-err">Aplicado (Cerrado SIP+)</span>' : '<span class="badge b-avz">Ya excluida (0 pts)</span>'}</td>
+          <td class="text-center font-bold" style="color:${m.aplicaDesc ? '#b91c1c' : 'var(--muted)'};">${m.aplicaDesc ? `-${fmtN(m.pts)}` : '0'}</td>
           <td style="font-size:11.5px;color:var(--muted);">${esc(m.comentarios || '')}</td>
         </tr>`).join('')}</tbody>`;
     }
@@ -7980,8 +8049,8 @@ function exportConciliacionXlsx() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMan), 'Manuales_Cobrables');
   }
   if (c.detDescuentos.length > 0) {
-    const rDesc = [['Proyecto', 'Tarea', 'Especialista', 'Fecha', 'Estado', 'Cliente', 'Descuento', 'Comentarios']];
-    c.detDescuentos.forEach(m => rDesc.push([m.proyecto, m.tarea, m.asignado, m.fecha, m.estado, m.cliente, -m.pts, m.comentarios]));
+    const rDesc = [['Proyecto', 'Tarea', 'Especialista', 'Fecha', 'Estado', 'Cliente', 'Aplicación', 'Descuento', 'Comentarios']];
+    c.detDescuentos.forEach(m => rDesc.push([m.proyecto, m.tarea, m.encEfectivo || m.asignado, m.fechaEfectiva || m.fecha, m.estado, m.clienteEff || m.cliente, m.estadoDesc || '', m.aplicaDesc ? -m.pts : 0, m.comentarios]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDesc), 'Descuentos_No_Cobrar');
   }
 
@@ -8132,10 +8201,19 @@ function renderManuales() {
   document.getElementById('manTitle').textContent = `Actividades Manuales y Factibilidades (${filtered.length})`;
   document.getElementById('manRatio').textContent = `${factSi} Factib. · ${cargaSi} con proyecto`;
 
+  const descEvalMap = new Map();
+  getManualesDescuento(STATE.records).forEach(d => descEvalMap.set(d.id, d));
+
   const cobroBadge = (v, m) => {
     const pts = valorTareaManualConciliacion((m && m.tarea) || 'Actividad manual');
     if (sinAcentos(v).includes('no cobrar')) {
-      const excNote = (m && sinAcentos(m.estado) !== 'descartada') ? ` <span class="badge b-err" style="font-size:10px;">Descuenta -${pts} pts</span>` : '';
+      let excNote = '';
+      if (m && sinAcentos(m.estado) !== 'descartada') {
+        const dInfo = descEvalMap.get(m.id);
+        excNote = (dInfo && dInfo.aplicaDesc)
+          ? ` <span class="badge b-err" style="font-size:10px;">Descuenta -${dInfo.pts} pts (Cerrado SIP+)</span>`
+          : ` <span class="badge b-avz" style="font-size:10px;">Ya excluida · 0 pts (Sin cobro SIP+)</span>`;
+      }
       return `<span class="badge b-cli">⊘ No cobrar en conciliación</span>${excNote}`;
     }
     const instNote = (m && esCargaProyectoInstalacion(m.cargaProyecto))
