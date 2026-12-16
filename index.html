@@ -602,6 +602,9 @@
       <button class="nav-tab" data-tab="cerrados" onclick="setTab('cerrados')">
         🔒 Casos Cerrados <span class="tab-badge" id="badgeCerrados">0</span>
       </button>
+      <button class="nav-tab" data-tab="target" onclick="setTab('target')">
+        🎯 Target <span class="tab-badge alert" id="badgeTarget">0</span>
+      </button>
       <button class="nav-tab coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
         🔔 Seguimientos <span class="tab-badge alert" id="badgeSeg">0</span>
       </button>
@@ -837,6 +840,25 @@
       <div class="kpi-grid-3" id="asigKpiGrid"></div>
       <div class="esp-summary-pills" id="asigEspPills"></div>
 
+      <div class="card" id="asigPlanResumenCard" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title" id="asigPlanTitle">Control de Planificación · Semana, Mes y Año (Planificadas vs. Ejecutadas · Target)</span>
+            <div class="chart-sub" id="asigPlanSub">Incluye cobro manual (+), excluye proyectos con instalación y descuenta 'No cobrar en conciliación' (-)</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="subtab-pill active" id="planBtnMes" onclick="setPlanRangeMode('MES')">Semanas del Mes</button>
+            <button class="subtab-pill" id="planBtnAnio" onclick="setPlanRangeMode('ANIO')">Año completo</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table id="tblAsigPlanResumen"></table>
+        </div>
+        <div class="table-wrap">
+          <table id="tblAsigSemanas"></table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <div>
@@ -994,6 +1016,78 @@
           <table id="tblCerrados"></table>
         </div>
         <div class="mobile-cards" id="mobileCerrados"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2C: CONTROL TARGET Y FUERA DE TARGET (COORDINADOR & CLIENTE) ==================== -->
+    <section id="tab-target" class="view-panel">
+      <div class="subview-bar" id="targetPerBar" style="align-items:center;">
+        <button class="pill" data-tper="DIA" onclick="setTargetPer('DIA')">📅 Por Día</button>
+        <button class="pill" data-tper="SEM" onclick="setTargetPer('SEM')">📆 Semana actual</button>
+        <button class="pill active" data-tper="MES" onclick="setTargetPer('MES')">🗓️ Por Mes</button>
+        <button class="pill" data-tper="ANIO" onclick="setTargetPer('ANIO')">📊 Por Año</button>
+        <button class="pill" data-tper="TODO" onclick="setTargetPer('TODO')">🌐 Todo</button>
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;">
+          <input type="date" id="tgtFecha" class="input hidden" style="width:auto;height:30px;padding:3px 8px;" onchange="renderTarget()" />
+          <input type="month" id="tgtMes" class="input" style="width:auto;height:30px;padding:3px 8px;" onchange="renderTarget()" />
+          <select id="tgtAnio" class="input hidden" style="width:auto;height:30px;padding:3px 10px;" onchange="renderTarget()"></select>
+        </div>
+      </div>
+
+      <div class="subview-bar" id="targetSubBar">
+        <button class="pill active" data-tsub="TODOS" onclick="setTargetSub('TODOS')">Todos Core <span class="cnt" id="tSubTodos">0</span></button>
+        <button class="pill" data-tsub="EN_SLA" onclick="setTargetSub('EN_SLA')">✅ En Target <span class="cnt" id="tSubEnSla">0</span></button>
+        <button class="pill" data-tsub="FUERA_TARGET" onclick="setTargetSub('FUERA_TARGET')">🔴 Fuera de Target <span class="cnt" id="tSubFuera">0</span></button>
+      </div>
+
+      <div class="kpi-grid-3" id="tgtKpiGrid" style="margin-bottom:14px;"></div>
+
+      <div class="filter-bar">
+        <div class="filter-group" style="max-width:240px;flex:2 1 180px;">
+          <label>Buscar proyecto / cliente / tarea</label>
+          <input type="search" id="tgtSearch" class="input" placeholder="Ej. 792495, Pepsi, MPLS..." oninput="renderTarget()" />
+        </div>
+        <div class="filter-group" style="max-width:150px;">
+          <label>Estado</label>
+          <select id="tgtEst" onchange="renderTarget()">
+            <option value="">Abiertas y Cerradas</option>
+            <option value="ABIERTAS">Solo Abiertas (A)</option>
+            <option value="CERRADAS">Solo Cerradas (C)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Especialista</label>
+          <select id="tgtEnc" onchange="renderTarget()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Servicio</label>
+          <select id="tgtSrv" onchange="renderTarget()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Fase Core</label>
+          <select id="tgtFase" onchange="renderTarget()">
+            <option value="">Todas las fases Core</option>
+            <option value="Analisis Provision Acceso">Analisis Provision Acceso</option>
+            <option value="Ejecucion Provision">Ejecucion Provision</option>
+            <option value="Configura CPE">Configura CPE</option>
+            <option value="Configurar Router CP">Configurar Router CP</option>
+            <option value="Desinscorporacion de los Recursos Anteriores">Desincorporación Recursos (Reing.)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title" id="tgtTitle">Control Target por Fase (En Target vs. Fuera de Target)</span>
+            <div class="chart-sub" id="tgtSubtitle">Solo fases de ejecución Core (excluye preguntas y recursos externos en cerradas)</div>
+          </div>
+          <span class="chart-sub" id="tgtSummary"></span>
+        </div>
+        <div class="table-wrap desktop-table">
+          <table id="tblTarget"></table>
+        </div>
+        <div class="mobile-cards" id="mobileTarget"></div>
       </div>
     </section>
 
@@ -1215,9 +1309,17 @@
         <div class="card hidden" id="cardConcManuales" style="margin-top:14px;">
           <div class="card-header">
             <span class="card-title" id="concManTitle">2B. Actividades Manuales Cobrables del Período</span>
-            <span class="chart-sub">Tipo cobro = Cobro manual y Estado = Completada</span>
+            <span class="chart-sub">Tipo cobro = Cobro manual, Estado = Completada y sin Proyecto de instalación asociado</span>
           </div>
           <div class="table-wrap"><table id="tblConcManuales"></table></div>
+        </div>
+
+        <div class="card hidden" id="cardConcDescuentos" style="margin-top:14px;border-color:rgba(220,38,38,0.28);">
+          <div class="card-header">
+            <span class="card-title" id="concDescTitle" style="color:#b91c1c;">2C. Descuentos · No cobrar en conciliación</span>
+            <span class="chart-sub">Fases marcadas como "No cobrar en conciliación" (activas/completadas) descontadas de la conciliación</span>
+          </div>
+          <div class="table-wrap"><table id="tblConcDescuentos"></table></div>
         </div>
       </div>
 
@@ -1378,6 +1480,10 @@
     <button class="m-nav-btn" data-tab="cerrados" onclick="setTab('cerrados')">
       <span class="ico">🔒</span><span>Cerrados</span>
       <span class="m-nav-badge" id="mBadgeCerrados" style="background:#15803d;">0</span>
+    </button>
+    <button class="m-nav-btn" data-tab="target" onclick="setTab('target')">
+      <span class="ico">🎯</span><span>Target</span>
+      <span class="m-nav-badge" id="mBadgeTarget" style="background:#dc2626;">0</span>
     </button>
     <button class="m-nav-btn coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
       <span class="ico">🔔</span><span>Seguim.</span>
@@ -1881,6 +1987,9 @@ const STATE = {
   abiertosPer: 'TODO',
   cerradosSub: 'TODOS',
   cerradosPer: 'MES',
+  targetPer: 'MES',
+  targetSub: 'TODOS',
+  planRangeMode: 'MES',
   avanzarSub: 'TODOS',
   concPeriodo: 'MES_ACT',
   concVista: 'AMBOS',
@@ -2531,11 +2640,53 @@ function valorTareaManualConciliacion(tarea) {
   return numW(w.manualOtra, 1);
 }
 
+function dedupManualActivities(list) {
+  const out = [];
+  const byId = new Map();
+  const fieldScore = m => {
+    if (!m) return 0;
+    return ['proyecto', 'tarea', 'servicio', 'cliente', 'tipo', 'region', 'asignado', 'fecha', 'cobro', 'estado', 'cargaProyecto', 'proyectoAsociado', 'comentarios']
+      .reduce((acc, k) => acc + (String(m[k] || '').trim() ? 1 : 0), 0);
+  };
+  (list || []).map(normalizeManualItem).filter(Boolean).forEach(m => {
+    const idKey = String(m.id || '').trim().toUpperCase() ||
+      `COMP|${sinAcentos(m.proyecto)}|${sinAcentos(m.tarea)}|${String(m.fecha || '')}|${sinAcentos(m.cobro)}`;
+    const prevIdx = byId.get(idKey);
+    if (prevIdx === undefined) {
+      byId.set(idKey, out.length);
+      out.push(m);
+    } else {
+      const prev = out[prevIdx];
+      const tNew = parseStampMs(m.actualiz);
+      const tPrev = parseStampMs(prev.actualiz);
+      if (tNew > tPrev || (tNew === tPrev && fieldScore(m) >= fieldScore(prev))) {
+        out[prevIdx] = m;
+      }
+    }
+  });
+  return out;
+}
+
+function esCargaProyectoInstalacion(val) {
+  const s = sinAcentos(val);
+  if (!s) return false;
+  return s.includes('proyecto de instalacion') ||
+    s.includes('proy instalacion') ||
+    s.includes('proy. instalacion') ||
+    (s.includes('proyecto') && s.includes('instalacion'));
+}
+
 function getManualesCobrables() {
-  return (STATE.manualActivities || [])
-    .map(normalizeManualItem)
-    .filter(Boolean)
-    .filter(m => sinAcentos(m.cobro) === 'cobro manual' && sinAcentos(m.estado) === 'completada')
+  return dedupManualActivities(STATE.manualActivities)
+    .filter(m => sinAcentos(m.cobro) === 'cobro manual' &&
+      sinAcentos(m.estado) === 'completada' &&
+      !esCargaProyectoInstalacion(m.cargaProyecto))
+    .map(m => ({ ...m, pts: valorTareaManualConciliacion(m.tarea || 'Actividad manual') }));
+}
+
+function getManualesDescuento() {
+  return dedupManualActivities(STATE.manualActivities)
+    .filter(m => sinAcentos(m.cobro).includes('no cobrar') && sinAcentos(m.estado) !== 'descartada')
     .map(m => ({ ...m, pts: valorTareaManualConciliacion(m.tarea || 'Actividad manual') }));
 }
 
@@ -2782,7 +2933,7 @@ function dedupOpenQuestionCore(records) {
   });
 
   // Paso C: Si ya existe la fase Core del mismo proyecto (abierta, aprovisionada o cerrada),
-  // conservar la Pregunta en "Avanzar fase" rescatando metadatos vacíos (NUNCA eliminar la Pregunta).
+  // rescatar metadatos vacíos en la fase Core y eliminar la Pregunta redundante (jamás arrastrarla a "Avanzar fase").
   const corePairMap = new Map();
   out.forEach(r => {
     if (r.bandeja !== BAND.AVANZAR && esFaseCoreProvision(r.tarea)) {
@@ -2796,32 +2947,23 @@ function dedupOpenQuestionCore(records) {
 
   const finalOut = [];
   out.forEach(r => {
-    if (r.bandeja !== BAND.AVANZAR && esFasePreguntaCore(r.tarea)) {
+    if (esFasePreguntaCore(r.tarea)) {
       const pk = getProjectKey(r);
       const tCore = faseCoreDePregunta(r.tarea);
       const coreKey = (pk && tCore) ? `${pk}|${esqueleto(tCore)}` : '';
       const coreRec = coreKey ? corePairMap.get(coreKey) : null;
       if (coreRec) {
         const prevCoreK = normClave(coreRec.clave);
-        rescueMetaFields(coreRec, r);
-        rescueMetaFields(r, coreRec);
+        rescueMetaFields(coreRec, r, true);
         const prefC = String(coreRec.proyecto || '').trim().toUpperCase();
         if (prefC && coreRec.clave && !coreRec.clave.toUpperCase().startsWith(prefC + '|')) {
           coreRec.clave = `${prefC}|${esqueleto(coreRec.tarea)}`;
           if (prevCoreK && normClave(coreRec.clave) !== prevCoreK) STATE.deletedRecordKeys.add(prevCoreK);
           STATE.fs.dirtyKeys.add(normClave(coreRec.clave));
         }
-        r.bandeja = BAND.AVANZAR;
-        r.tipoCierre = 'Avanzar fase';
-        r.ultSeg = '';
-        r.proxSeg = '';
-        r.finFase = '';
-        r.segCpe = '';
-        r.revisado = 'No';
-        r.fechaRev = '';
-        r.estatusTarea = 'C';
-        if (!r.finProy) r.finProy = coreRec.inicioFase || coreRec.inicioProy || coreRec.finProy || todayISO();
-        r.fechaCierre = getFechaCierreEfectiva(r);
+        const pregK = normClave(r.clave);
+        if (pregK && pregK !== normClave(coreRec.clave)) STATE.deletedRecordKeys.add(pregK);
+        return;
       }
     }
     finalOut.push(r);
@@ -3001,91 +3143,7 @@ function dedupOpenQuestionCore(records) {
       usedKeys.add(normClave(par.clave));
     }
   });
-  const allAfterF = createdPairs.length ? [...finalOut, ...createdPairs] : finalOut;
-
-  // Paso G: Sincronizar fases pregunta en "Avanzar fase" para toda fase Core ejecutiva
-  // ("Ejecucion Provision" sin APA, "Configura CPE", "Configurar Router CP"), paridad con SincronizarFasesPreguntaAvanzar.
-  const hasApaSet = new Set();
-  const pregByKey = new Map();
-  allAfterF.forEach(r => {
-    if (!r) return;
-    const pk = getProjectKey(r);
-    if (!pk) return;
-    if (esFaseAnalisisAcceso(r.tarea)) hasApaSet.add(pk);
-    if (esFasePreguntaCore(r.tarea)) {
-      const kP = `${pk}|${esqueleto(normalizarTareaOficial(r.tarea))}`;
-      if (!pregByKey.has(kP)) pregByKey.set(kP, r);
-    }
-  });
-  const createdPregs = [];
-  allAfterF.forEach(r => {
-    if (!r || r.bandeja === BAND.AVANZAR) return;
-    if (!esFaseEjecucionProvision(r.tarea) && !esFaseConfiguraCPE(r.tarea) && !esFaseConfigurarRouterCP(r.tarea) && !esFaseDesincRecursos(r.tarea)) return;
-    const pk = getProjectKey(r);
-    if (!pk) return;
-    if (esFaseEjecucionProvision(r.tarea) && hasApaSet.has(pk)) return;
-    const tPreg = fasePreguntaDeCore(r.tarea);
-    if (!tPreg) return;
-    const kPreg = `${pk}|${esqueleto(tPreg)}`;
-    if (pregByKey.has(kPreg)) {
-      const qRec = pregByKey.get(kPreg);
-      rescueMetaFields(qRec, r);
-      rescueMetaFields(r, qRec);
-      if (qRec.bandeja !== BAND.AVANZAR) {
-        qRec.bandeja = BAND.AVANZAR;
-        qRec.tipoCierre = 'Avanzar fase';
-        qRec.estatusTarea = 'C';
-        if (!qRec.finProy) qRec.finProy = r.inicioFase || r.inicioProy || r.finProy || todayISO();
-        qRec.ultSeg = '';
-        qRec.proxSeg = '';
-        qRec.finFase = '';
-        qRec.segCpe = '';
-        qRec.revisado = 'No';
-        qRec.fechaRev = '';
-        qRec.fechaCierre = getFechaCierreEfectiva(qRec);
-      } else if (qRec.estatusTarea !== 'C') {
-        qRec.estatusTarea = 'C';
-        if (!qRec.finProy) qRec.finProy = r.inicioFase || r.inicioProy || r.finProy || todayISO();
-        qRec.fechaCierre = getFechaCierreEfectiva(qRec);
-      }
-    } else {
-      const idS = getIdSip(r);
-      const pref = String(r.proyecto || '').trim().toUpperCase() || idS;
-      if (!pref) return;
-      const clvQ = `${pref}|${esqueleto(tPreg)}`;
-      if (usedKeys.has(normClave(clvQ))) return;
-      const estQ = 'C';
-      const qNew = normalizeRecordV46({
-        clave: clvQ,
-        idSip: idS,
-        proyecto: r.proyecto || '',
-        tarea: tPreg,
-        estatusTarea: estQ,
-        servicio: r.servicio || '',
-        cliente: r.cliente || '',
-        tipo: r.tipo || '',
-        region: r.region || '',
-        encargado: '',
-        inicioProy: r.inicioProy || '',
-        finProy: r.inicioFase || r.inicioProy || r.finProy || todayISO(),
-        inicioFase: r.inicioFase || '',
-        finFase: '',
-        bandeja: BAND.AVANZAR,
-        tipoCierre: 'Avanzar fase',
-        diasPausa: 0,
-        revisado: 'No',
-        fechaRev: '',
-        ingreso: todayISO(),
-        actualiz: r.actualiz || nowStamp()
-      });
-      STATE.deletedRecordKeys.delete(normClave(qNew.clave));
-      if (idS) STATE.deletedRecordKeys.delete(normClave(`${idS}|${esqueleto(tPreg)}`));
-      createdPregs.push(qNew);
-      pregByKey.set(kPreg, qNew);
-      usedKeys.add(normClave(qNew.clave));
-    }
-  });
-  return createdPregs.length ? [...allAfterF, ...createdPregs] : allAfterF;
+  return createdPairs.length ? [...finalOut, ...createdPairs] : finalOut;
 }
 
 function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
@@ -3110,8 +3168,8 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
   );
   if (exist) {
     const prevExistK = normClave(exist.clave);
-    rescueMetaFields(exist, r);
-    if (r.encargado) exist.encargado = r.encargado;
+    rescueMetaFields(exist, r, true);
+    if (r.encargado && !String(exist.encargado || '').trim()) exist.encargado = r.encargado;
     if (r.cpe) exist.cpe = r.cpe;
     const pExist = String(exist.proyecto || '').trim().toUpperCase();
     if (pExist && exist.clave && !exist.clave.toUpperCase().startsWith(pExist + '|')) {
@@ -3130,71 +3188,29 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
       if (destBandeja === BAND.EN_PROC) exist.ingreso = todayISO();
     }
     exist.actualiz = stamp;
-    r.bandeja = BAND.AVANZAR;
-    r.tipoCierre = 'Avanzar fase';
-    r.estatusTarea = 'C';
-    if (!r.finProy) r.finProy = todayISO();
-    r.actualiz = stamp;
+    const oldRK = normClave(r.clave);
+    const idxR = STATE.records.indexOf(r);
+    if (idxR >= 0) STATE.records.splice(idxR, 1);
+    if (oldRK && oldRK !== normClave(exist.clave)) STATE.deletedRecordKeys.add(oldRK);
+    STATE.deletedRecordKeys.delete(normClave(exist.clave));
     STATE.fs.dirtyKeys.add(normClave(exist.clave));
-    STATE.fs.dirtyKeys.add(normClave(r.clave));
-    return [exist, r];
+    return [exist];
   }
-  if (esFasePreguntaCore(tOld)) {
-    const newCore = normalizeRecordV46({
-      clave: clvDest,
-      idSip: getIdSip(r),
-      proyecto: r.proyecto || '',
-      tarea: tDest,
-      estatusTarea: 'A',
-      servicio: r.servicio || '',
-      cliente: r.cliente || '',
-      tipo: r.tipo || '',
-      region: r.region || '',
-      encargado: r.encargado || '',
-      cpe: r.cpe || '',
-      certOk: r.certOk || '',
-      inicioProy: r.inicioProy || '',
-      finProy: '',
-      inicioFase: todayISO(),
-      finFase: '',
-      bandeja: destBandeja || BAND.EN_PROC,
-      tipoCierre: 'Abierta',
-      diasPausa: 0,
-      comentarios: r.comentarios || '',
-      observaciones: r.observaciones || '',
-      planCert: r.planCert || '',
-      revisado: 'No',
-      atp: 'No',
-      fechaRev: '',
-      ingreso: todayISO(),
-      actualiz: stamp
-    });
-    STATE.records.push(newCore);
-    STATE.deletedRecordKeys.delete(normClave(newCore.clave));
-    const idS = getIdSip(r);
-    if (idS) STATE.deletedRecordKeys.delete(normClave(`${idS}|${esqueleto(tDest)}`));
-    if (r.bandeja === BAND.ESPERA_CPE) {
-      r.ultSeg = '';
-      r.proxSeg = '';
-    }
-    r.bandeja = BAND.AVANZAR;
-    r.tipoCierre = 'Avanzar fase';
-    r.ultSeg = '';
-    r.proxSeg = '';
-    r.finFase = '';
-    r.segCpe = '';
-    r.revisado = 'No';
-    r.fechaRev = '';
-    r.estatusTarea = 'C';
-    if (!r.finProy) r.finProy = todayISO();
-    r.fechaCierre = getFechaCierreEfectiva(r);
-    r.actualiz = stamp;
-    STATE.fs.dirtyKeys.add(normClave(newCore.clave));
-    STATE.fs.dirtyKeys.add(normClave(r.clave));
-    return [newCore, r];
-  }
+  const oldK = normClave(r.clave);
   r.tarea = tDest;
-  if (clvDest) r.clave = clvDest;
+  if (clvDest && normClave(clvDest) !== oldK && !STATE.records.some(x => x !== r && normClave(x.clave) === normClave(clvDest))) {
+    r.clave = clvDest;
+    if (oldK) STATE.deletedRecordKeys.add(oldK);
+  }
+  STATE.deletedRecordKeys.delete(normClave(r.clave));
+  if (esFasePreguntaCore(tOld)) {
+    r.estatusTarea = 'A';
+    r.finProy = '';
+    r.finFase = '';
+    r.fechaCierre = '';
+    r.tipoCierre = 'Abierta';
+    if (!String(r.inicioFase || '').trim()) r.inicioFase = todayISO();
+  }
   if (destBandeja) {
     if (r.bandeja === BAND.ESPERA_CPE) {
       r.ultSeg = '';
@@ -3202,6 +3218,10 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
     }
     r.bandeja = destBandeja;
     if (destBandeja === BAND.EN_PROC) r.ingreso = todayISO();
+  } else if (r.bandeja === BAND.ESPERA_CPE) {
+    r.bandeja = BAND.EN_PROC;
+    r.ultSeg = '';
+    r.proxSeg = '';
   }
   r.actualiz = stamp;
   STATE.fs.dirtyKeys.add(normClave(r.clave));
@@ -3309,8 +3329,28 @@ function esAbierta(r) {
   return [BAND.POR_ASIG, BAND.EN_PROC, BAND.ESPERA_CPE, BAND.ESPERA].includes(r.bandeja);
 }
 
+const DEFAULT_PROVISION_RECURSOS = [
+  'Zarai Torres', 'Elvis Perez', 'Daniela Pozzobon', 'Antony Fernandez', 'Jorge Guerra'
+];
+
+const HISTORICAL_PROVISION_RECURSOS = [
+  'Antony Fernandez', 'Anthony Fernandez', 'Aury Galan', 'Tulio Valdez', 'Tulio Valdes', 'Jose Camacaro'
+];
+
+function esRecursoProvisionOBlanco(encargado) {
+  const normNom = v => sinAcentos(String(v || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' '));
+  const s = normNom(encargado);
+  if (!s) return true;
+  if (HISTORICAL_PROVISION_RECURSOS.some(sp => normNom(sp) === s)) return true;
+  const lista = (STATE.meta && Array.isArray(STATE.meta.especialistas) && STATE.meta.especialistas.length > 0)
+    ? STATE.meta.especialistas
+    : DEFAULT_PROVISION_RECURSOS;
+  return lista.some(sp => normNom(sp) === s);
+}
+
 function esCerradaConciliable(r, tipoByPk = null) {
   if (!r || r.bandeja === BAND.AVANZAR || esAbierta(r)) return false;
+  if (!esRecursoProvisionOBlanco(r.encargado)) return false;
   const estU = String(r.estatusTarea || '').trim().toUpperCase() ||
     (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
   if (estU !== 'C') return false;
@@ -3573,11 +3613,12 @@ function loadDataset(payload) {
   STATE.records.forEach((r, idx) => { r.rowIdx = idx + 2; });
   STATE.events = (payload.events || []).map(e => ({ ...e }));
   if (Array.isArray(payload.manualActivities)) {
-    STATE.manualActivities = payload.manualActivities
-      .map(normalizeManualItem)
-      .filter(m => m && !STATE.deletedManualIds.has(String(m.id || '').toUpperCase()));
+    STATE.manualActivities = dedupManualActivities(payload.manualActivities)
+      .filter(m => !STATE.deletedManualIds.has(String(m.id || '').toUpperCase()));
   } else if (!Array.isArray(STATE.manualActivities)) {
     STATE.manualActivities = [];
+  } else {
+    STATE.manualActivities = dedupManualActivities(STATE.manualActivities);
   }
   if (Array.isArray(payload.monthlyHistory)) {
     STATE.monthlyHistory = payload.monthlyHistory.map(normalizeMonthlyHistRow).filter(Boolean);
@@ -3666,6 +3707,8 @@ function populateFilterSelects() {
   fillSel('segEnc', esps, 'Todos');
   fillSel('apEnc', esps, 'Todos');
   fillSel('asigEnc', esps, 'Todos');
+  fillSel('tgtEnc', esps, 'Todos');
+  fillSel('tgtSrv', srvs, 'Todos');
   fillSel('manAsig', esps, 'Todos');
   fillSel('mAsignado', esps, '— Sin asignar —');
   fillSel('manReg', regs, 'Todas');
@@ -3693,6 +3736,7 @@ function populateFilterSelects() {
   const tipoByPkSel = buildProyTipoMap(STATE.records);
   initPeriodControls(STATE.cerradosPer, 'cerFecha', 'cerMes', 'cerAnio', r => esCerrada(r, tipoByPkSel));
   initPeriodControls(STATE.abiertosPer, 'abFecha', 'abMes', 'abAnio', r => esAbierta(r));
+  initPeriodControls(STATE.targetPer, 'tgtFecha', 'tgtMes', 'tgtAnio', r => esCerrada(r, tipoByPkSel) || esAbierta(r));
 }
 
 function setTheme(theme) {
@@ -3727,7 +3771,7 @@ function setRoleMode(mode) {
     if (el) el.disabled = (mode === 'client' || STATE.lockedClient);
   });
   if (mode === 'client') STATE.selectedAbKeys.clear();
-  if (mode === 'client' && !['resumen', 'asignadas', 'abiertos', 'cerrados', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
+  if (mode === 'client' && !['resumen', 'asignadas', 'abiertos', 'cerrados', 'target', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
     setTab('resumen');
   } else {
     renderAll();
@@ -3746,6 +3790,7 @@ function setTab(tab) {
   if (tab === 'asignadas') renderAsignadasDelDia();
   if (tab === 'abiertos') renderAbiertos();
   if (tab === 'cerrados') renderCerrados();
+  if (tab === 'target') renderTarget();
   if (tab === 'seguimientos') renderSeguimientos();
   if (tab === 'aprovisionados') renderAprovisionados();
   if (tab === 'avanzar') renderAvanzar();
@@ -3859,7 +3904,7 @@ function getFilteredMetrics() {
   });
 
   let aprovHoy = 0, segHoy = 0, perTot = 0, perAprov = 0, perSeg = 0, perSip = 0, histProv = 0;
-  let cerrEnTgt = 0, cerrFuTgt = 0, perConcPts = 0, perAtpCnt = 0, perAtpPts = 0, perManCnt = 0, perManPts = 0;
+  let cerrEnTgt = 0, cerrFuTgt = 0, perConcPts = 0, perAtpCnt = 0, perAtpPts = 0, perManCnt = 0, perManPts = 0, perDescCnt = 0, perDescPts = 0;
   let abTot = 0, abEnTgt = 0, abRiesgo = 0, abFuTgt = 0, abSinFecha = 0, abFuTtm15 = 0, kEnProc = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
   let provSumPer = 0, provCntPer = 0, perTtm15En = 0, perTtm15Fu = 0, perE2ESum = 0, perE2ECnt = 0;
   const motivosEspera = { 'Cliente': 0, 'TX': 0, 'Contratista': 0, 'FoA': 0, 'Lider GDP': 0 };
@@ -4038,7 +4083,7 @@ function getFilteredMetrics() {
     }
   });
 
-  // Integrar Manuales cobrables completadas al período del Dashboard y al historial mensual
+  // Integrar Manuales cobrables completadas (sin Proyecto instalación) y descontar "No cobrar en conciliación"
   getManualesCobrables().forEach(m => {
     if ((fEnc && m.asignado !== fEnc) || (fReg && m.region !== fReg) || (fSrv && m.servicio !== fSrv)) return;
     const ymM = String(m.fecha || '').slice(0, 7);
@@ -4049,6 +4094,18 @@ function getFilteredMetrics() {
       perConcPts += m.pts;
       const eM = ensureEsp(m.asignado) || (sinEspUsed = true, sinEspObj);
       eM.concPts += m.pts;
+    }
+  });
+  getManualesDescuento().forEach(m => {
+    if ((fEnc && m.asignado !== fEnc) || (fReg && m.region !== fReg) || (fSrv && m.servicio !== fSrv)) return;
+    const ymM = String(m.fecha || '').slice(0, 7);
+    if (ymM) ensureYM(ymM).concPts -= m.pts;
+    if (matchPeriod(m.fecha)) {
+      perDescCnt++;
+      perDescPts += m.pts;
+      perConcPts -= m.pts;
+      const eM = ensureEsp(m.asignado) || (sinEspUsed = true, sinEspObj);
+      eM.concPts -= m.pts;
     }
   });
 
@@ -4166,7 +4223,7 @@ function getFilteredMetrics() {
 
   return {
     per, refYM, aprovHoy, segHoy, perTot, perAprov, perSeg, perSip, histProv,
-    perConcPts, perAtpCnt, perAtpPts, perManCnt, perManPts,
+    perConcPts, perAtpCnt, perAtpPts, perManCnt, perManPts, perDescCnt, perDescPts,
     cerrEnTgt, cerrFuTgt, efTgtCerr,
     perTtm15En, perTtm15Fu, efTtm15,
     e2eAvgPer: perE2ECnt > 0 ? perE2ESum / perE2ECnt : null, e2eCntPer: perE2ECnt,
@@ -4191,6 +4248,7 @@ function renderAll() {
   if (STATE.activeTab === 'asignadas') renderAsignadasDelDia();
   if (STATE.activeTab === 'abiertos') renderAbiertos();
   if (STATE.activeTab === 'cerrados') renderCerrados();
+  if (STATE.activeTab === 'target') renderTarget();
   if (STATE.activeTab === 'seguimientos') renderSeguimientos();
   if (STATE.activeTab === 'aprovisionados') renderAprovisionados();
   if (STATE.activeTab === 'avanzar') renderAvanzar();
@@ -4207,6 +4265,11 @@ function updateBadges() {
   const avz = STATE.records.filter(r => r.bandeja === BAND.AVANZAR);
   const segs = getSeguimientosList('PEND', '', '');
   const asigDia = getAsignadasDelDiaRaw(aDiaHabilLaboralISO(STATE.asigDate) || todayBusinessISO());
+  const fueraTgtCore = STATE.records.filter(r => {
+    if (r.bandeja === BAND.AVANZAR) return false;
+    const okRec = esCerradaConciliable(r, tipoByPk) || (esAbierta(r) && indiceCoreConciliacionRec(r, tipoByPk) >= 0);
+    return okRec && calcSlaRow(r).status === 'FUERA_TARGET';
+  });
 
   document.getElementById('badgeAbiertos').textContent = abiertos.length;
   document.getElementById('mBadgeAbiertos').textContent = abiertos.length;
@@ -4216,6 +4279,13 @@ function updateBadges() {
   if (mCer) {
     mCer.textContent = cerrados.length;
     mCer.style.display = cerrados.length > 0 ? 'inline-block' : 'none';
+  }
+  const bTgt = document.getElementById('badgeTarget');
+  const mTgt = document.getElementById('mBadgeTarget');
+  if (bTgt) bTgt.textContent = fueraTgtCore.length;
+  if (mTgt) {
+    mTgt.textContent = fueraTgtCore.length;
+    mTgt.style.display = fueraTgtCore.length > 0 ? 'inline-block' : 'none';
   }
   document.getElementById('badgeSeg').textContent = segs.length;
   document.getElementById('mBadgeSeg').textContent = segs.length;
@@ -4230,7 +4300,7 @@ function updateBadges() {
     mAsig.textContent = asigDia.length;
     mAsig.style.display = asigDia.length > 0 ? 'inline-block' : 'none';
   }
-  const manCnt = (STATE.manualActivities || []).length;
+  const manCnt = dedupManualActivities(STATE.manualActivities || []).length;
   const bMan = document.getElementById('badgeManuales');
   const mMan = document.getElementById('mBadgeManuales');
   if (bMan) bMan.textContent = manCnt;
@@ -4269,7 +4339,7 @@ function renderResumen() {
     kpiHTML('01', `Actividades Cerradas (${perTag})`, m.perTot,
       `${m.perAprov} Aprov. · ${m.perSeg} Seg. CPE · ${m.perSip} SIP+`, 'var(--navy)'),
     kpiHTML('02', `Actividades Conciliadas (${perTag})`, fmtN(m.perConcPts),
-      `Core + ATP (${m.perAtpCnt}) + Manuales (${m.perManCnt})`, 'var(--blue)'),
+      `Core + ATP (${m.perAtpCnt}) + Man. (${m.perManCnt})${m.perDescCnt > 0 ? ` − Desc. (${m.perDescCnt})` : ''}`, 'var(--blue)'),
     kpiHTML('03', 'Cerradas En Target', m.cerrEnTgt,
       `Efectividad (fases ejec.): ${pct(m.efTgtCerr)}`, 'var(--emerald)'),
     kpiHTML('04', 'Cerradas Fuera de Target', m.cerrFuTgt,
@@ -4901,6 +4971,155 @@ function renderClientDailyResumenCard() {
       }).join('');
 }
 
+function getManualesPlanificacionEnRango(iniISO, finISO) {
+  let manPlusPlan = 0, manPlusEjec = 0, noCobrar = 0;
+  dedupManualActivities(STATE.manualActivities || []).forEach(m => {
+    if (sinAcentos(m.estado) === 'descartada') return;
+    const f = String(m.fecha || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+    if ((iniISO && f < iniISO) || (finISO && f > finISO)) return;
+    const cob = sinAcentos(m.cobro);
+    if (cob.includes('no cobrar')) {
+      noCobrar++;
+    } else if (cob === 'cobro manual' && !esCargaProyectoInstalacion(m.cargaProyecto)) {
+      manPlusPlan++;
+      if (sinAcentos(m.estado) === 'completada') manPlusEjec++;
+    }
+  });
+  return { manPlusPlan, manPlusEjec, noCobrar };
+}
+
+function setPlanRangeMode(mode) {
+  STATE.planRangeMode = mode === 'ANIO' ? 'ANIO' : 'MES';
+  document.getElementById('planBtnMes')?.classList.toggle('active', STATE.planRangeMode === 'MES');
+  document.getElementById('planBtnAnio')?.classList.toggle('active', STATE.planRangeMode === 'ANIO');
+  renderAsignadasDelDia();
+}
+
+function computePlanificacionResumen() {
+  const hoyISO = todayISO();
+  const hoyD = parseISODate(hoyISO) || new Date();
+  const yNow = hoyD.getFullYear();
+  const mNow = hoyD.getMonth();
+  const dow = (hoyD.getDay() + 6) % 7;
+  const dSemIniD = new Date(yNow, mNow, hoyD.getDate() - dow);
+  const dSemFinD = new Date(dSemIniD.getFullYear(), dSemIniD.getMonth(), dSemIniD.getDate() + 4);
+  const dSemIni = toISO(dSemIniD);
+  const dSemFin = toISO(dSemFinD);
+  const dMesIni = toISO(new Date(yNow, mNow, 1));
+  const rawMesFin = toISO(new Date(yNow, mNow + 1, 0));
+  const dMesFin = dSemFin > rawMesFin ? dSemFin : rawMesFin;
+  const dAnioIni = `${yNow}-01-01`;
+  const dAnioFin = `${yNow}-12-31`;
+
+  const tipoByPk = buildProyTipoMap(STATE.records);
+  const evDay = new Map();
+  STATE.events.forEach(e => {
+    const dHab = aDiaHabilLaboralISO(e.fecha);
+    if (!dHab || dHab < dAnioIni || dHab > dAnioFin) return;
+    const acc = sinAcentos(e.accion);
+    if (!(acc === 'asignacion' || acc.startsWith('asignacion')) || !String(e.encargado || '').trim()) return;
+    const tM = normTareaMatch(e.tarea);
+    if (!evDay.has(dHab)) evDay.set(dHab, new Set());
+    const setD = evDay.get(dHab);
+    if (e.proyecto) setD.add(`${String(e.proyecto).toUpperCase()}|${tM}`);
+    const eId = extraerIdSip(e.proyecto);
+    if (eId) setD.add(`${eId}|${tM}`);
+  });
+
+  const dayMap = new Map();
+  STATE.records.forEach(r => {
+    const prio = tipoElegibleAsignadasDelDia(r, tipoByPk);
+    if (prio <= 0) return;
+    const esDone = esProvisionada(r) || esCerradaConciliable(r, tipoByPk);
+    const dKey = getProjectKey(r) || normClave(r.clave);
+    const days = new Set();
+    if (esDone) {
+      const fcEff = getFechaCierreEfectiva(r) || getFechaCierreUnificada(r);
+      const dC = parseISODate(fcEff);
+      const ymd = dC ? toISO(dC) : String(fcEff || '').slice(0, 10);
+      if (dC && esDiaHabil(dC) && ymd >= dAnioIni && ymd <= dAnioFin) days.add(ymd);
+    } else if (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) {
+      const fRef = String(r.ingreso || '').trim() || String(r.carga || '').trim();
+      const dHab = aDiaHabilLaboralISO(fRef);
+      if (dHab && dHab >= dAnioIni && dHab <= dAnioFin) days.add(dHab);
+      const tM = normTareaMatch(r.tarea);
+      const rId = getIdSip(r);
+      const k1 = rId ? `${rId}|${tM}` : '';
+      const k2 = r.proyecto ? `${String(r.proyecto).toUpperCase()}|${tM}` : '';
+      evDay.forEach((setD, dEv) => {
+        if ((k1 && setD.has(k1)) || (k2 && setD.has(k2))) days.add(dEv);
+      });
+    }
+    if (days.size === 0) return;
+    const estT = estadoTiempoConciliacion(r, esDone);
+    const isEnT = estT === 'En Target';
+    const isFuT = estT === 'Fuera Target';
+    const tsNew = parseStampMs(r.actualiz);
+    days.forEach(dISO => {
+      if (!dayMap.has(dISO)) dayMap.set(dISO, new Map());
+      const best = dayMap.get(dISO);
+      const cur = best.get(dKey);
+      const tomar = !cur || prio > cur.prio ||
+        (prio === cur.prio && esDone && !cur.esDone) ||
+        (prio === cur.prio && esDone === cur.esDone && tsNew > cur.ts);
+      if (tomar) best.set(dKey, { prio, esDone, isEnT, isFuT, ts: tsNew });
+    });
+  });
+
+  const evalRange = (label, loISO, hiISO, isHighlight = false) => {
+    let planBase = 0, ejecBase = 0, enTgt = 0, fuTgt = 0;
+    dayMap.forEach((best, dISO) => {
+      if (dISO >= loISO && dISO <= hiISO) {
+        best.forEach(v => {
+          planBase++;
+          if (v.esDone) ejecBase++;
+          if (v.isEnT) enTgt++;
+          if (v.isFuT) fuTgt++;
+        });
+      }
+    });
+    const man = getManualesPlanificacionEnRango(loISO, hiISO);
+    const planNeto = Math.max(0, planBase + man.manPlusPlan - man.noCobrar);
+    const ejecNeto = Math.max(0, ejecBase + man.manPlusEjec - man.noCobrar);
+    return {
+      label, loISO, hiISO, isHighlight,
+      rangoTxt: `${fmtDDMMYYYY(loISO).slice(0, 5)} – ${fmtDDMMYYYY(hiISO).slice(0, 5)}`,
+      planNeto, ejecNeto,
+      pctCumpl: planNeto > 0 ? ejecNeto / planNeto : null,
+      enTgt, fuTgt,
+      pctTarget: (enTgt + fuTgt) > 0 ? enTgt / (enTgt + fuTgt) : null,
+      manPlusPlan: man.manPlusPlan,
+      manPlus: man.manPlusEjec,
+      manDesc: man.noCobrar
+    };
+  };
+
+  const rowsResumen = [
+    evalRange('Semana actual (Lun–Vie)', dSemIni, dSemFin, true),
+    evalRange(`Mes actual (${getMonthLabel(`${yNow}-${String(mNow + 1).padStart(2, '0')}`)})`, dMesIni, dMesFin, false),
+    evalRange(`Año ${yNow}`, dAnioIni, dAnioFin, false)
+  ];
+
+  const semanas = [];
+  const startRange = STATE.planRangeMode === 'ANIO' ? new Date(yNow, 0, 1) : new Date(yNow, mNow, 1);
+  const endRange = STATE.planRangeMode === 'ANIO' ? new Date(yNow, 11, 31) : new Date(yNow, mNow + 1, 0);
+  const sDow = (startRange.getDay() + 6) % 7;
+  const curW = new Date(startRange.getFullYear(), startRange.getMonth(), startRange.getDate() - sDow);
+  while (curW <= endRange) {
+    const wIni = toISO(curW);
+    const wFin = toISO(new Date(curW.getFullYear(), curW.getMonth(), curW.getDate() + 4));
+    const isCurW = wIni === dSemIni;
+    const item = evalRange(`Sem. ${fmtDDMMYYYY(wIni).slice(0, 5)} – ${fmtDDMMYYYY(wFin).slice(0, 5)}`, wIni, wFin, isCurW);
+    if (STATE.planRangeMode === 'MES' || isCurW || item.planNeto > 0 || item.ejecNeto > 0 || item.manPlusPlan > 0 || item.manDesc > 0) {
+      semanas.push(item);
+    }
+    curW.setDate(curW.getDate() + 7);
+  }
+
+  return { rowsResumen, semanas };
+}
+
 function renderAsignadasDelDia() {
   syncAsigDateInputs();
   const fecha = aDiaHabilLaboralISO(STATE.asigDate) || todayBusinessISO();
@@ -4921,16 +5140,80 @@ function renderAsignadasDelDia() {
     return true;
   });
 
-  const tot = filtered.length;
-  const provCnt = filtered.filter(esProvisionada).length;
-  const pendCnt = tot - provCnt;
+  const manDia = (!fEnc && !fEst && !q)
+    ? getManualesPlanificacionEnRango(fecha, fecha)
+    : { manPlusPlan: 0, manPlusEjec: 0, noCobrar: 0 };
+  const baseTot = filtered.length;
+  const baseProv = filtered.filter(esProvisionada).length;
+  const tot = Math.max(0, baseTot + manDia.manPlusPlan - manDia.noCobrar);
+  const provCnt = Math.max(0, baseProv + manDia.manPlusEjec - manDia.noCobrar);
+  const pendCnt = Math.max(0, tot - provCnt);
   const pct = tot > 0 ? `${Math.round(provCnt / tot * 100)}%` : '0%';
+  const ajusteTxt = (manDia.manPlusPlan > 0 || manDia.noCobrar > 0)
+    ? ` · Base: ${baseTot}${manDia.manPlusPlan ? ` + ${manDia.manPlusPlan} Man.` : ''}${manDia.noCobrar ? ` − ${manDia.noCobrar} No cobrar` : ''}`
+    : '';
 
   document.getElementById('asigKpiGrid').innerHTML = [
-    kpiHTML('01', 'Actividades Asignadas del Día', tot, `Jornada hábil: ${fmtDDMMYYYY(fecha)}`, 'var(--navy)'),
-    kpiHTML('02', 'Aprovisionadas (Sí)', provCnt, `${pct} completadas del listado`, 'var(--emerald)'),
+    kpiHTML('01', 'Actividades Planificadas (Neto)', tot, `Jornada hábil: ${fmtDDMMYYYY(fecha)}${ajusteTxt}`, 'var(--navy)'),
+    kpiHTML('02', 'Aprovisionadas / Ejecutadas (Sí)', provCnt, `${pct} completadas del listado`, 'var(--emerald)'),
     kpiHTML('03', 'No Aprovisionadas (No)', pendCnt, pendCnt === 0 && tot > 0 ? '¡Todas aprovisionadas!' : 'Pendientes de cierre', pendCnt > 0 ? 'var(--amber)' : 'var(--emerald)')
   ].join('');
+
+  // Render Resumen Semanal / Mensual / Anual (Planificadas vs Ejecutadas · En Target / Fuera de Target)
+  const tblPlanRes = document.getElementById('tblAsigPlanResumen');
+  const tblPlanSem = document.getElementById('tblAsigSemanas');
+  if (tblPlanRes && tblPlanSem) {
+    document.getElementById('planBtnMes')?.classList.toggle('active', STATE.planRangeMode !== 'ANIO');
+    document.getElementById('planBtnAnio')?.classList.toggle('active', STATE.planRangeMode === 'ANIO');
+    const planRes = computePlanificacionResumen();
+    const fmtP = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
+    const renderPlanRows = rows => rows.map(rw => {
+      const cumB = rw.pctCumpl === null ? '—'
+        : `<span class="badge ${rw.pctCumpl >= 0.8 ? 'b-ok' : (rw.pctCumpl >= 0.6 ? 'b-proc' : 'b-err')}">${fmtP(rw.pctCumpl)}</span>`;
+      const tgtB = rw.pctTarget === null ? '—'
+        : `<span class="badge ${rw.pctTarget >= 0.8 ? 'b-ok' : (rw.pctTarget >= 0.6 ? 'b-proc' : 'b-err')}">${fmtP(rw.pctTarget)}</span>`;
+      return `<tr ${rw.isHighlight ? 'style="background:rgba(37,99,235,0.06);font-weight:600;"' : ''}>
+        <td class="font-bold">${esc(rw.label)}${rw.isHighlight ? ' <span class="badge b-cpe" style="font-size:10px;">Actual</span>' : ''}</td>
+        <td class="text-center font-bold">${rw.planNeto}</td>
+        <td class="text-center font-bold">${rw.ejecNeto}</td>
+        <td class="text-center">${cumB}</td>
+        <td class="text-center">${rw.enTgt}</td>
+        <td class="text-center">${rw.fuTgt > 0 ? `<span class="badge b-err">${rw.fuTgt}</span>` : 0}</td>
+        <td class="text-center">${tgtB}</td>
+        <td class="text-center">${rw.manPlus > 0 ? `<span class="badge b-ok">+${rw.manPlus}</span>` : 0}</td>
+        <td class="text-center">${rw.manDesc > 0 ? `<span class="badge b-err">-${rw.manDesc}</span>` : 0}</td>
+        <td class="text-center" style="font-size:11.5px;color:var(--muted);">${esc(rw.rangoTxt)}</td>
+      </tr>`;
+    }).join('');
+    tblPlanRes.innerHTML = `
+      <thead><tr>
+        <th>Período</th>
+        <th class="text-center">Planificadas (Neto)</th>
+        <th class="text-center">Ejecutadas (Neto)</th>
+        <th class="text-center">% Cumplim.</th>
+        <th class="text-center">En Target</th>
+        <th class="text-center">Fuera Target</th>
+        <th class="text-center">% Target</th>
+        <th class="text-center">Manual (+)</th>
+        <th class="text-center">No cobrar (-)</th>
+        <th class="text-center">Rango</th>
+      </tr></thead>
+      <tbody>${renderPlanRows(planRes.rowsResumen)}</tbody>`;
+    tblPlanSem.innerHTML = `
+      <thead><tr>
+        <th>Desglose Semanal (${STATE.planRangeMode === 'ANIO' ? 'Año completo' : 'Mes actual'})</th>
+        <th class="text-center">Planificadas (Neto)</th>
+        <th class="text-center">Ejecutadas (Neto)</th>
+        <th class="text-center">% Cumplim.</th>
+        <th class="text-center">En Target</th>
+        <th class="text-center">Fuera Target</th>
+        <th class="text-center">% Target</th>
+        <th class="text-center">Manual (+)</th>
+        <th class="text-center">No cobrar (-)</th>
+        <th class="text-center">Rango</th>
+      </tr></thead>
+      <tbody>${planRes.semanas.length === 0 ? '<tr><td colspan="10" class="text-center" style="padding:14px;color:var(--muted);">Sin actividad planificada en las semanas del rango.</td></tr>' : renderPlanRows(planRes.semanas)}</tbody>`;
+  }
 
   const byEsp = new Map();
   rawList.forEach(r => {
@@ -5774,6 +6057,226 @@ function renderCerrados() {
         </div>` : ''}
       </div>`;
     }).join('');
+}
+
+// =============================================================================
+// 6C. VENTANA TARGET Y FUERA DE TARGET (COORDINADOR & CLIENTE)
+// =============================================================================
+function setTargetPer(per) {
+  STATE.targetPer = per || 'MES';
+  document.querySelectorAll('#targetPerBar .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.tper === STATE.targetPer);
+  });
+  renderTarget();
+}
+
+function setTargetSub(sub) {
+  STATE.targetSub = sub || 'TODOS';
+  document.querySelectorAll('#targetSubBar .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.tsub === STATE.targetSub);
+  });
+  renderTarget();
+}
+
+function syncTargetPeriodControls() {
+  const per = STATE.targetPer || 'MES';
+  const fechaEl = document.getElementById('tgtFecha');
+  const mesEl = document.getElementById('tgtMes');
+  const anioEl = document.getElementById('tgtAnio');
+  const hoy = todayISO();
+  const curYM = getReferenceMonthYM();
+  if (fechaEl && !fechaEl.value) fechaEl.value = hoy;
+  if (mesEl && !mesEl.value) mesEl.value = curYM;
+  if (anioEl && !anioEl.value) {
+    const yNow = curYM.slice(0, 4);
+    if (![...anioEl.options].some(o => o.value === yNow)) {
+      anioEl.insertAdjacentHTML('beforeend', `<option value="${esc(yNow)}">${esc(yNow)}</option>`);
+    }
+    anioEl.value = yNow;
+  }
+  if (fechaEl) fechaEl.classList.toggle('hidden', per !== 'DIA');
+  if (mesEl) mesEl.classList.toggle('hidden', per !== 'MES');
+  if (anioEl) anioEl.classList.toggle('hidden', per !== 'ANIO');
+  const refD = parseISODate(hoy) || new Date();
+  const dow = (refD.getDay() + 6) % 7;
+  const semIni = toISO(new Date(refD.getFullYear(), refD.getMonth(), refD.getDate() - dow));
+  const semFin = toISO(new Date(refD.getFullYear(), refD.getMonth(), refD.getDate() - dow + 4));
+  return {
+    per,
+    dia: fechaEl ? fechaEl.value : hoy,
+    semIni,
+    semFin,
+    mes: mesEl ? mesEl.value : curYM,
+    anio: anioEl ? anioEl.value : curYM.slice(0, 4)
+  };
+}
+
+function getTargetFiltered() {
+  const tbl = document.getElementById('tblTarget');
+  if (!tbl) return { list: [], perInfo: { per: 'MES' }, baseList: [] };
+  const perInfo = syncTargetPeriodControls();
+  const estF = document.getElementById('tgtEst')?.value || '';
+  const enc = document.getElementById('tgtEnc')?.value || '';
+  const srv = document.getElementById('tgtSrv')?.value || '';
+  const faseF = document.getElementById('tgtFase')?.value || '';
+  const q = sinAcentos(document.getElementById('tgtSearch')?.value || '');
+  const tipoByPk = buildProyTipoMap(STATE.records);
+
+  const matchTgtPer = (r, isDone) => {
+    if (perInfo.per === 'TODO') return true;
+    const fRef = isDone
+      ? String(getFechaCierreUnificada(r) || getFechaCierreEfectiva(r) || '').slice(0, 10)
+      : String(getFechaInicioFaseTarget(r) || r.inicioProy || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fRef)) return false;
+    if (perInfo.per === 'DIA') return fRef === perInfo.dia;
+    if (perInfo.per === 'SEM') return fRef >= perInfo.semIni && fRef <= perInfo.semFin;
+    if (perInfo.per === 'MES') return fRef.slice(0, 7) === perInfo.mes;
+    if (perInfo.per === 'ANIO') return fRef.slice(0, 4) === perInfo.anio;
+    return true;
+  };
+
+  const baseList = [];
+  STATE.records.forEach(r => {
+    if (!r || r.bandeja === BAND.AVANZAR) return;
+    const cerrOk = esCerradaConciliable(r, tipoByPk);
+    const openCoreOk = !cerrOk && esAbierta(r) && indiceCoreConciliacionRec(r, tipoByPk) >= 0;
+    if (!cerrOk && !openCoreOk) return;
+    if (estF === 'ABIERTAS' && cerrOk) return;
+    if (estF === 'CERRADAS' && !cerrOk) return;
+    if (!matchTgtPer(r, cerrOk)) return;
+    if (enc && r.encargado !== enc) return;
+    if (srv && r.servicio !== srv) return;
+    if (faseF && esqueleto(normalizarTareaOficial(r.tarea)) !== esqueleto(faseF)) return;
+    if (q) {
+      const hay = sinAcentos(`${getIdSip(r)} ${r.proyecto} ${r.cliente} ${r.tarea} ${r.servicio} ${r.encargado} ${r.region}`);
+      if (!hay.includes(q)) return;
+    }
+    const sla = calcSlaRow(r);
+    const t15 = calcTtm15Row(r);
+    const isFuera = sla.status === 'FUERA_TARGET';
+    const isEnTgt = sla.status === 'EN_SLA' || sla.status === 'RIESGO';
+    baseList.push({ r, cerrOk, sla, t15, isFuera, isEnTgt });
+  });
+
+  const cAll = document.getElementById('tSubTodos');
+  const cEn = document.getElementById('tSubEnSla');
+  const cFu = document.getElementById('tSubFuera');
+  if (cAll) cAll.textContent = baseList.length;
+  if (cEn) cEn.textContent = baseList.filter(x => x.isEnTgt).length;
+  if (cFu) cFu.textContent = baseList.filter(x => x.isFuera).length;
+
+  const list = baseList.filter(x => {
+    if (STATE.targetSub === 'EN_SLA') return x.isEnTgt;
+    if (STATE.targetSub === 'FUERA_TARGET') return x.isFuera;
+    return true;
+  }).sort((a, b) => {
+    if (a.isFuera !== b.isFuera) return a.isFuera ? -1 : 1;
+    return (b.sla.netos || 0) - (a.sla.netos || 0) || getProjectLabel(a.r).localeCompare(getProjectLabel(b.r));
+  });
+
+  return { list, baseList, perInfo };
+}
+
+function renderTarget() {
+  const tbl = document.getElementById('tblTarget');
+  if (!tbl) return;
+  const { list, baseList, perInfo } = getTargetFiltered();
+  const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
+  const tot = baseList.length;
+  const enTgt = baseList.filter(x => x.isEnTgt).length;
+  const fuTgt = baseList.filter(x => x.isFuera).length;
+  const evalCnt = enTgt + fuTgt;
+  const efPct = evalCnt > 0 ? `${(enTgt / evalCnt * 100).toFixed(1)}%` : '—';
+  const abFu = baseList.filter(x => !x.cerrOk && x.isFuera).length;
+  const ceFu = baseList.filter(x => x.cerrOk && x.isFuera).length;
+
+  document.getElementById('tgtKpiGrid').innerHTML = [
+    kpiHTML('T1', 'Actividades Core Evaluadas', tot, `En Target: ${enTgt} · Fuera de Target: ${fuTgt}`, 'var(--navy)'),
+    kpiHTML('T2', 'En Target (SLA Fase)', enTgt, `Efectividad Target: ${efPct}`, 'var(--emerald)'),
+    kpiHTML('T3', 'Fuera de Target', fuTgt, `Abiertas vencidas: ${abFu} · Cerradas fuera: ${ceFu}`, fuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)')
+  ].join('');
+
+  let perLbl = 'Todo el historial';
+  if (perInfo.per === 'DIA') perLbl = `Día ${fmtDDMMYYYY(perInfo.dia)}`;
+  else if (perInfo.per === 'SEM') perLbl = `Semana ${fmtDDMMYYYY(perInfo.semIni).slice(0, 5)} – ${fmtDDMMYYYY(perInfo.semFin).slice(0, 5)}`;
+  else if (perInfo.per === 'MES') perLbl = getMonthLabel(perInfo.mes);
+  else if (perInfo.per === 'ANIO') perLbl = `Año ${perInfo.anio}`;
+  document.getElementById('tgtTitle').textContent = `Control Target por Fase · ${perLbl} (${list.length})`;
+  document.getElementById('tgtSummary').textContent = `${enTgt} En Target · ${fuTgt} Fuera de Target · Efectividad: ${efPct}`;
+
+  const tgtBadge = x => {
+    if (x.sla.status === 'PAUSADO') return `<span class="badge b-cli">${esc(x.sla.text || 'En espera')}</span>`;
+    if (!x.sla.text) return `<span style="color:var(--muted);font-size:11px;">Sin fecha</span>`;
+    if (x.isFuera) return `<span class="badge b-burn">${esc(x.sla.text)}</span>`;
+    return `<span class="badge b-ok">${esc(x.sla.text)}</span>`;
+  };
+
+  tbl.innerHTML = `
+    <thead><tr>
+      <th style="width:86px;" class="text-center">ID</th>
+      <th>Proyecto / Cliente</th>
+      <th>Fase Core / Servicio</th>
+      <th>Especialista</th>
+      <th class="text-center">Estado</th>
+      <th class="text-center">Inicio Fase</th>
+      <th class="text-center">Cierre</th>
+      <th class="text-center">Límite</th>
+      <th class="text-center">Target Fase</th>
+      <th class="text-center">TTM 15d</th>
+      ${isCoord ? '<th class="text-right">Editar</th>' : ''}
+    </tr></thead>
+    <tbody>
+      ${list.length === 0
+        ? `<tr><td colspan="${isCoord ? 11 : 10}" class="text-center" style="padding:28px;color:var(--muted);">No hay fases Core para este período y filtros.</td></tr>`
+        : list.map(x => {
+            const r = x.r;
+            const idS = getIdSip(r);
+            const urlS = getSipUrl(r);
+            const lim = getTargetDiasFase(r.tarea, r.tipo);
+            const fc = x.cerrOk ? getFechaCierreUnificada(r) : '';
+            const estBadge = x.cerrOk
+              ? `<span class="badge b-ok">Cerrada (C)</span>`
+              : `<span class="badge b-proc">Abierta · ${esc(r.bandeja)}</span>`;
+            const t15B = x.t15.status === 'FUERA_TARGET'
+              ? `<span class="badge b-err">${esc(x.t15.text)}</span>`
+              : (x.t15.text ? `<span class="badge b-avz">${esc(x.t15.text)}</span>` : '—');
+            return `<tr>
+              <td class="text-center"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
+              <td>
+                <a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a>
+                <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.region || '—')}</div>
+              </td>
+              <td>
+                <div class="font-bold">${esc(r.tarea)}</div>
+                <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}</div>
+              </td>
+              <td>${esc(r.encargado || '(en blanco)')}</td>
+              <td class="text-center">${estBadge}</td>
+              <td class="text-center">${fmtDDMMYYYY(getFechaInicioFaseTarget(r))}</td>
+              <td class="text-center">${fc ? fmtDDMMYYYY(fc) : '—'}</td>
+              <td class="text-center">${lim > 0 ? lim + 'd' : '—'}</td>
+              <td class="text-center">${tgtBadge(x)}</td>
+              <td class="text-center">${t15B}</td>
+              ${isCoord ? `<td class="text-right"><button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')">✎</button></td>` : ''}
+            </tr>`;
+          }).join('')}
+    </tbody>`;
+
+  document.getElementById('mobileTarget').innerHTML = list.length === 0
+    ? `<div style="text-align:center;padding:24px;color:var(--muted);">Sin fases Core para este período y filtros.</div>`
+    : list.map(x => {
+        const r = x.r;
+        const idS = getIdSip(r);
+        const urlS = getSipUrl(r);
+        return `<div class="m-card">
+          <div class="m-card-row">
+            <div>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
+            ${tgtBadge(x)}
+          </div>
+          <div class="font-bold" style="font-size:12.5px;">${esc(r.tarea)}</div>
+          <div style="font-size:11.5px;color:var(--muted);">${esc(r.encargado || '(en blanco)')} · ${esc(r.cliente || '—')} · ${esc(r.servicio || '—')}</div>
+        </div>`;
+      }).join('');
 }
 
 // =============================================================================
@@ -6803,11 +7306,11 @@ function computeConciliacionData() {
   const tipoByPk = buildProyTipoMap(STATE.records);
   (STATE.meta.especialistas || []).forEach(sp => {
     const k = String(sp || '').trim();
-    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
+    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
   });
   const ensureEspC = name => {
     const k = String(name || '').trim() || '(en blanco)';
-    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, ptsFases: 0, pts: 0 });
+    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
     return dEsp.get(k);
   };
 
@@ -6825,12 +7328,13 @@ function computeConciliacionData() {
   });
 
   const coreCnt = [0, 0, 0, 0, 0];
-  let totAtpProy = 0, totManCnt = 0, totManPts = 0, totEnTgt = 0, totFueraTgt = 0, totSinTgt = 0;
+  let totAtpProy = 0, totManCnt = 0, totManPts = 0, totDescCnt = 0, totDescPts = 0, totEnTgt = 0, totFueraTgt = 0, totSinTgt = 0;
   const dMes = new Map();
   const dOpen = new Map();
   const dManTask = new Map();
   const detCerrados = [];
   const detManuales = [];
+  const detDescuentos = [];
   const detAbiertos = [];
   const allMesSet = new Set([curYM, prevYM]);
   let pendSipCount = 0;
@@ -6851,7 +7355,7 @@ function computeConciliacionData() {
       const valFase = wCore[idxC];
 
       if (ym) {
-        if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
+        if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
         const m = dMes.get(ym);
         m.cols[idxC]++;
         if (estT === 'En Target') m.enT++;
@@ -6914,12 +7418,12 @@ function computeConciliacionData() {
     }
   });
 
-  // Pasada 3: integrar Actividades Manuales cobrables completadas ("Cobro manual" + "Completada")
+  // Pasada 3: integrar Actividades Manuales cobrables completadas (sin Proy. instalación)
   getManualesCobrables().forEach(m => {
     const ymM = String(m.fecha || '').slice(0, 7);
     if (ymM && /^\d{4}-\d{2}$/.test(ymM)) {
       allMesSet.add(ymM);
-      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, pts: 0 });
+      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
       const mb = dMes.get(ymM);
       mb.manCnt++;
       mb.manPts += m.pts;
@@ -6941,8 +7445,30 @@ function computeConciliacionData() {
     }
   });
 
+  // Pasada 4: descontar "No cobrar en conciliación" (activas o completadas; no Descartada)
+  getManualesDescuento().forEach(m => {
+    const ymD = String(m.fecha || '').slice(0, 7);
+    if (ymD && /^\d{4}-\d{2}$/.test(ymD)) {
+      allMesSet.add(ymD);
+      if (!dMes.has(ymD)) dMes.set(ymD, { ym: ymD, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
+      const mb = dMes.get(ymD);
+      mb.descCnt++;
+      mb.descPts += m.pts;
+      mb.pts -= m.pts;
+    }
+    if (cumplePeriodoConc(m.fecha, mode)) {
+      totDescCnt++;
+      totDescPts += m.pts;
+      const e = ensureEspC(m.asignado);
+      e.descCnt++;
+      e.descPts += m.pts;
+      e.pts -= m.pts;
+      detDescuentos.push(m);
+    }
+  });
+
   const espList = [...dEsp.values()]
-    .filter(e => e.totC > 0 || e.manCnt > 0 || e.name !== '(en blanco)')
+    .filter(e => e.totC > 0 || e.manCnt > 0 || e.descCnt > 0 || e.name !== '(en blanco)')
     .sort((a, b) => {
       const ba = a.name === '(en blanco)' ? 1 : 0;
       const bb = b.name === '(en blanco)' ? 1 : 0;
@@ -6957,13 +7483,13 @@ function computeConciliacionData() {
   const totCoreCnt = coreCnt[0] + coreCnt[1] + coreCnt[2] + coreCnt[3] + coreCnt[4];
   const totCorePts = coreCnt[0] * wCore[0] + coreCnt[1] * wCore[1] + coreCnt[2] * wCore[2] + coreCnt[3] * wCore[3] + coreCnt[4] * wCore[4];
   const totAtpPts = totAtpProy * wAtp;
-  const totGeneral = totCorePts + totAtpPts + totManPts;
+  const totGeneral = totCorePts + totAtpPts + totManPts - totDescPts;
 
   return {
     targetYM: mode, lblPer, curYM, prevYM, wCore, wAtp, wManDef,
-    coreCnt, totCoreCnt, totCorePts, totAtpProy, totAtpPts, totManCnt, totManPts, totGeneral,
+    coreCnt, totCoreCnt, totCorePts, totAtpProy, totAtpPts, totManCnt, totManPts, totDescCnt, totDescPts, totGeneral,
     totEnTgt, totFueraTgt, totSinTgt, allMesSet, espList, mesList, manTaskList, openList,
-    detCerrados, detManuales, detAbiertos, pendSipCount, sinCruceCount
+    detCerrados, detManuales, detDescuentos, detAbiertos, pendSipCount, sinCruceCount
   };
 }
 
@@ -7011,26 +7537,26 @@ function renderConciliacion() {
   if (kpiEl) {
     kpiEl.innerHTML = `
       <div class="kpi-card navy"><div class="kpi-label">CERRADAS CORE (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} actividades Core ponderadas</div></div>
-      <div class="kpi-card"><div class="kpi-label">TOTAL GENERAL CONCILIADAS</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Manuales (${c.totManCnt})</div></div>
+      <div class="kpi-card"><div class="kpi-label">TOTAL GENERAL CONCILIADAS</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Man. (${c.totManCnt})${c.totDescCnt > 0 ? ` − Desc. (${c.totDescCnt} = -${fmtN(c.totDescPts)} pts)` : ''}</div></div>
       <div class="kpi-card emerald"><div class="kpi-label">CERRADAS TARGET (POR FASE)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
-      <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP (${esc(c.lblPer)})</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts)} pts · Abiertas Core: ${totAbCore}</div></div>`;
+      <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP − DESC.</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}${c.totDescCnt > 0 ? ` / -${c.totDescCnt}` : ''}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)} pts netos · Abiertas Core: ${totAbCore}</div></div>`;
   }
 
   // 0A. GLOBAL POR MES PRIMERO
-  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   document.getElementById('tblConcMes').innerHTML = `
     <thead><tr>
       <th>Mes Cierre</th><th class="text-center">Cerradas</th><th class="text-center">Analisis</th><th class="text-center">Ejecucion</th>
       <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th><th class="text-center">Desinc. Rec.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
       <th class="text-center">(en blanco)</th><th class="text-center">% En Target</th>
-      <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Total Conciliadas</th>
+      <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Descuentos (-)</th><th class="text-center">Total Conciliadas</th>
     </tr></thead>
     <tbody>
-      ${c.mesList.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
+      ${c.mesList.length === 0 ? '<tr><td colspan="15" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
       c.mesList.map(m => {
         m.cols.forEach((v, idx) => { tMes[idx] += v; });
-        tMes[5] += m.enT; tMes[6] += m.fuT; tMes[7] += m.enB; tMes[8] += m.tot; tMes[9] += m.atp; tMes[10] += m.manCnt; tMes[11] += m.pts;
+        tMes[5] += m.enT; tMes[6] += m.fuT; tMes[7] += m.enB; tMes[8] += m.tot; tMes[9] += m.atp; tMes[10] += m.manCnt; tMes[11] += (m.descCnt || 0); tMes[12] += (m.descPts || 0); tMes[13] += m.pts;
         const mmY = `${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`;
         const pct = (m.enT + m.fuT) > 0 ? `${Math.round(m.enT / (m.enT + m.fuT) * 100)}%` : '—';
         return `<tr>
@@ -7043,6 +7569,7 @@ function renderConciliacion() {
           <td class="text-center">${m.enB || ''}</td><td class="text-center font-bold">${pct}</td>
           <td class="text-center font-bold">${m.atp || ''}</td>
           <td class="text-center font-bold">${m.manCnt || ''}</td>
+          <td class="text-center" style="${(m.descCnt || 0) > 0 ? 'color:#b91c1c;font-weight:700;' : ''}">${(m.descCnt || 0) > 0 ? `-${m.descCnt} (-${fmtN(m.descPts)} pts)` : ''}</td>
           <td class="text-center font-bold">${fmtN(m.pts)}</td>
         </tr>`;
       }).join('')}
@@ -7056,7 +7583,8 @@ function renderConciliacion() {
         <td class="text-center">${tMes[7]}</td>
         <td class="text-center">${(tMes[5] + tMes[6]) > 0 ? `${Math.round(tMes[5] / (tMes[5] + tMes[6]) * 100)}%` : '—'}</td>
         <td class="text-center">${tMes[9]}</td><td class="text-center">${tMes[10]}</td>
-        <td class="text-center">${fmtN(tMes[11])}</td>
+        <td class="text-center" style="${tMes[11] > 0 ? 'color:#b91c1c;' : ''}">${tMes[11] > 0 ? `-${tMes[11]} (-${fmtN(tMes[12])} pts)` : 0}</td>
+        <td class="text-center">${fmtN(tMes[13])}</td>
       </tr>
     </tbody>`;
 
@@ -7109,11 +7637,17 @@ function renderConciliacion() {
               <td class="text-center">${fmtN(mt.cnt > 0 ? mt.pts / mt.cnt : c.wManDef)}</td>
               <td class="text-center font-bold">${fmtN(mt.pts)}</td>
             </tr>`).join('')}
+        <tr style="background:rgba(220,38,38,0.08);color:#b91c1c;">
+          <td class="font-bold">Descuento · No cobrar en conciliación</td>
+          <td class="text-center font-bold">${c.totDescCnt > 0 ? `-${c.totDescCnt}` : 0}</td>
+          <td class="text-center">${c.totDescCnt > 0 ? `-${fmtN(c.totDescPts / c.totDescCnt)}` : fmtN(c.wManDef)}</td>
+          <td class="text-center font-bold">${c.totDescPts > 0 ? `-${fmtN(c.totDescPts)}` : 0}</td>
+        </tr>
         <tr class="row-total">
-          <td>Subtotal Manuales + ATP</td>
-          <td class="text-center">${c.totAtpProy + c.totManCnt}</td>
+          <td>Subtotal Manuales + ATP − Descuentos</td>
+          <td class="text-center">${c.totAtpProy + c.totManCnt - c.totDescCnt}</td>
           <td class="text-center"></td>
-          <td class="text-center">${fmtN(c.totAtpPts + c.totManPts)}</td>
+          <td class="text-center">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)}</td>
         </tr>
         <tr class="row-total">
           <td></td><td></td>
@@ -7159,8 +7693,8 @@ function renderConciliacion() {
   }
 
   // 1. CONCILIACIÓN POR ESPECIALISTA
-  document.getElementById('concEspTitle').textContent = `1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales · ${c.lblPer}`;
-  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  document.getElementById('concEspTitle').textContent = `1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales − Descuentos · ${c.lblPer}`;
+  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   tblEsp.innerHTML = `
     <thead><tr>
       <th>Especialista</th>
@@ -7172,13 +7706,14 @@ function renderConciliacion() {
       <th class="text-center">Total Core (C)</th>
       <th class="text-center">ATP (Proy.)</th>
       <th class="text-center">Manuales</th>
+      <th class="text-center">Descuentos (-)</th>
       <th class="text-center">Total Conciliadas</th>
     </tr></thead>
     <tbody>
-      ${c.espList.length === 0 ? '<tr><td colspan="10" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
+      ${c.espList.length === 0 ? '<tr><td colspan="11" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
       c.espList.map(e => {
         e.cols.forEach((v, idx) => { tEsp[idx] += v; });
-        tEsp[5] += e.totC; tEsp[6] += e.atp; tEsp[7] += e.manCnt; tEsp[8] += e.pts;
+        tEsp[5] += e.totC; tEsp[6] += e.atp; tEsp[7] += e.manCnt; tEsp[8] += (e.descCnt || 0); tEsp[9] += e.pts;
         return `<tr>
           <td class="font-bold">${esc(e.name)}</td>
           <td class="text-center">${e.cols[0] || ''}</td>
@@ -7189,6 +7724,7 @@ function renderConciliacion() {
           <td class="text-center font-bold">${e.totC}</td>
           <td class="text-center font-bold">${e.atp || ''}</td>
           <td class="text-center font-bold">${e.manCnt || ''}</td>
+          <td class="text-center" style="${(e.descCnt || 0) > 0 ? 'color:#b91c1c;font-weight:700;' : ''}">${(e.descCnt || 0) > 0 ? `-${e.descCnt} (-${fmtN(e.descPts)})` : ''}</td>
           <td class="text-center font-bold">${fmtN(e.pts)}</td>
         </tr>`;
       }).join('')}
@@ -7200,7 +7736,8 @@ function renderConciliacion() {
         <td class="text-center">${tEsp[5]}</td>
         <td class="text-center">${tEsp[6]}</td>
         <td class="text-center">${tEsp[7]}</td>
-        <td class="text-center">${fmtN(tEsp[8])}</td>
+        <td class="text-center" style="${tEsp[8] > 0 ? 'color:#b91c1c;' : ''}">${tEsp[8] > 0 ? `-${tEsp[8]}` : 0}</td>
+        <td class="text-center">${fmtN(tEsp[9])}</td>
       </tr>
     </tbody>`;
 
@@ -7268,6 +7805,30 @@ function renderConciliacion() {
           <td>${esc(m.cliente || '—')}</td>
           <td>${esc(m.servicio || '—')}</td>
           <td class="text-center font-bold">${fmtN(m.pts)}</td>
+          <td style="font-size:11.5px;color:var(--muted);">${esc(m.comentarios || '')}</td>
+        </tr>`).join('')}</tbody>`;
+    }
+  }
+
+  // 2C. DESCUENTOS · NO COBRAR EN CONCILIACIÓN
+  const cardDesc = document.getElementById('cardConcDescuentos');
+  if (cardDesc) {
+    cardDesc.classList.toggle('hidden', c.detDescuentos.length === 0);
+    if (c.detDescuentos.length > 0) {
+      document.getElementById('concDescTitle').textContent = `2C. Descuentos · No cobrar en conciliación · ${c.lblPer} (-${c.detDescuentos.length} act. / -${fmtN(c.totDescPts)} pts)`;
+      document.getElementById('tblConcDescuentos').innerHTML = `
+        <thead><tr>
+          <th>Proyecto</th><th>Tarea / Actividad</th><th>Especialista</th><th class="text-center">Fecha</th>
+          <th class="text-center">Estado</th><th>Cliente</th><th class="text-center">Descuento</th><th>Comentarios</th>
+        </tr></thead>
+        <tbody>${c.detDescuentos.map(m => `<tr style="background:rgba(220,38,38,0.04);">
+          <td class="font-bold">${esc(m.proyecto || '—')}</td>
+          <td>${esc(m.tarea)}</td>
+          <td>${esc(m.asignado || '(en blanco)')}</td>
+          <td class="text-center">${fmtDDMMYYYY(m.fecha)}</td>
+          <td class="text-center"><span class="badge b-cli">${esc(m.estado || '—')}</span></td>
+          <td>${esc(m.cliente || '—')}</td>
+          <td class="text-center font-bold" style="color:#b91c1c;">-${fmtN(m.pts)}</td>
           <td style="font-size:11.5px;color:var(--muted);">${esc(m.comentarios || '')}</td>
         </tr>`).join('')}</tbody>`;
     }
@@ -7380,8 +7941,8 @@ function exportConciliacionXlsx() {
   const c = computeConciliacionData();
   const wb = XLSX.utils.book_new();
 
-  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Total Conciliadas']];
-  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.enT, m.fuT, m.enB, m.atp, m.manCnt, Number(m.pts.toFixed(2))]));
+  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Descuentos (-)', 'Total Conciliadas']];
+  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.enT, m.fuT, m.enB, m.atp, m.manCnt, m.descCnt ? -m.descCnt : 0, Number(m.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMes), 'Global_Mensual');
 
   const rRes = [
@@ -7394,15 +7955,16 @@ function exportConciliacionXlsx() {
     [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4], Number((c.coreCnt[4] * c.wCore[4]).toFixed(2))],
     ['Subtotal Provisión', c.totCoreCnt, '', Number(c.totCorePts.toFixed(2))],
     [],
-    ['Actividades Manuales (ATP + Cobro manual)', '', '', ''],
+    ['Actividades Manuales (ATP + Cobro manual - Descuentos)', '', '', ''],
     ['ATP', c.totAtpProy, c.wAtp, Number(c.totAtpPts.toFixed(2))],
     ...c.manTaskList.map(mt => [`Manual · ${mt.tarea}`, mt.cnt, Number((mt.cnt > 0 ? mt.pts / mt.cnt : c.wManDef).toFixed(2)), Number(mt.pts.toFixed(2))]),
+    ['Descuento · No cobrar en conciliación', c.totDescCnt > 0 ? -c.totDescCnt : 0, c.totDescCnt > 0 ? Number((-c.totDescPts / c.totDescCnt).toFixed(2)) : c.wManDef, c.totDescPts > 0 ? Number((-c.totDescPts).toFixed(2)) : 0],
     ['', '', 'Total General Conciliado', Number(c.totGeneral.toFixed(2))]
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rRes), 'Conciliacion_Provision');
 
-  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Total Conciliadas']];
-  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, Number(e.pts.toFixed(2))]));
+  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Descuentos (-)', 'Total Conciliadas']];
+  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, e.descCnt ? -e.descCnt : 0, Number(e.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rEsp), 'Cerrados_Especialista');
 
   const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Total Act.', 'Auditoría']];
@@ -7416,6 +7978,11 @@ function exportConciliacionXlsx() {
     const rMan = [['Proyecto', 'Tarea', 'Especialista', 'Fecha', 'Cliente', 'Servicio', 'Región', 'Ponderación', 'Comentarios']];
     c.detManuales.forEach(m => rMan.push([m.proyecto, m.tarea, m.asignado, m.fecha, m.cliente, m.servicio, m.region, m.pts, m.comentarios]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMan), 'Manuales_Cobrables');
+  }
+  if (c.detDescuentos.length > 0) {
+    const rDesc = [['Proyecto', 'Tarea', 'Especialista', 'Fecha', 'Estado', 'Cliente', 'Descuento', 'Comentarios']];
+    c.detDescuentos.forEach(m => rDesc.push([m.proyecto, m.tarea, m.asignado, m.fecha, m.estado, m.cliente, -m.pts, m.comentarios]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDesc), 'Descuentos_No_Cobrar');
   }
 
   const rOp = [['Nombre de Tarea', 'Categoría', 'En Target', 'Fuera Target', '(en blanco)', 'Total general']];
@@ -7528,7 +8095,7 @@ function renderManuales() {
   const fCarga = document.getElementById('manCargaProy') ? document.getElementById('manCargaProy').value : '';
   const fReg = document.getElementById('manReg') ? document.getElementById('manReg').value : '';
 
-  const all = (STATE.manualActivities || []).map(normalizeManualItem).filter(Boolean).sort((a, b) =>
+  const all = dedupManualActivities(STATE.manualActivities || []).sort((a, b) =>
     String(b.fecha || '').localeCompare(String(a.fecha || '')) ||
     String(b.actualiz || '').localeCompare(String(a.actualiz || ''))
   );
@@ -7565,17 +8132,27 @@ function renderManuales() {
   document.getElementById('manTitle').textContent = `Actividades Manuales y Factibilidades (${filtered.length})`;
   document.getElementById('manRatio').textContent = `${factSi} Factib. · ${cargaSi} con proyecto`;
 
-  const cobroBadge = v => sinAcentos(v).includes('no cobrar')
-    ? `<span class="badge b-cli">⊘ No cobrar en conciliación</span>`
-    : `<span class="badge b-proc">💵 ${esc(v || 'Cobro manual')}</span>`;
+  const cobroBadge = (v, m) => {
+    const pts = valorTareaManualConciliacion((m && m.tarea) || 'Actividad manual');
+    if (sinAcentos(v).includes('no cobrar')) {
+      const excNote = (m && sinAcentos(m.estado) !== 'descartada') ? ` <span class="badge b-err" style="font-size:10px;">Descuenta -${pts} pts</span>` : '';
+      return `<span class="badge b-cli">⊘ No cobrar en conciliación</span>${excNote}`;
+    }
+    const instNote = (m && esCargaProyectoInstalacion(m.cargaProyecto))
+      ? ` <span class="badge b-err" style="font-size:10px;">Excluida · Proy. instalación</span>`
+      : '';
+    return `<span class="badge b-proc">💵 ${esc(v || 'Cobro manual')}</span>${instNote}`;
+  };
 
   const factBadge = v => sinAcentos(v) === 'si'
     ? `<span class="badge b-cpe">Sí</span>`
     : `<span class="badge b-avz">No</span>`;
 
-  const cargaBadge = v => esCargaProyectoSi(v)
-    ? `<span class="badge b-ok">${esc(v)}</span>`
-    : `<span class="badge b-avz">No</span>`;
+  const cargaBadge = v => esCargaProyectoInstalacion(v)
+    ? `<span class="badge b-err">${esc(v)}</span>`
+    : (esCargaProyectoSi(v)
+      ? `<span class="badge b-ok">${esc(v)}</span>`
+      : `<span class="badge b-avz">No</span>`);
 
   const estBadge = v => {
     const s = sinAcentos(v);
@@ -7622,7 +8199,7 @@ function renderManuales() {
             <td style="white-space:nowrap;">${esc(m.region || '—')}</td>
             <td style="white-space:nowrap;">${m.asignado ? `<span class="font-bold">${esc(m.asignado)}</span>` : '<span style="color:var(--muted);">Sin asignar</span>'}</td>
             <td class="text-center" style="white-space:nowrap;font-size:11.5px;">${fmtDDMMYYYY(m.fecha)}</td>
-            <td>${cobroBadge(m.cobro)}</td>
+            <td>${cobroBadge(m.cobro, m)}</td>
             <td class="text-center">${estBadge(m.estado)}</td>
             <td class="text-center">${factBadge(m.factibilidad)}</td>
             <td>${cargaBadge(m.cargaProyecto)}</td>
@@ -7646,7 +8223,7 @@ function renderManuales() {
         <div style="font-size:11.5px;color:var(--muted);">${esc(m.cliente || '—')} · ${esc(m.servicio || '—')} · ${esc(m.tipo || '—')} · ${esc(m.region || '—')}</div>
         <div style="font-size:11.5px;"><b>👤 Asignado:</b> ${esc(m.asignado || 'Sin asignar')}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${cobroBadge(m.cobro)}
+          ${cobroBadge(m.cobro, m)}
           <span style="font-size:11px;color:var(--muted);">Factib.:</span> ${factBadge(m.factibilidad)}
           ${cargaBadge(m.cargaProyecto)}
         </div>
@@ -8518,7 +9095,7 @@ function mergeExternalIntoMemory(incoming, opts = {}) {
         removedFromExt++;
       }
     });
-    STATE.manualActivities = mergedMan;
+    STATE.manualActivities = dedupManualActivities(mergedMan);
   }
 
   if (Array.isArray(incoming.monthlyHistory) && incoming.monthlyHistory.length > 0) {
@@ -8657,10 +9234,12 @@ function buildCloudPayload() {
     });
     if (purged) persistDeletedRecordKeys();
   }
+  const dedupedManuals = dedupManualActivities(STATE.manualActivities || []);
+  STATE.manualActivities = dedupedManuals;
   return {
     records: STATE.records.map(normalizeRecordV46),
     events: STATE.events,
-    manualActivities: STATE.manualActivities || [],
+    manualActivities: dedupedManuals,
     deletedManualIds: [...STATE.deletedManualIds].slice(-300),
     deletedRecordKeys: [...STATE.deletedRecordKeys].filter(k => !liveKeys.has(normClave(k))).slice(-300),
     monthlyHistory: STATE.monthlyHistory || [],
@@ -8672,7 +9251,7 @@ function buildCloudPayload() {
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V58-Live'
+    version: 'V59-Live'
   };
 }
 
