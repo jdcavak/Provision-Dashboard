@@ -840,7 +840,21 @@
       <div class="kpi-grid-3" id="asigKpiGrid"></div>
       <div class="esp-summary-pills" id="asigEspPills"></div>
 
-      <div class="card" id="asigPlanResumenCard" style="margin-bottom:14px;">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title" id="asigTitle">Actividades Asignadas del Día</span>
+            <div class="chart-sub" id="asigSubtitle"></div>
+          </div>
+          <span class="chart-sub" id="asigRatio"></span>
+        </div>
+        <div class="table-wrap desktop-table">
+          <table id="tblAsignadas"></table>
+        </div>
+        <div class="mobile-cards" id="mobileAsignadas"></div>
+      </div>
+
+      <div class="card" id="asigPlanResumenCard">
         <div class="card-header">
           <div>
             <span class="card-title" id="asigPlanTitle">Control de Planificación · Semana, Mes y Año (Planificadas vs. Ejecutadas · Target)</span>
@@ -857,20 +871,6 @@
         <div class="table-wrap">
           <table id="tblAsigSemanas"></table>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <span class="card-title" id="asigTitle">Actividades Asignadas del Día</span>
-            <div class="chart-sub" id="asigSubtitle"></div>
-          </div>
-          <span class="chart-sub" id="asigRatio"></span>
-        </div>
-        <div class="table-wrap desktop-table">
-          <table id="tblAsignadas"></table>
-        </div>
-        <div class="mobile-cards" id="mobileAsignadas"></div>
       </div>
     </section>
 
