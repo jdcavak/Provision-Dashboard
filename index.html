@@ -677,9 +677,9 @@
         </div>
       </div>
 
-      <!-- BLOQUE 1: ACTIVIDADES CERRADAS, CONCILIADAS, TARGET (EJEC.) Y TTM 15D GLOBAL -->
+      <!-- BLOQUE 1: ACTIVIDADES CERRADAS, SUBACTIVIDADES, TARGET (EJEC.) Y % GLOBAL DE PROYECTOS -->
       <div class="band-header">
-        <div class="band-title">Bloque 1 · Actividades Cerradas, Conciliadas, Target (Ejec.) y TTM 15d Global</div>
+        <div class="band-title">Bloque 1 · Actividades Cerradas, Subactividades, Target (Ejec.) y % Global de Proyectos</div>
         <span class="chart-sub" id="lblBaseOperativa"></span>
       </div>
       <div class="kpi-grid" id="kpiBand1"></div>
@@ -707,8 +707,8 @@
       <div class="charts-grid">
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">01 · Producción por Especialista (Cerradas vs Conciliadas)</span>
-            <span class="chart-sub" id="subChEsp">Cerradas (conteo) vs Actividades Conciliadas (ponderadas + ATP + Manuales)</span>
+            <span class="chart-title">01 · Producción por Especialista (Cerradas vs Subactividades)</span>
+            <span class="chart-sub" id="subChEsp">Cerradas (conteo) vs Subactividades (ponderadas + ATP + Manuales)</span>
           </div>
           <div class="chart-box"><canvas id="chEspProd"></canvas></div>
         </div>
@@ -728,8 +728,8 @@
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">04 · Días en Provisión vs. E2E Global TTM 15d (Mensual · d. háb.)</span>
-            <span class="chart-sub">Fase Provisión (1ra fase/pregunta -> cierre) vs E2E proyecto TTM 15d (Inicio proyecto -> cierre)</span>
+            <span class="chart-title">04 · % Global de Proyectos (15d) vs. Días en Provisión (Mensual)</span>
+            <span class="chart-sub">% Global de Proyectos (FECHA_REGISTRO → Fin proyecto ≤15d) y comparativa Tiempo Global (d) vs. Días en Provisión (d. háb.)</span>
           </div>
           <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
         </div>
@@ -746,7 +746,7 @@
       <div class="card">
         <div class="card-header">
           <span class="card-title">Indicadores Individuales por Especialista (Cumplimiento, Promedio Diario y Target)</span>
-          <span class="chart-sub">Cerradas unificadas, Conciliadas, Promedio diario hábil, % Cumplimiento/Avance y Target por fase</span>
+          <span class="chart-sub">Cerradas unificadas, Subactividades, Promedio diario hábil, % Cumplimiento/Avance y Target por fase</span>
         </div>
         <div class="table-wrap">
           <table id="tblEsp"></table>
@@ -757,8 +757,8 @@
       <div class="card" id="cardResultadosMensuales">
         <div class="card-header">
           <div>
-            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y TTM 15d Global</span>
-            <div class="chart-sub">Cerradas unificadas, Conciliadas, Prom./d.háb., Target por fase de ejecución, TTM 15d global y Días en Provisión</div>
+            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y % Global de Proyectos</span>
+            <div class="chart-sub">Cerradas unificadas, Subactividades, Prom./d.háb., Target por fase de ejecución, % Global de Proyectos (FECHA_REGISTRO → Fin) y comparativa con Días en Provisión</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-sm" onclick="setTab('conciliacion')">Ver detalle en Conciliación →</button>
@@ -1258,8 +1258,8 @@
         <div class="card" style="margin-bottom:14px;">
           <div class="card-header">
             <div>
-              <span class="card-title">0A. Global de Actividades Conciliadas por Mes (MM/YYYY · Estatus C + Manuales)</span>
-              <div class="chart-sub">Vista global mensual primero · Cerradas, En Target vs Fuera Target, ATP, Manuales cobrables y Total Conciliado</div>
+              <span class="card-title">0A. Global de Subactividades por Mes (MM/YYYY · Estatus C + Manuales)</span>
+              <div class="chart-sub">Vista global mensual primero · Cerradas, En Target vs Fuera Target, ATP, Manuales cobrables y Total Subactividades</div>
             </div>
           </div>
           <div class="table-wrap"><table id="tblConcMes"></table></div>
@@ -3395,7 +3395,7 @@ const HISTORICAL_PROVISION_RECURSOS = [
 function esRecursoProvisionOBlanco(encargado) {
   const normNom = v => sinAcentos(String(v || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' '));
   const s = normNom(encargado);
-  if (!s) return true;
+  if (!s || s === '(en blanco)' || s === '(sin especialista / sip+)') return true;
   if (HISTORICAL_PROVISION_RECURSOS.some(sp => normNom(sp) === s)) return true;
   const lista = (STATE.meta && Array.isArray(STATE.meta.especialistas) && STATE.meta.especialistas.length > 0)
     ? STATE.meta.especialistas
@@ -3733,13 +3733,13 @@ function populateFilterSelects() {
   const regs = new Set();
   const srvs = new Set();
   STATE.records.forEach(r => {
-    if (r.encargado) esps.add(r.encargado);
+    if (r.encargado && esRecursoProvisionOBlanco(r.encargado)) esps.add(r.encargado);
     if (r.region) regs.add(r.region);
     if (r.servicio) srvs.add(r.servicio);
   });
   (STATE.manualActivities || []).forEach(m => {
     if (m.region) regs.add(m.region);
-    if (m.asignado) esps.add(m.asignado);
+    if (m.asignado && esRecursoProvisionOBlanco(m.asignado)) esps.add(m.asignado);
   });
 
   const fillSel = (id, items, firstLabel) => {
@@ -3997,14 +3997,15 @@ function getFilteredMetrics() {
   });
   const ensureEsp = name => {
     const nm = String(name || '').trim();
-    if (!nm) return null;
+    if (!nm || !esRecursoProvisionOBlanco(nm)) return null;
     if (!byEsp.has(nm)) byEsp.set(nm, makeEspObj(nm));
     return byEsp.get(nm);
   };
 
   STATE.records.forEach(r => {
     if (!matchDim(r)) return;
-    const espObj = ensureEsp(r.encargado);
+    if (!esRecursoProvisionOBlanco(r.encargado)) return;
+    const getEspObj = () => ensureEsp(r.encargado);
     const pKey = getProjectKey(r);
 
     if (esCerrada(r, tipoByPk)) {
@@ -4048,7 +4049,7 @@ function getFilteredMetrics() {
         if (dp !== null) {
           provSumPer += dp; provCntPer++;
         }
-        const targetEsp = espObj || (sinEspUsed = true, sinEspObj);
+        const targetEsp = getEspObj() || (sinEspUsed = true, sinEspObj);
         targetEsp.cerr++;
         if (seg) targetEsp.seg++; else targetEsp.norm++;
         if (closedEnTgtFlag !== null) {
@@ -4071,15 +4072,15 @@ function getFilteredMetrics() {
 
       if (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) {
         kEnProc++;
-        (espObj || (sinEspUsed = true, sinEspObj)).enProc++;
+        (getEspObj() || (sinEspUsed = true, sinEspObj)).enProc++;
       } else if (r.bandeja === BAND.ESPERA) {
         kEspCli++;
         const mot = normalizarMotivoEspera(r.motivoEspera);
         motivosEspera[mot] = (motivosEspera[mot] || 0) + 1;
-        (espObj || (sinEspUsed = true, sinEspObj)).enEspera++;
+        (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
       } else if (r.bandeja === BAND.ESPERA_CPE) {
         kEspCpe++;
-        (espObj || (sinEspUsed = true, sinEspObj)).enEspera++;
+        (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
       }
 
       const sl = calcSlaRow(r);
@@ -4118,7 +4119,7 @@ function getFilteredMetrics() {
         const valA = esWinGlobal ? wAtp : 0;
         if (esWinGlobal) { perAtpCnt++; perAtpPts += valA; }
         perConcPts += valF + valA;
-        const targetEspC = espObj || (sinEspUsed = true, sinEspObj);
+        const targetEspC = getEspObj() || (sinEspUsed = true, sinEspObj);
         targetEspC.concPts += valF + valA;
       }
     }
@@ -4132,7 +4133,7 @@ function getFilteredMetrics() {
       if (r.bandeja === BAND.ESPERA) p.hayCli = true;
       if (esCerrada(r, tipoByPk)) {
         p.hayProv = true;
-        const ymd = String(getFechaCierreUnificada(r)).slice(0, 10);
+        const ymd = String(parseISODate(r.finProy) ? r.finProy : getFechaCierreUnificada(r)).slice(0, 10);
         if (ymd && (!p.maxRes || ymd > p.maxRes)) p.maxRes = ymd;
       }
     }
@@ -4394,7 +4395,7 @@ function renderResumen() {
   const b1 = [
     kpiHTML('01', `Actividades Cerradas (${perTag})`, m.perTot,
       `${m.perAprov} Aprov. · ${m.perSeg} Seg. CPE · ${m.perSip} SIP+`, 'var(--navy)'),
-    kpiHTML('02', `Actividades Conciliadas (${perTag})`, fmtN(m.perConcPts),
+    kpiHTML('02', `Subactividades (${perTag})`, fmtN(m.perConcPts),
       `Core + ATP (${m.perAtpCnt}) + Man. (${m.perManCnt})${m.perDescCnt > 0 ? ` − Desc. (${m.perDescCnt})` : ''}`, 'var(--blue)'),
     kpiHTML('03', 'Cerradas En Target', m.cerrEnTgt,
       `Efectividad (fases ejec.): ${pct(m.efTgtCerr)}`, 'var(--emerald)'),
@@ -4402,8 +4403,10 @@ function renderResumen() {
       `${(m.cerrEnTgt + m.cerrFuTgt) > 0 ? Math.round(m.cerrFuTgt / (m.cerrEnTgt + m.cerrFuTgt) * 100) + '% vencidas en ejecución' : '0 eval.'}`, m.cerrFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
     kpiHTML('05', 'Promedio Diario Hábil', m.promDiaPer.toFixed(1),
       `${m.perTot} cerr. en ${m.diasHabPer} d. háb.`, 'var(--navy)'),
-    kpiHTML('06', 'Días Prov. / E2E 15d', m.provAvg !== null ? m.provAvg.toFixed(1) : '—',
-      (m.e2eAvgPer !== null && m.efTtm15 !== null) ? `E2E Proy.: ${m.e2eAvgPer.toFixed(1)}d · TTM 15d: ${pct(m.efTtm15)}` : `d. háb. (${m.provCnt} cierres)`, 'var(--steel)')
+    kpiHTML('06', '% Global de Proyectos', pct(m.efTtm15),
+      (m.e2eAvgPer !== null || m.provAvg !== null)
+        ? `Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'} vs. Días Prov.: ${m.provAvg !== null ? m.provAvg.toFixed(1)+'d' : '—'}`
+        : `FECHA_REGISTRO → Fin proyecto (≤15d)`, 'var(--steel)')
   ];
   document.getElementById('kpiBand1').innerHTML = b1.join('');
 
@@ -4475,7 +4478,7 @@ function renderResumenCharts() {
       labels: m.esps.map(e => e.name),
       datasets: [
         { label: 'Cerradas (Conteo)', data: m.esps.map(e => e.cerr), backgroundColor: navy, borderRadius: 4 },
-        { label: 'Conciliadas (Pts)', data: m.esps.map(e => Number(e.concPts.toFixed(2))), backgroundColor: steel, borderRadius: 4 }
+        { label: 'Subactividades', data: m.esps.map(e => Number(e.concPts.toFixed(2))), backgroundColor: steel, borderRadius: 4 }
       ]
     },
     options: baseOpts(false, true)
@@ -4520,17 +4523,24 @@ function renderResumenCharts() {
     options: ttmMesOpts
   });
 
-  // 04. Tiempo Promedio en Bandeja de Provisión vs E2E Global Proyecto TTM 15d (Mensual · d. háb.)
+  // 04. % Global de Proyectos (15d) vs Días en Provisión (d. háb.) + Tiempo Global
   const provOpts = baseOpts(false, false);
   provOpts.scales.y.ticks.precision = 1;
+  provOpts.scales.y1 = {
+    position: 'right',
+    min: 0,
+    max: 100,
+    ticks: { color: amber, callback: v => `${v}%`, font: { size: 11 } },
+    grid: { drawOnChartArea: false }
+  };
   makeChart('chE2eMes', {
     type: 'bar',
     data: {
       labels: msLabels,
       datasets: [
-        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4 },
-        { label: 'E2E Proyecto TTM 15d (d. háb.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4 },
-        { label: 'Límite TTM (15d)', data: ms12.map(() => Number(STATE.meta.ttmDias || 15)), type: 'line', borderColor: amber, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false }
+        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Global Proy. (FECHA_REGISTRO → Fin · d.h.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4, yAxisID: 'y' },
+        { label: '% Global de Proyectos (≤15d)', data: ms12.map(x => x.efTtm15 !== null ? Number((x.efTtm15 * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
       ]
     },
     options: provOpts
@@ -4630,7 +4640,7 @@ function renderResumenTables(m) {
     : (tPlan > 0 ? fmtPct(tCerr / tPlan) : '—');
   document.getElementById('tblEsp').innerHTML = `
     <thead><tr>
-      <th>Especialista</th><th class="text-center">Cerradas</th><th class="text-center">Conciliadas</th>
+      <th>Especialista</th><th class="text-center">Cerradas</th><th class="text-center">Subactividades</th>
       <th class="text-center">Prom./d.háb.</th><th class="text-center">${isHoyMode ? 'Planif. Hoy' : 'Cerr.+Proc.'}</th><th class="text-center">% Cumplim.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th><th class="text-center">% Efect.</th>
       <th class="text-center">Días Prov.</th><th class="text-center">En Proceso</th><th class="text-center">En Espera</th>
@@ -4726,11 +4736,11 @@ function renderResumenTables(m) {
   if (tblR) {
     tblR.innerHTML = `
       <thead><tr>
-        <th>Mes</th><th class="text-center">Cerradas</th><th class="text-center">Conciliadas</th>
+        <th>Mes</th><th class="text-center">Cerradas</th><th class="text-center">Subactividades</th>
         <th class="text-center">Días Háb.</th><th class="text-center">Prom./d.háb.</th>
         <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
-        <th class="text-center">% Target</th><th class="text-center">% TTM 15d</th>
-        <th class="text-center">E2E Proy. (d)</th><th class="text-center">Días Prov. (d)</th>
+        <th class="text-center">% Target</th><th class="text-center">% Global Proy.</th>
+        <th class="text-center">Global Proy. (d)</th><th class="text-center">Días Prov. (d)</th>
         <th class="text-center">En Espera</th>
       </tr></thead>
       <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="12" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
@@ -4746,7 +4756,7 @@ function copyResultadosMensuales() {
     `Resultados Mensuales · Producción, Target (Ejec.) y TTM 15d Global · Corte ${nowStamp()}`,
     '',
     ...listM.map(ms =>
-      `• ${ms.label}: Cerradas ${ms.totalProd} | Conciliadas ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | TTM 15d Global: ${pct(ms.efTtm15)} (E2E: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} | Espera: ${ms.enEspera}`
+      `• ${ms.label}: Cerradas ${ms.totalProd} | Subactividades ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | % Global Proy.: ${pct(ms.efTtm15)} (Global: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} | Espera: ${ms.enEspera}`
     )
   ].join('\n');
   navigator.clipboard.writeText(lines)
@@ -4760,6 +4770,7 @@ function copyResultadosMensuales() {
 function tipoElegibleAsignadasDelDia(r, tipoByPk) {
   if (!r) return 0;
   if (!String(r.encargado || '').trim()) return 0;
+  if (!esRecursoProvisionOBlanco(r.encargado)) return 0;
   if (r.bandeja === BAND.AVANZAR || r.bandeja === BAND.CERRADO_SIP) return 0;
   if (r.bandeja === BAND.ESPERA || r.bandeja === BAND.ESPERA_CPE) return 0;
   if (esFasePreguntaCPE(r.tarea) || esFasePreguntaRouterCP(r.tarea)) return 0;
@@ -6199,6 +6210,7 @@ function getTargetFiltered() {
   const baseList = [];
   STATE.records.forEach(r => {
     if (!r || r.bandeja === BAND.AVANZAR) return;
+    if (!esRecursoProvisionOBlanco(r.encargado)) return;
     const cerrOk = esCerradaConciliable(r, tipoByPk);
     const openCoreOk = !cerrOk && esAbierta(r) && indiceCoreConciliacionRec(r, tipoByPk) >= 0;
     if (!cerrOk && !openCoreOk) return;
@@ -7601,10 +7613,10 @@ function renderConciliacion() {
   const kpiEl = document.getElementById('concKpiGrid');
   if (kpiEl) {
     kpiEl.innerHTML = `
-      <div class="kpi-card navy"><div class="kpi-label">CERRADAS CORE (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} actividades Core ponderadas</div></div>
-      <div class="kpi-card"><div class="kpi-label">TOTAL GENERAL CONCILIADAS</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Man. (${c.totManCnt})${c.totDescCnt > 0 ? ` − Desc. (${c.totDescCnt} = -${fmtN(c.totDescPts)} pts)` : ''}</div></div>
+      <div class="kpi-card navy"><div class="kpi-label">CERRADAS CORE (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} subactividades Core</div></div>
+      <div class="kpi-card"><div class="kpi-label">TOTAL SUBACTIVIDADES</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Man. (${c.totManCnt})${c.totDescCnt > 0 ? ` − Desc. (${c.totDescCnt} = -${fmtN(c.totDescPts)} subact.)` : ''}</div></div>
       <div class="kpi-card emerald"><div class="kpi-label">CERRADAS TARGET (POR FASE)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
-      <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP − DESC.</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}${c.totDescCnt > 0 ? ` / -${c.totDescCnt}` : ''}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)} pts netos · Abiertas Core: ${totAbCore}</div></div>`;
+      <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP − DESC.</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}${c.totDescCnt > 0 ? ` / -${c.totDescCnt}` : ''}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)} subact. netas · Abiertas Core: ${totAbCore}</div></div>`;
   }
 
   // 0A. GLOBAL POR MES PRIMERO
@@ -7615,7 +7627,7 @@ function renderConciliacion() {
       <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th><th class="text-center">Desinc. Rec.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
       <th class="text-center">(en blanco)</th><th class="text-center">% En Target</th>
-      <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Descuentos (-)</th><th class="text-center">Total Conciliadas</th>
+      <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Descuentos (-)</th><th class="text-center">Subactividades</th>
     </tr></thead>
     <tbody>
       ${c.mesList.length === 0 ? '<tr><td colspan="15" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
@@ -7670,7 +7682,7 @@ function renderConciliacion() {
         <th>NOMBRE_TAREA</th>
         <th class="text-center">Recuento</th>
         <th class="text-center">Ponderación</th>
-        <th class="text-center">TOTAL</th>
+        <th class="text-center">Subactividades</th>
       </tr></thead>
       <tbody>
         ${resRows.map(([nom, cnt, wt]) => `<tr>
@@ -7716,7 +7728,7 @@ function renderConciliacion() {
         </tr>
         <tr class="row-total">
           <td></td><td></td>
-          <td class="text-center">Total General Conciliado</td>
+          <td class="text-center">Total Subactividades</td>
           <td class="text-center">${fmtN(c.totGeneral)}</td>
         </tr>
       </tbody>`;
@@ -7772,7 +7784,7 @@ function renderConciliacion() {
       <th class="text-center">ATP (Proy.)</th>
       <th class="text-center">Manuales</th>
       <th class="text-center">Descuentos (-)</th>
-      <th class="text-center">Total Conciliadas</th>
+      <th class="text-center">Subactividades</th>
     </tr></thead>
     <tbody>
       ${c.espList.length === 0 ? '<tr><td colspan="11" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
@@ -7816,7 +7828,7 @@ function renderConciliacion() {
       <th>Especialista</th><th>Bandeja</th><th class="text-center">Inicio Fase/Proy.</th>
       <th class="text-center">Fin Proy./Fase</th><th class="text-center">Mes Cierre</th>
       <th class="text-center">Estado Target</th><th class="text-center">ATP</th>
-      <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Total Act.</th><th class="text-center">Auditoría</th>
+      <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Subactividades</th><th class="text-center">Auditoría</th>
     </tr></thead>
     <tbody>
       ${c.detCerrados.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos cerrados conciliables en este período.</td></tr>' :
@@ -8010,13 +8022,13 @@ function exportConciliacionXlsx() {
   const c = computeConciliacionData();
   const wb = XLSX.utils.book_new();
 
-  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Descuentos (-)', 'Total Conciliadas']];
+  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Descuentos (-)', 'Subactividades']];
   c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.enT, m.fuT, m.enB, m.atp, m.manCnt, m.descCnt ? -m.descCnt : 0, Number(m.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMes), 'Global_Mensual');
 
   const rRes = [
     ['Conciliación Provisión', c.lblPer, '', ''],
-    ['NOMBRE_TAREA', 'Recuento de NOMBRE_TAREA', 'Ponderación', 'TOTAL'],
+    ['NOMBRE_TAREA', 'Recuento de NOMBRE_TAREA', 'Ponderación', 'Subactividades'],
     [TAREA_EJECUCION_OFICIAL, c.coreCnt[1], c.wCore[1], Number((c.coreCnt[1] * c.wCore[1]).toFixed(2))],
     [TAREA_ANALISIS_OFICIAL, c.coreCnt[0], c.wCore[0], Number((c.coreCnt[0] * c.wCore[0]).toFixed(2))],
     [TAREA_CONFIG_CPE_OFICIAL, c.coreCnt[2], c.wCore[2], Number((c.coreCnt[2] * c.wCore[2]).toFixed(2))],
@@ -8028,15 +8040,15 @@ function exportConciliacionXlsx() {
     ['ATP', c.totAtpProy, c.wAtp, Number(c.totAtpPts.toFixed(2))],
     ...c.manTaskList.map(mt => [`Manual · ${mt.tarea}`, mt.cnt, Number((mt.cnt > 0 ? mt.pts / mt.cnt : c.wManDef).toFixed(2)), Number(mt.pts.toFixed(2))]),
     ['Descuento · No cobrar en conciliación', c.totDescCnt > 0 ? -c.totDescCnt : 0, c.totDescCnt > 0 ? Number((-c.totDescPts / c.totDescCnt).toFixed(2)) : c.wManDef, c.totDescPts > 0 ? Number((-c.totDescPts).toFixed(2)) : 0],
-    ['', '', 'Total General Conciliado', Number(c.totGeneral.toFixed(2))]
+    ['', '', 'Total Subactividades', Number(c.totGeneral.toFixed(2))]
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rRes), 'Conciliacion_Provision');
 
-  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Descuentos (-)', 'Total Conciliadas']];
+  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Descuentos (-)', 'Subactividades']];
   c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, e.descCnt ? -e.descCnt : 0, Number(e.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rEsp), 'Cerrados_Especialista');
 
-  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Total Act.', 'Auditoría']];
+  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Subactividades', 'Auditoría']];
   c.detCerrados.forEach(d => {
     const r = d.r;
     rDetC.push([getIdSip(r), r.proyecto, r.tarea, 'C', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, r.inicioProy, getFechaCierreEfectiva(r), d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '', d.estT, d.atpTxt, d.valFase, d.valAtp, Number(d.pts.toFixed(2)), d.auditoria || 'Validado']);
@@ -8414,11 +8426,11 @@ function copyExecutiveSummary() {
     `Resumen Ejecutivo · Provisión (Corte ${nowStamp()})`,
     '',
     `• Producción hoy: ${m.aprovHoy} cerradas (${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE)`,
-    `• Cerradas período (${getMonthLabel(m.refYM)}): ${m.perTot} cerradas (Prom.: ${m.promDiaPer.toFixed(1)}/d. háb.) | Conciliadas: ${fmtN(m.perConcPts)} pts (ATP: ${m.perAtpCnt} · Manuales: ${m.perManCnt})`,
+    `• Cerradas período (${getMonthLabel(m.refYM)}): ${m.perTot} cerradas (Prom.: ${m.promDiaPer.toFixed(1)}/d. háb.) | Subactividades: ${fmtN(m.perConcPts)} (ATP: ${m.perAtpCnt} · Manuales: ${m.perManCnt})`,
     m.cumplPct !== null ? `• % Cumplimiento (Realizadas vs Planificadas): ${(m.cumplPct * 100).toFixed(1)}% (${m.cumplNum}/${m.cumplDen})` : '',
     m.efTgtCerr !== null ? `• Efectividad Target Cerradas (solo ejecución): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
-    m.efTtm15 !== null ? `• TTM Global Proyecto (15d háb.): ${(m.efTtm15 * 100).toFixed(1)}% (${m.perTtm15En} En tiempo | ${m.perTtm15Fu} Fuera · E2E prom: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'})` : '',
-    m.provAvg !== null ? `• Promedio días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)` : '',
+    m.efTtm15 !== null ? `• % Global de Proyectos (FECHA_REGISTRO -> Fin proyecto · 15d): ${(m.efTtm15 * 100).toFixed(1)}% (${m.perTtm15En} En tiempo | ${m.perTtm15Fu} Fuera · Prom. Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'})` : '',
+    m.provAvg !== null ? `• Días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)` : '',
     espLine ? `• Por especialista: ${espLine}` : '',
     `• Actividades Abiertas (${m.abTot}): En proceso: ${m.kEnProc} | Req. seg. CPE?: ${m.kEspCpe} | En Target (ejec.): ${m.abEnTgt} | Fuera Target (ejec.): ${m.abFuTgt} | Fuera TTM 15d: ${m.abFuTtm15}`,
     `• Proyectos en Espera (${m.abEsperaTot}): Cli:${mot['Cliente']||0} | TX:${mot['TX']||0} | Contr:${mot['Contratista']||0} | FoA:${mot['FoA']||0} | Lider GDP:${mot['Lider GDP']||0}`
