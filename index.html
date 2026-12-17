@@ -1741,7 +1741,7 @@
           </div>
           <div class="field">
             <label for="edRevisado">Revisado</label>
-            <select id="edRevisado" onchange="if(this.value==='Sí'){const a=document.getElementById('edAtp');if(a)a.value='Sí';}">
+            <select id="edRevisado" onchange="if(this.value==='Sí'){const a=document.getElementById('edAtp');const fc=(document.getElementById('edFinProy')?.value||document.getElementById('edFinFase')?.value||'').slice(0,10);if(a&&(!fc||fc>=FECHA_INICIO_ATP))a.value='Sí';}">
               <option value="No">No</option>
               <option value="Sí">Sí</option>
             </select>
@@ -2589,6 +2589,20 @@ function getFechaInicioFaseTarget(r) {
   return '';
 }
 
+const FECHA_INICIO_ATP = '2026-12-01';
+
+function aplicaAtpPorFecha(r) {
+  if (!r) return false;
+  const fc = String(getFechaCierreUnificada(r) || getFechaCierreEfectiva(r) || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fc) && fc < FECHA_INICIO_ATP) return false;
+  return true;
+}
+
+function tieneAtpEfectivo(r) {
+  if (!r || !aplicaAtpPorFecha(r)) return false;
+  return r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si';
+}
+
 function getFechaCierreUnificada(r) {
   if (!r) return '';
   const estU = String(r.estatusTarea || '').trim().toUpperCase();
@@ -2826,7 +2840,7 @@ function normalizeRecordV46(raw) {
   rec.fechaCierre = getFechaCierreEfectiva(rec);
   const isRevRec = rec.bandeja === BAND.REVISADOS || sinAcentos(rec.revisado) === 'si';
   rec.revisado = isRevRec ? 'Sí' : 'No';
-  rec.atp = (isRevRec || sinAcentos(rec.atp) === 'si') ? 'Sí' : 'No';
+  rec.atp = (aplicaAtpPorFecha(rec) && (isRevRec || sinAcentos(rec.atp) === 'si')) ? 'Sí' : 'No';
   rec.diasEnEspera = parseDiasEnEsperaVal(rec.diasEnEspera);
   rec.fechaEsperaAct = String(rec.fechaEsperaAct || '').trim();
   rec.motivoEspera = rec.bandeja === BAND.ESPERA
@@ -2858,8 +2872,10 @@ function rescueMetaFields(dst, src, includePhaseDates = false) {
   if (pDst && pSrc.length > pDst.length && pSrc.toUpperCase().endsWith(pDst.toUpperCase())) {
     dst.proyecto = pSrc;
   }
-  if (sinAcentos(dst.atp) !== 'si' && sinAcentos(src.atp) === 'si') {
+  if (aplicaAtpPorFecha(dst) && sinAcentos(dst.atp) !== 'si' && sinAcentos(src.atp) === 'si') {
     dst.atp = 'Sí';
+  } else if (!aplicaAtpPorFecha(dst)) {
+    dst.atp = 'No';
   }
 }
 
@@ -2970,12 +2986,14 @@ function dedupOpenQuestionCore(records) {
       if (loser.finFase && !win.finFase) win.finFase = loser.finFase;
       if (loser.revisado && win.bandeja === BAND.REVISADOS) {
         win.revisado = loser.revisado;
-        win.atp = 'Sí';
+        win.atp = aplicaAtpPorFecha(win) ? 'Sí' : 'No';
         win.fechaRev = win.fechaRev || loser.fechaRev;
       }
     }
-    if (sinAcentos(win.atp) !== 'si' && sinAcentos(loser.atp) === 'si') {
+    if (aplicaAtpPorFecha(win) && sinAcentos(win.atp) !== 'si' && sinAcentos(loser.atp) === 'si') {
       win.atp = 'Sí';
+    } else if (!aplicaAtpPorFecha(win)) {
+      win.atp = 'No';
     }
     if ((win.bandeja === BAND.RESUELTOS || win.bandeja === BAND.REVISADOS) &&
         (loser.bandeja === BAND.CERRADO_SIP || String(loser.estatusTarea || '').trim().toUpperCase() === 'C')) {
@@ -3146,11 +3164,12 @@ function dedupOpenQuestionCore(records) {
         ej.fechaCierre = getFechaCierreEfectiva(ej);
         if (r.bandeja === BAND.REVISADOS) {
           ej.revisado = 'Sí';
-          ej.atp = 'Sí';
+          ej.atp = aplicaAtpPorFecha(ej) ? 'Sí' : 'No';
           if (!String(ej.fechaRev || '').trim()) ej.fechaRev = r.fechaRev || ej.finFase || nowStamp();
         } else {
           ej.revisado = 'No';
-          if (sinAcentos(r.atp) === 'si') ej.atp = 'Sí';
+          if (aplicaAtpPorFecha(ej) && sinAcentos(r.atp) === 'si') ej.atp = 'Sí';
+          else if (!aplicaAtpPorFecha(ej)) ej.atp = 'No';
           ej.fechaRev = '';
         }
         const prefEj = String(ej.proyecto || '').trim().toUpperCase() || getIdSip(ej);
@@ -3932,7 +3951,7 @@ function getFilteredMetrics() {
   const tipoByPk = buildProyTipoMap(STATE.records);
   const atpWinGlobal = new Map();
   STATE.records.forEach(r => {
-    if (esCerradaConciliable(r, tipoByPk) && (r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si')) {
+    if (esCerradaConciliable(r, tipoByPk) && tieneAtpEfectivo(r)) {
       const idxC = indiceCoreConciliacionRec(r, tipoByPk);
       const pk = getProjectKey(r) || normClave(r.clave);
       const pr = prioridadFilaATP(idxC, Boolean(String(r.encargado || '').trim()));
@@ -6662,7 +6681,7 @@ function openEditRecord(clave) {
   document.getElementById('edCertOk').value = r.certOk || '';
   document.getElementById('edRevisado').value = r.revisado === 'Sí' ? 'Sí' : 'No';
   if (document.getElementById('edAtp')) {
-    document.getElementById('edAtp').value = (r.revisado === 'Sí' || r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si') ? 'Sí' : 'No';
+    document.getElementById('edAtp').value = tieneAtpEfectivo(r) ? 'Sí' : 'No';
   }
   if (document.getElementById('edTipoCierre')) {
     document.getElementById('edTipoCierre').value = esCargaManual(r) ? 'Carga manual' : (r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : '');
@@ -6740,17 +6759,17 @@ async function saveEditRecord() {
   if (r.bandeja !== BAND.RESUELTOS && r.bandeja !== BAND.REVISADOS) {
     r.revisado = 'No';
     r.fechaRev = '';
-    r.atp = (sinAcentos(atpVal) === 'si') ? 'Sí' : 'No';
+    r.atp = (aplicaAtpPorFecha(r) && sinAcentos(atpVal) === 'si') ? 'Sí' : 'No';
   } else {
     r.revisado = (r.bandeja === BAND.REVISADOS || revVal === 'Sí') ? 'Sí' : 'No';
     if (r.revisado === 'Sí' && r.bandeja === BAND.RESUELTOS) r.bandeja = BAND.REVISADOS;
     if (r.revisado === 'No' && r.bandeja === BAND.REVISADOS) r.bandeja = BAND.RESUELTOS;
     if (r.bandeja === BAND.REVISADOS) {
       r.fechaRev = r.fechaRev || editStamp;
-      r.atp = 'Sí';
+      r.atp = aplicaAtpPorFecha(r) ? 'Sí' : 'No';
     } else {
       r.fechaRev = '';
-      r.atp = (sinAcentos(atpVal) === 'si') ? 'Sí' : 'No';
+      r.atp = (aplicaAtpPorFecha(r) && sinAcentos(atpVal) === 'si') ? 'Sí' : 'No';
     }
   }
   const edTcEl = document.getElementById('edTipoCierre');
@@ -7041,13 +7060,16 @@ function renderAprovisionados() {
         const urlS = getSipUrl(r);
         const fcEff = getFechaCierreEfectiva(r);
         const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : 'C';
-        const atpCur = (rev || sinAcentos(r.atp) === 'si') ? 'Sí' : 'No';
+        const aptoAtp = aplicaAtpPorFecha(r);
+        const atpCur = tieneAtpEfectivo(r) ? 'Sí' : 'No';
         const estTag = isCoord
           ? `<select class="select" style="height:22px;padding:0 5px;font-size:11px;font-weight:700;width:auto;min-width:44px;vertical-align:middle;" title="Alternar Estatus_Tarea (A/C)" onchange="onChangeEstatusTarea('${escJS(r.clave)}', this.value)"><option value="A"${estCur === 'A' ? ' selected' : ''}>A</option><option value="C"${estCur === 'C' ? ' selected' : ''}>C</option></select>`
           : `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
-        const atpCell = isCoord
-          ? `<select class="select" style="height:26px;padding:0 6px;font-size:11.5px;font-weight:700;width:auto;min-width:58px;${atpCur === 'Sí' ? 'color:#065f46;border-color:#10b981;' : ''}" title="${rev ? 'Revisado obliga ATP = Sí' : 'ATP realizado (Sí/No)'}" onchange="onChangeATP('${escJS(r.clave)}', this.value)"><option value="No"${atpCur === 'No' ? ' selected' : ''}>No</option><option value="Sí"${atpCur === 'Sí' ? ' selected' : ''}>Sí</option></select>`
-          : (atpCur === 'Sí' ? `<span class="badge b-ok">✓ ATP</span>` : `<span style="color:var(--muted);font-size:11px;">No</span>`);
+        const atpCell = !aptoAtp
+          ? `<span style="color:var(--muted);font-size:11px;" title="Los ATP empezaron en diciembre 2026">No (Nov)</span>`
+          : (isCoord
+            ? `<select class="select" style="height:26px;padding:0 6px;font-size:11.5px;font-weight:700;width:auto;min-width:58px;${atpCur === 'Sí' ? 'color:#065f46;border-color:#10b981;' : ''}" title="${rev ? 'Revisado obliga ATP = Sí' : 'ATP realizado (Sí/No)'}" onchange="onChangeATP('${escJS(r.clave)}', this.value)"><option value="No"${atpCur === 'No' ? ' selected' : ''}>No</option><option value="Sí"${atpCur === 'Sí' ? ' selected' : ''}>Sí</option></select>`
+            : (atpCur === 'Sí' ? `<span class="badge b-ok">✓ ATP</span>` : `<span style="color:var(--muted);font-size:11px;">No</span>`));
         return `<tr class="${isCoord && rev ? 'row-reviewed' : ''}">
           <td class="text-center" style="white-space:nowrap;"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
           <td>
@@ -7086,7 +7108,7 @@ function renderAprovisionados() {
       const idS = getIdSip(r);
       const urlS = getSipUrl(r);
       const fcEff = getFechaCierreEfectiva(r);
-      const atpCur = (rev || sinAcentos(r.atp) === 'si') ? 'Sí' : 'No';
+      const atpCur = tieneAtpEfectivo(r) ? 'Sí' : 'No';
       return `<div class="m-card ${isCoord && rev ? 'row-reviewed' : ''}">
         <div class="m-card-row">
           <div>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
@@ -7107,6 +7129,12 @@ async function onChangeATP(clave, val) {
   if (STATE.roleMode !== 'coordinator' || STATE.lockedClient) return;
   const r = STATE.records.find(x => x.clave === clave);
   if (!r || !esProvisionada(r)) return;
+  if (!aplicaAtpPorFecha(r)) {
+    r.atp = 'No';
+    renderAprovisionados();
+    showToast('⚠ Las actividades ejecutadas antes de diciembre 2026 no llevan ATP.');
+    return;
+  }
   const norm = sinAcentos(val) === 'si' ? 'Sí' : 'No';
   if (norm !== 'Sí' && (r.bandeja === BAND.REVISADOS || r.revisado === 'Sí')) {
     r.atp = 'Sí';
@@ -7143,7 +7171,7 @@ async function toggleRevisado(clave) {
   } else {
     r.bandeja = BAND.REVISADOS;
     r.revisado = 'Sí';
-    r.atp = 'Sí';
+    r.atp = aplicaAtpPorFecha(r) ? 'Sí' : 'No';
     r.fechaRev = editStamp;
   }
   r.actualiz = editStamp;
@@ -7151,11 +7179,11 @@ async function toggleRevisado(clave) {
   const ev = {
     fecha: editStamp, proyecto: r.proyecto, tarea: r.tarea,
     accion: 'Revisión', ant: bandAnt, nueva: r.bandeja,
-    encargado: r.encargado, detalle: r.revisado === 'Sí' ? 'Revisado (ATP = Sí)' : 'Sin revisar'
+    encargado: r.encargado, detalle: r.revisado === 'Sí' ? (r.atp === 'Sí' ? 'Revisado (ATP = Sí)' : 'Revisado (sin ATP · Nov 2026)') : 'Sin revisar'
   };
   STATE.events.unshift(ev);
   renderAll();
-  showToast(r.revisado === 'Sí' ? `✓ ${getProjectLabel(r)} Revisado (ATP = Sí)` : `↩ ${getProjectLabel(r)} marcado sin revisar`);
+  showToast(r.revisado === 'Sí' ? (r.atp === 'Sí' ? `✓ ${getProjectLabel(r)} Revisado (ATP = Sí)` : `✓ ${getProjectLabel(r)} Revisado (Nov · ATP = No)`) : `↩ ${getProjectLabel(r)} marcado sin revisar`);
   await syncRowsToOneDrive([r], [ev]);
 }
 
@@ -7408,7 +7436,7 @@ function computeConciliacionData() {
   // Pasada 1: elegir exactamente 1 fila ganadora global por proyecto único con ATP = Sí entre las 5 fases Core cerradas conciliables (C)
   const atpWinGlobal = new Map();
   STATE.records.forEach(r => {
-    if (esCerradaConciliable(r, tipoByPk) && (r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si')) {
+    if (esCerradaConciliable(r, tipoByPk) && tieneAtpEfectivo(r)) {
       const idxC = indiceCoreConciliacionRec(r, tipoByPk);
       const pk = getProjectKey(r) || normClave(r.clave);
       const enc = String(r.encargado || '').trim();
@@ -7459,7 +7487,7 @@ function computeConciliacionData() {
       if (cumplePeriodoConc(fcCierre, mode)) {
         const esWinAtp = esWinAtpGlobal;
         const valAtp = esWinAtp ? wAtp : 0;
-        const tieneAtp = (r.bandeja === BAND.REVISADOS || sinAcentos(r.atp) === 'si');
+        const tieneAtp = tieneAtpEfectivo(r);
         const atpTxt = esWinAtp ? 'Sí' : (tieneAtp ? 'Sí (en proy.)' : 'No');
 
         coreCnt[idxC]++;
