@@ -86,6 +86,10 @@ Private Const E_FIN_PROY As Long = 13       ' Fin proyecto (FECHA_FIN de Modo 2 
 Private Const E_DIAS_ESPERA As Long = 14    ' DIAS_EN_ESPERA de Modo 2 fases_sip (índice 10)
 Private Const E_FIN_FASE As Long = 15       ' Fin fase (opcional, solo Modo 1 / Modo 3)
 Private Const E_ORIGEN_MODO As Long = 16    ' "BDD" para Modo 2 (fases_sip), vacío / "RAP" para Modo 1 / Modo 3
+Private Const E_STATUS_PROY As Long = 17    ' STATUS comercial del proyecto en SIP+ (A=Abierto, C=Cerrado, E=En espera, X=Cancelado)
+Private Const E_FECHA_CIERRE_ING As Long = 18 ' FECHA_CIERRE_ING (Activación Comercial)
+Private Const E_MES_CIERRE_ING As Long = 19   ' MES_CIERRE_ING (MM/YYYY Activación Comercial)
+Private Const E_MAX_CAMPO As Long = 19
 ' (En copia web de SIP+, el texto de botones "ManejarAsignar Encargado Tarea" se descarta en AlinearCampos.)
 
 ' ---------------------------------------------------------------- Columnas de BD_Proyectos (V46)
@@ -129,7 +133,10 @@ Public Const C_CERT As Long = 35            ' Fecha planificación certificación 
 Public Const C_SEGCPE As Long = 36          ' Fecha configuración Seg. CPE (oculta)
 Public Const C_REVISION As Long = 37        ' Fecha revisión (oculta)
 Public Const C_FECHA_ESPERA_ACT As Long = 38 ' Fecha de última actualización diaria de dias_en_espera (oculta)
-Public Const N_COLS_BD As Long = 38
+Public Const C_STATUS_PROY As Long = 39      ' Status comercial del proyecto SIP+ (A/C/E/X, oculta)
+Public Const C_FECHA_CIERRE_ING As Long = 40 ' Fecha cierre comercial / Activación (FECHA_CIERRE_ING, oculta)
+Public Const C_MES_CIERRE_ING As Long = 41   ' Mes cierre comercial / Activación (MES_CIERRE_ING, oculta)
+Public Const N_COLS_BD As Long = 41
 Public Const FIRST_HIDDEN_BD As Long = 29   ' Primera columna del bloque técnico oculto en BD_Proyectos
 Public Const TTM_DIAS_HABILES As Long = 15
 Public Const MES_INICIO_TTM As String = "2026-11"   ' Mes oficial de inicio de planificación/control TTM
@@ -160,7 +167,7 @@ Private Const COL_ESTADO_1 As Long = 26      ' Columna Z (oculta): subvista en "
 Private Const COL_ESTADO_2 As Long = 27      ' Columna AA (oculta): filtro de período en las vistas (DIA/MES/ANIO/TODO)
 Private Const COL_AUX As Long = 27           ' Columna AA: datos de los gráficos del Dashboard (ocultas)
 Private Const COL_MARCA_RES As Long = 65     ' Columna BM: marca de versión del diseño del Dashboard
-Private Const RES_MARCA As String = "DASHBOARD_V20"
+Private Const RES_MARCA As String = "DASHBOARD_V21"
 Private Const N_COLS_HM As Long = 19         ' Columnas de Historial_Mensual
 
 Private mEventos As clsEventos
@@ -171,7 +178,7 @@ Private mRecMapa As Object
 Private mFerArr() As Long
 Private mFerCount As Long
 Private mTargetSlaLoaded As Boolean
-Private mTargetSla(0 To 4) As Long
+Private mTargetSla(0 To 5) As Long
 Private mSincronizandoWeb As Boolean
 Private mUltModSync As Date
 Private mProxSyncWeb As Date
@@ -188,6 +195,7 @@ Private Const TAREA_EJECUCION_OFICIAL As String = "Ejecucion Provision"
 Private Const TAREA_CONFIG_CPE_OFICIAL As String = "Configura CPE"
 Private Const TAREA_CONFIG_ROUTER_OFICIAL As String = "Configurar Router CP"
 Private Const TAREA_DESINC_OFICIAL As String = "Desinscorporacion de los Recursos Anteriores"
+Private Const TAREA_ACT_BDD_OFICIAL As String = "Actualizar BDD, Plantilla Flotante y Diagrama del Servicio"
 Private Const TAREA_CPE_OFICIAL As String = "Requiere configurar CPE?"
 Private Const TAREA_ROUTER_CP_OFICIAL As String = "Requiere configurar router CP?"
 Private Const TAREA_PROV_OFICIAL As String = "Requiere Provision?"
@@ -197,7 +205,8 @@ Private Const URL_FIREBASE_DEFAULT As String = "https://provision-b2b-default-rt
 ' Versión del diseño de las hojas. Si el libro tiene otra, se actualiza solo al primer uso.
 Public Const ARCHIVO_SYNC_WEB As String = "BD_Provision_Sync.xlsx"
 Private Const SYNC_WEB_DEMORA_SEG As Long = 90
-Private Const VERSION_LIBRO As String = "V59"
+Private Const VERSION_LIBRO As String = "V61"
+Private Const MES_INICIO_ATP As String = "2026-12"
 
 
 '==============================================================================
@@ -250,6 +259,41 @@ End Function
 
 Private Function EsATPSi(ByVal v As Variant) As Boolean
     EsATPSi = (SinAcentos(LCase$(Trim$(Txt(v)))) = "si")
+End Function
+
+' Los ATP comenzaron a registrarse a partir de diciembre 2026 (01/12/2026).
+Private Function FechaAplicaATP(ByVal dt As Variant) As Boolean
+    If VarType(dt) = vbDate Then
+        FechaAplicaATP = (Int(dt) >= DateSerial(2026, 12, 1))
+    Else
+        FechaAplicaATP = True
+    End If
+End Function
+
+Private Function FilaAplicaATPBD(ByVal ws As Worksheet, ByVal f As Long) As Boolean
+    Dim b As String, estU As String, vDt As Variant
+    b = Txt(ws.Cells(f, C_BANDEJA).Value)
+    estU = UCase$(Trim$(Txt(ws.Cells(f, C_ESTATUS_TAREA).Value)))
+    vDt = Empty
+    If (estU = "C" Or b = B_CERRADO_SIP) And VarType(ws.Cells(f, C_FIN_PROY).Value) = vbDate Then
+        vDt = ws.Cells(f, C_FIN_PROY).Value
+    ElseIf VarType(ws.Cells(f, C_RESOLUCION).Value) = vbDate Then
+        vDt = ws.Cells(f, C_RESOLUCION).Value
+    ElseIf VarType(ws.Cells(f, C_FIN_PROY).Value) = vbDate Then
+        vDt = ws.Cells(f, C_FIN_PROY).Value
+    ElseIf VarType(ws.Cells(f, C_REVISION).Value) = vbDate Then
+        vDt = ws.Cells(f, C_REVISION).Value
+    End If
+    FilaAplicaATPBD = FechaAplicaATP(vDt)
+End Function
+
+Private Function DatosAplicaATP(ByRef datos As Variant, ByVal i As Long) As Boolean
+    DatosAplicaATP = FechaAplicaATP(FechaCierreUnificada(datos, i))
+End Function
+
+Private Function FilaTieneATPEfectivo(ByRef datos As Variant, ByVal i As Long) As Boolean
+    If Not DatosAplicaATP(datos, i) Then Exit Function
+    FilaTieneATPEfectivo = (Txt(datos(i, C_BANDEJA)) = B_REVISADOS Or EsATPSi(datos(i, C_ATP)))
 End Function
 
 Private Function NormalizarMotivoEspera(ByVal v As Variant) As String
@@ -350,7 +394,7 @@ End Function
 Private Function EsColFecha(ByVal colBD As Long) As Boolean
     Select Case colBD
         Case C_INI_PROY, C_FIN_PROY, C_INICIO, C_RESOLUCION, C_DIAS_ESPERA, C_DIAS_ATENC, C_DIAS_PAUSA, _
-             C_PROX_SEG, C_INGRESO, C_ULT_SEG, C_CARGA, C_ACTUALIZ, C_CERT, C_SEGCPE, C_REVISION, C_FECHA_ESPERA_ACT
+             C_PROX_SEG, C_INGRESO, C_ULT_SEG, C_CARGA, C_ACTUALIZ, C_CERT, C_SEGCPE, C_REVISION, C_FECHA_ESPERA_ACT, C_FECHA_CIERRE_ING
             EsColFecha = True
     End Select
 End Function
@@ -1641,6 +1685,9 @@ Private Function EscribirArchivoWeb(ByVal ruta As String, ByRef datos As Variant
     wsDst.Columns(C_SEGCPE).NumberFormat = "dd/mm/yyyy hh:mm"
     wsDst.Columns(C_REVISION).NumberFormat = "dd/mm/yyyy hh:mm"
     wsDst.Columns(C_FECHA_ESPERA_ACT).NumberFormat = "dd/mm/yyyy"
+    wsDst.Columns(C_STATUS_PROY).NumberFormat = "@"
+    wsDst.Columns(C_FECHA_CIERRE_ING).NumberFormat = "dd/mm/yyyy"
+    wsDst.Columns(C_MES_CIERRE_ING).NumberFormat = "@"
     wsDst.Columns(C_DIAS_ATENC).NumberFormat = "0"
     wsDst.Columns(C_DIAS_PAUSA).NumberFormat = "0"
     wsDst.Columns(N_COLS_BD + 1).NumberFormat = "@"
@@ -1684,13 +1731,15 @@ Private Function EscribirArchivoWeb(ByVal ruta As String, ByRef datos As Variant
     wsMeta.Cells(10, 3).Value = "Target_ConfigCpe": wsMeta.Cells(10, 4).Value = TargetDiasFase(TAREA_CONFIG_CPE_OFICIAL)
     wsMeta.Cells(11, 3).Value = "Target_RouterCp": wsMeta.Cells(11, 4).Value = TargetDiasFase(TAREA_CONFIG_ROUTER_OFICIAL)
     wsMeta.Cells(12, 3).Value = "Target_Desinc": wsMeta.Cells(12, 4).Value = TargetDiasFase(TAREA_DESINC_OFICIAL)
-    wsMeta.Cells(13, 3).Value = "Peso_Analisis": wsMeta.Cells(13, 4).Value = ValorActividadConciliacion(TAREA_ANALISIS_OFICIAL)
-    wsMeta.Cells(14, 3).Value = "Peso_Ejecucion": wsMeta.Cells(14, 4).Value = ValorActividadConciliacion(TAREA_EJECUCION_OFICIAL)
-    wsMeta.Cells(15, 3).Value = "Peso_ConfigCpe": wsMeta.Cells(15, 4).Value = ValorActividadConciliacion(TAREA_CONFIG_CPE_OFICIAL)
-    wsMeta.Cells(16, 3).Value = "Peso_RouterCp": wsMeta.Cells(16, 4).Value = ValorActividadConciliacion(TAREA_CONFIG_ROUTER_OFICIAL)
-    wsMeta.Cells(17, 3).Value = "Peso_Desinc": wsMeta.Cells(17, 4).Value = ValorActividadConciliacion(TAREA_DESINC_OFICIAL)
-    wsMeta.Cells(18, 3).Value = "Peso_ATP": wsMeta.Cells(18, 4).Value = ValorATPConciliacion()
-    wsMeta.Cells(19, 3).Value = "Peso_ManualOtra": wsMeta.Cells(19, 4).Value = ValorManualOtraConciliacion()
+    wsMeta.Cells(13, 3).Value = "Target_ActBdd": wsMeta.Cells(13, 4).Value = TargetDiasFase(TAREA_ACT_BDD_OFICIAL)
+    wsMeta.Cells(14, 3).Value = "Peso_Analisis": wsMeta.Cells(14, 4).Value = ValorActividadConciliacion(TAREA_ANALISIS_OFICIAL)
+    wsMeta.Cells(15, 3).Value = "Peso_Ejecucion": wsMeta.Cells(15, 4).Value = ValorActividadConciliacion(TAREA_EJECUCION_OFICIAL)
+    wsMeta.Cells(16, 3).Value = "Peso_ConfigCpe": wsMeta.Cells(16, 4).Value = ValorActividadConciliacion(TAREA_CONFIG_CPE_OFICIAL)
+    wsMeta.Cells(17, 3).Value = "Peso_RouterCp": wsMeta.Cells(17, 4).Value = ValorActividadConciliacion(TAREA_CONFIG_ROUTER_OFICIAL)
+    wsMeta.Cells(18, 3).Value = "Peso_Desinc": wsMeta.Cells(18, 4).Value = ValorActividadConciliacion(TAREA_DESINC_OFICIAL)
+    wsMeta.Cells(19, 3).Value = "Peso_ActBdd": wsMeta.Cells(19, 4).Value = ValorActividadConciliacion(TAREA_ACT_BDD_OFICIAL)
+    wsMeta.Cells(20, 3).Value = "Peso_ATP": wsMeta.Cells(20, 4).Value = ValorATPConciliacion()
+    wsMeta.Cells(21, 3).Value = "Peso_ManualOtra": wsMeta.Cells(21, 4).Value = ValorManualOtraConciliacion()
     wsMeta.Range("F1:G1").Value = Array("Fecha_Feriado", "Descripción")
     If ExisteHoja(HOJA_CONFIG) Then
         Set wsCfg = Hoja(HOJA_CONFIG)
@@ -1887,6 +1936,9 @@ Private Function ImportarCambiosDesdeWeb(ByVal rutaSync As String, ByRef nImport
                     If Len(Trim$(Txt(wsBD.Cells(f, C_REGION).Value))) > 0 Then wsBD.Cells(f, C_REGION).Value = NormalizarRegion(wsBD.Cells(f, C_REGION).Value)
                     AplicarCampoTextoWeb wsBD, f, C_ESTATUS_TAREA, webVals, r, dColW, "estatus_tarea"
                     If Len(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) > 0 Then wsBD.Cells(f, C_ESTATUS_TAREA).Value = UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value)))
+                    If dColW.Exists("status proyecto") Then AplicarCampoTextoWeb wsBD, f, C_STATUS_PROY, webVals, r, dColW, "status proyecto"
+                    If dColW.Exists("fecha cierre ing") Then AplicarCampoFechaWeb wsBD, f, C_FECHA_CIERRE_ING, webVals, r, dColW, "fecha cierre ing", True
+                    If dColW.Exists("mes cierre ing") Then AplicarCampoTextoWeb wsBD, f, C_MES_CIERRE_ING, webVals, r, dColW, "mes cierre ing"
                     AplicarCampoTextoWeb wsBD, f, C_OBS, webVals, r, dColW, "observaciones"
                     AplicarCampoFechaWeb wsBD, f, C_CERT, webVals, r, dColW, "plan certificacion", True
                     AplicarCampoTextoWeb wsBD, f, C_TIPO_CIERRE, webVals, r, dColW, "tipo cierre"
@@ -1919,7 +1971,7 @@ Private Function ImportarCambiosDesdeWeb(ByVal rutaSync As String, ByRef nImport
                     End If
                     AplicarCampoFechaWeb wsBD, f, C_INI_PROY, webVals, r, dColW, "inicio proyecto", True
                     AplicarCampoFechaWeb wsBD, f, C_FIN_PROY, webVals, r, dColW, "fin proyecto", True
-                    If UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "A" Then wsBD.Cells(f, C_FIN_PROY).ClearContents
+                    If UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "A" Or UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "D" Then wsBD.Cells(f, C_FIN_PROY).ClearContents
                     If dColW.Exists("fin fase") Then
                         AplicarCampoFechaWeb wsBD, f, C_RESOLUCION, webVals, r, dColW, "fin fase", False
                     ElseIf dColW.Exists("fecha cierre") Then
@@ -1927,6 +1979,7 @@ Private Function ImportarCambiosDesdeWeb(ByVal rutaSync As String, ByRef nImport
                     Else
                         AplicarCampoFechaWeb wsBD, f, C_RESOLUCION, webVals, r, dColW, "fecha resolucion", False
                     End If
+                    If Not FilaAplicaATPBD(wsBD, f) Then wsBD.Cells(f, C_ATP).Value = "No"
                     If dColW.Exists("dias_en_espera") Then
                         Dim vDEW As Variant
                         vDEW = ParseDiasEspera(Txt(webVals(r, CLng(dColW("dias_en_espera")))))
@@ -2400,7 +2453,7 @@ Public Sub BotonCopiarResumen()
         End If
         idxC = IndiceCoreConciliacionProy(Txt(datos(i, C_TAREA)), Txt(datos(i, C_TIPO)), dProyTipo, pKey)
         If EsCerradaConciliable(datos, i, dProyTipo, fasesCp) Then
-            If b = B_REVISADOS Or EsATPSi(datos(i, C_ATP)) Then
+            If FilaTieneATPEfectivo(datos, i) Then
                 If Len(pKey) = 0 Then pKey = UCase$(Trim$(Txt(datos(i, C_CLAVE))))
                 prAtp = PrioridadFilaATP(idxC, Len(Trim$(Txt(datos(i, C_ENCARGADO)))) > 0)
                 If Not dAtpWin.Exists(pKey) Then
@@ -2581,37 +2634,26 @@ Public Sub BotonCopiarResumen()
     Next
 
     texto = "Resumen Ejecutivo · Provisión (Corte " & Format$(Now, "dd/mm/yyyy hh:mm") & " · " & EtiquetaPeriodoDash(modo, hoy) & ")" & vbCrLf & vbCrLf & _
-            "• Producción hoy: " & aprovHoy & " cerradas (" & (aprovHoy - segHoy) & " Aprov. · " & segHoy & " Seg. CPE)" & vbCrLf & _
-            "• Actividades Cerradas (" & EtiquetaPeriodoDash(modo, hoy) & "): " & mesTot & _
-            " cerradas | Subactividades: " & Format$(concPts, "0.##") & " | Prom. diario hábil: " & Format$(promPer, "0.0") & "/d. háb."
+            "• Producción hoy: " & aprovHoy & " proyectos cerrados (" & (aprovHoy - segHoy) & " Aprov. · " & segHoy & " Seg. CPE)" & vbCrLf & _
+            "• Proyectos Cerrados (" & EtiquetaPeriodoDash(modo, hoy) & "): " & mesTot & _
+            " | Actividades: " & Format$(concPts, "0.##") & " | Prom. diario hábil: " & Format$(promPer, "0.0") & "/d. háb."
 
     If cumDen > 0 Then
-        texto = texto & vbCrLf & "• " & IIf(modo = "DIA", "Cumplimiento Hoy", "Avance Cerradas vs Proceso") & ": " & Format$(Proporcion(cumNum, cumDen), "0.0%") & _
+        texto = texto & vbCrLf & "• " & IIf(modo = "DIA", "Cumplimiento Hoy", "Avance Cerrados vs Proceso") & ": " & Format$(Proporcion(cumNum, cumDen), "0.0%") & _
                 " (" & cumNum & "/" & cumDen & ")"
     End If
     If (cerrEnTgt + cerrFuTgt) > 0 Then
-        texto = texto & vbCrLf & "• Efectividad Target Cerradas (solo fases ejecución): " & Format$(Proporcion(cerrEnTgt, cerrEnTgt + cerrFuTgt), "0.0%") & _
+        texto = texto & vbCrLf & "• Efectividad Target Cerrados (solo fases ejecución): " & Format$(Proporcion(cerrEnTgt, cerrEnTgt + cerrFuTgt), "0.0%") & _
                 " (" & cerrEnTgt & " En Target | " & cerrFuTgt & " Fuera de Target)"
-    End If
-    If (ttm15En + ttm15Fu) > 0 Then
-        texto = texto & vbCrLf & "• % Global de Proyectos (FECHA_REGISTRO -> Fin proyecto · 15d): " & Format$(Proporcion(ttm15En, ttm15En + ttm15Fu), "0.0%") & _
-                " (" & ttm15En & " En tiempo | " & ttm15Fu & " Fuera de tiempo)"
     End If
     If provTot > 0 Then
         avgProvCp = provSuma / provTot
-        If e2eCntCp > 0 And e2eSumCp > 0 Then
-            avgE2eCp = e2eSumCp / e2eCntCp
-            texto = texto & vbCrLf & "• Promedio días en Provisión (1ra fase/pregunta -> cierre): " & Format$(avgProvCp, "0.0") & _
-                    " d. háb. vs. Global: " & Format$(avgE2eCp, "0.0") & " d. háb. (Peso Provisión: " & _
-                    Format$(Application.Min(1#, avgProvCp / avgE2eCp), "0.0%") & ")"
-        Else
-            texto = texto & vbCrLf & "• Promedio días en Provisión (desde 1ra fase/pregunta -> cierre): " & Format$(avgProvCp, "0.0") & _
-                    " días hábiles (" & provTot & " actividades)"
-        End If
+        texto = texto & vbCrLf & "• Promedio días en Provisión (desde 1ra fase/pregunta -> cierre): " & Format$(avgProvCp, "0.0") & _
+                " días hábiles (" & provTot & " proyectos)"
     End If
     If Len(txtEsp) > 0 Then texto = texto & vbCrLf & "• Especialistas: " & txtEsp
-    texto = texto & vbCrLf & "• Actividades Abiertas (" & kPend & "): En proceso: " & kEnProc & _
-            " | Req. seg. CPE?: " & kEspCpe & " | En Target (ejec.): " & abEnTgt & " | Fuera Target (ejec.): " & abFuTgt & " | Fuera TTM 15d: " & abFuTtm15 & _
+    texto = texto & vbCrLf & "• Proyectos Abiertos (" & kPend & "): En proceso: " & kEnProc & _
+            " | Req. seg. CPE?: " & kEspCpe & " | En Target (ejec.): " & abEnTgt & " | Fuera Target (ejec.): " & abFuTgt & _
             vbCrLf & "• Proyectos en Espera (" & kEspCli & "): " & IIf(Len(txtMot) > 0, txtMot, "0")
 
     copiado = CopiarAlPortapapeles(texto)
@@ -2844,7 +2886,7 @@ Public Function ProcesarTexto(ByVal texto As String) As String
         ProcesarTexto = "No se encontró ningún proyecto en la información pegada." & vbCrLf & _
             "Formatos aceptados:" & vbCrLf & _
             "1) Copia de la tabla web SIP+ (ej. PEPSI_CCS_792768 ...)" & vbCrLf & _
-            "2) Tabla BANDEJA / PROVISION (27 cols · DEPARTAMENTO_ID = 1140)" & vbCrLf & _
+            "2) Tabla BANDEJA / PROVISION (27-28 cols · DEPARTAMENTO_ID = 1140)" & vbCrLf & _
             "3) Tabla BDD SIP+ fases_sip (id | PROYECTO_ID | TAREA_ID | DEPARTAMENTO_ID = 1140 | ...)" & vbCrLf & _
             "4) Lista rápida de ID SIP+ y Tarea (ej. 781625 [Tab] Analisis Provision Acceso)"
         Exit Function
@@ -2885,6 +2927,8 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
     Dim estEffPre As String, dtRefPre As Double, esMejorBatch As Boolean, curDtPre As Double, curEstPre As String, curRowPre As Long
     Dim estNuevo As String, estActual As String, tExist As String, pExist As String, bOpenDest As String, kQCore As String, skipDupBatch As Boolean
     Dim nEnrRc As Long
+    Dim stProyIn As String, vFciIn As Variant, mciIn As String, esEsperaSipE As Boolean, esCierreComCPE As Boolean
+    Dim stProyExist As String, vFciExist As Variant, mciExist As String, dEspInit As Long
 
     If Not ExisteHoja(HOJA_BD) Then
         ProcesarRegistros = "Falta la hoja " & HOJA_BD & ". Ejecute primero la macro InstalarLibro."
@@ -2940,6 +2984,11 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
             idSip = ExtraerIdSip(proyecto)
         End If
         estTarea = UCase$(Trim$(Limpiar(Campo(campos, E_ESTATUS_TAREA))))
+        stProyIn = UCase$(Trim$(Limpiar(Campo(campos, E_STATUS_PROY))))
+        vFciIn = ConvertirFecha(Limpiar(Campo(campos, E_FECHA_CIERRE_ING)))
+        If VarType(vFciIn) = vbDate Then vFciIn = Int(vFciIn) Else vFciIn = Empty
+        mciIn = Trim$(Limpiar(Campo(campos, E_MES_CIERRE_ING)))
+        esEsperaSipE = EsEstatusEsperaSIP(estTarea, stProyIn)
         origenModo = UCase$(Trim$(Limpiar(Campo(campos, E_ORIGEN_MODO))))
         esBandeja = (origenModo = "BANDEJA")
         esManual = (origenModo = "MANUAL")
@@ -2977,10 +3026,17 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
         If (Len(proyecto) > 0 Or Len(idSip) > 0) And Len(tareaRaw) > 0 Then
             tareaNorm = NormalizarTareaOficial(tareaRaw)
             claveIdU = IIf(Len(idSip) > 0, UCase$(idSip & "|" & Esqueleto(tareaNorm)), UCase$(pKeyU & "|" & Esqueleto(tareaNorm)))
+            If esEsperaSipE Then
+                If VarType(vIniCorte) <> vbDate Or Int(vIniCorte) < FechaCorteEsperaE() Or Not EsFaseProvisionEspera(tareaNorm) Then
+                    fueraCorte = True
+                End If
+            End If
             If fueraCorte Then
                 dBatchInact(claveIdU) = "PRE_CORTE"
-            ElseIf Len(estTarea) = 0 Or estTarea = "A" Or estTarea = "C" Then
-                If Len(estTarea) > 0 Then
+            ElseIf Len(estTarea) = 0 Or estTarea = "A" Or estTarea = "C" Or esEsperaSipE Then
+                If esEsperaSipE Then
+                    estEffPre = IIf(Len(estTarea) > 0, estTarea, "D")
+                ElseIf Len(estTarea) > 0 Then
                     estEffPre = estTarea
                 ElseIf VarType(vFinFaseIn) = vbDate Then
                     estEffPre = "C"
@@ -3154,6 +3210,11 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
         proyecto = Limpiar(Campo(campos, E_PROYECTO))
         tareaRaw = Limpiar(Campo(campos, E_TAREA))
         estTarea = UCase$(Trim$(Limpiar(Campo(campos, E_ESTATUS_TAREA))))
+        stProyIn = UCase$(Trim$(Limpiar(Campo(campos, E_STATUS_PROY))))
+        vFciIn = ConvertirFecha(Limpiar(Campo(campos, E_FECHA_CIERRE_ING)))
+        If VarType(vFciIn) = vbDate Then vFciIn = Int(vFciIn) Else vFciIn = Empty
+        mciIn = Trim$(Limpiar(Campo(campos, E_MES_CIERRE_ING)))
+        esEsperaSipE = EsEstatusEsperaSIP(estTarea, stProyIn)
         origenModo = UCase$(Trim$(Limpiar(Campo(campos, E_ORIGEN_MODO))))
         esBandeja = (origenModo = "BANDEJA")
         esManual = (origenModo = "MANUAL")
@@ -3189,11 +3250,16 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
             vFinCorte = vFinFaseIn
         End If
         fueraCorte = Not CumpleCorteNoviembre(vIniCorte, vFinCorte, esModo2)
+        If esEsperaSipE Then
+            If VarType(vIniCorte) <> vbDate Or Int(vIniCorte) < FechaCorteEsperaE() Or Not EsFaseProvisionEspera(NormalizarTareaOficial(tareaRaw)) Then
+                fueraCorte = True
+            End If
+        End If
 
-        ' Ignorar fases anteriores a la fecha de corte e ignorar filas BDD con estatus distinto de A y C
+        ' Ignorar fases anteriores a la fecha de corte e ignorar filas BDD con estatus distinto de A, C o E|D válida
         If fueraCorte Then
             cIgnFecha = cIgnFecha + 1
-        ElseIf Len(estTarea) > 0 And estTarea <> "A" And estTarea <> "C" Then
+        ElseIf Len(estTarea) > 0 And estTarea <> "A" And estTarea <> "C" And Not esEsperaSipE Then
             cIgnEst = cIgnEst + 1
         ElseIf (Len(proyecto) > 0 Or Len(idSip) > 0) And Len(tareaRaw) > 0 Then
             tareaNorm = NormalizarTareaOficial(tareaRaw)
@@ -3373,15 +3439,52 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                         End If
                     End If
 
-                    ' Determinar estatus nuevo comparando con el recién cargado (los proyectos de Carga manual siempre se conservan en C)
+                    ' V61: Actualizar STATUS comercial, FECHA_CIERRE_ING y MES_CIERRE_ING
+                    If Len(stProyIn) > 0 Then
+                        stProyExist = UCase$(Trim$(Txt(ws.Cells(fila, C_STATUS_PROY).Value)))
+                        If stProyExist <> stProyIn Then
+                            ws.Cells(fila, C_STATUS_PROY).Value = stProyIn: actualizoAlgo = True
+                        End If
+                    Else
+                        stProyExist = UCase$(Trim$(Txt(ws.Cells(fila, C_STATUS_PROY).Value)))
+                    End If
+                    If VarType(vFciIn) = vbDate Then
+                        vFciExist = ws.Cells(fila, C_FECHA_CIERRE_ING).Value
+                        If VarType(vFciExist) <> vbDate Then
+                            ws.Cells(fila, C_FECHA_CIERRE_ING).Value = Int(vFciIn): actualizoAlgo = True
+                        ElseIf Int(vFciExist) <> Int(vFciIn) Then
+                            ws.Cells(fila, C_FECHA_CIERRE_ING).Value = Int(vFciIn): actualizoAlgo = True
+                        End If
+                    End If
+                    If Len(mciIn) > 0 Then
+                        mciExist = Trim$(Txt(ws.Cells(fila, C_MES_CIERRE_ING).Value))
+                        If mciExist <> mciIn Then
+                            ws.Cells(fila, C_MES_CIERRE_ING).Value = mciIn: actualizoAlgo = True
+                        End If
+                    End If
+                    esCierreComCPE = EsFasePreguntaCPE(tExist) And _
+                        Not EsCpeCotizadoSi(ws.Cells(fila, C_CPE).Value) And _
+                        EsProyectoCerradoComercial(IIf(Len(stProyIn) > 0, stProyIn, stProyExist), _
+                                                   IIf(VarType(vFciIn) = vbDate, vFciIn, ws.Cells(fila, C_FECHA_CIERRE_ING).Value), _
+                                                   IIf(Len(mciIn) > 0, mciIn, Txt(ws.Cells(fila, C_MES_CIERRE_ING).Value)))
+
+                    ' Determinar estatus nuevo comparando con el recién cargado (los proyectos de Carga manual conservan A si están abiertos y C si ya están cerrados)
                     kQCore = UCase$(pKeyU & "|" & Esqueleto(tExist))
                     esRowManual = EsCargaManual(Txt(ws.Cells(fila, C_TIPO_CIERRE).Value)) Or esManual
                     If esRowManual Then
-                        estNuevo = "C"
+                        If bandeja = B_RESUELTOS Or bandeja = B_REVISADOS Or bandeja = B_CERRADO_SIP Then
+                            estNuevo = "C"
+                        Else
+                            estNuevo = "A"
+                        End If
                         If Not EsCargaManual(Txt(ws.Cells(fila, C_TIPO_CIERRE).Value)) Then
                             ws.Cells(fila, C_TIPO_CIERRE).Value = "Carga manual"
                             actualizoAlgo = True
                         End If
+                    ElseIf esEsperaSipE Then
+                        estNuevo = IIf(Len(estTarea) > 0, estTarea, "D")
+                    ElseIf esCierreComCPE Then
+                        estNuevo = "C"
                     ElseIf estTarea = "A" Or estTarea = "C" Then
                         estNuevo = estTarea
                     ElseIf VarType(vFinFaseIn) = vbDate Then
@@ -3395,7 +3498,7 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                     Else
                         estNuevo = "A"
                     End If
-                    If Not esRowManual And bandeja = B_AVANZAR And EsFasePreguntaCore(tExist) And (dCoreExist.Exists(kQCore) Or (EsFasePreguntaCPE(tExist) And NoRequiereSegCPE(fila))) Then
+                    If Not esRowManual And Not esEsperaSipE And bandeja = B_AVANZAR And EsFasePreguntaCore(tExist) And (dCoreExist.Exists(kQCore) Or (EsFasePreguntaCPE(tExist) And NoRequiereSegCPE(fila))) Then
                         estNuevo = "C"
                     End If
 
@@ -3404,7 +3507,30 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                         actualizoAlgo = True
                     End If
 
-                    If tieneDiasEsp Then
+                    If esEsperaSipE Then
+                        If Not tieneDiasEsp And VarType(vIniFaseIn) = vbDate Then
+                            dEspInit = CLng(Date - Int(vIniFaseIn))
+                            If dEspInit < 0 Then dEspInit = 0
+                            If Len(Trim$(Txt(ws.Cells(fila, C_DIAS_ESPERA).Value))) = 0 Then
+                                ws.Cells(fila, C_DIAS_ESPERA).Value = dEspInit
+                                ws.Cells(fila, C_FECHA_ESPERA_ACT).Value = Date
+                                actualizoAlgo = True
+                            End If
+                            If DiasHabilesEntre(Int(vIniFaseIn), Date) > CLng(Val(Txt(ws.Cells(fila, C_DIAS_PAUSA).Value))) Then
+                                ws.Cells(fila, C_DIAS_PAUSA).Value = DiasHabilesEntre(Int(vIniFaseIn), Date)
+                                actualizoAlgo = True
+                            End If
+                        End If
+                        If Len(Trim$(Txt(ws.Cells(fila, C_MOTIVO_ESPERA).Value))) = 0 Then
+                            ws.Cells(fila, C_MOTIVO_ESPERA).Value = "Cliente"
+                            actualizoAlgo = True
+                        End If
+                        If bandeja <> B_ESPERA And bandeja <> B_RESUELTOS And bandeja <> B_REVISADOS And bandeja <> B_CERRADO_SIP Then
+                            MoverProyecto fila, B_ESPERA, "En espera SIP+ (STATUS=E)"
+                            bandeja = B_ESPERA: bandRep = B_ESPERA: cEsperaCli = cEsperaCli + 1
+                            actualizoAlgo = True
+                        End If
+                    ElseIf tieneDiasEsp Then
                         If Trim$(Txt(ws.Cells(fila, C_DIAS_ESPERA).Value)) <> CStr(valDiasEsp) Then
                             ws.Cells(fila, C_DIAS_ESPERA).Value = valDiasEsp
                             actualizoAlgo = True
@@ -3422,6 +3548,16 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                             bOpenDest = B_EN_PROCESO
                         End If
                         MoverProyecto fila, bOpenDest, "Fin espera Cliente desde BDD SIP+ (DIAS_EN_ESPERA vacío)"
+                        bandeja = bOpenDest: bandRep = bOpenDest
+                        actualizoAlgo = True
+                    ElseIf esBandeja And stProyIn = "A" And estNuevo = "A" And bandeja = B_ESPERA And stProyExist = "E" Then
+                        ws.Cells(fila, C_DIAS_ESPERA).ClearContents
+                        If EsFasePreguntaCPE(tExist) And Not NoRequiereSegCPE(fila) Then
+                            bOpenDest = B_ESPERA_CPE
+                        Else
+                            bOpenDest = B_EN_PROCESO
+                        End If
+                        MoverProyecto fila, bOpenDest, "Reactivado desde SIP+ (STATUS E -> A)"
                         bandeja = bOpenDest: bandRep = bOpenDest
                         actualizoAlgo = True
                     End If
@@ -3449,8 +3585,20 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                             ws.Cells(fila, C_FIN_PROY).Value = Int(fCierreC): actualizoAlgo = True
                         End If
 
-                        If EsBandejaAbierta(bandeja) Or (esRowManual And bandeja = B_AVANZAR) Then
-                            If NoRequiereSegCPE(fila) Or _
+                        If EsBandejaAbierta(bandeja) Or (esRowManual And bandeja = B_AVANZAR) Or (bandeja = B_AVANZAR And EsFaseActualizarBDD(tExist)) Then
+                            If esCierreComCPE Then
+                                MoverProyecto fila, B_AVANZAR, "Cierre comercial (Activación) -> Avanzar fase"
+                                ws.Cells(fila, C_TIPO_CIERRE).Value = "Cierre comercial (Activación)"
+                                If VarType(vFciIn) = vbDate Then
+                                    ws.Cells(fila, C_FIN_PROY).Value = Int(vFciIn)
+                                ElseIf VarType(ws.Cells(fila, C_FECHA_CIERRE_ING).Value) = vbDate Then
+                                    ws.Cells(fila, C_FIN_PROY).Value = Int(ws.Cells(fila, C_FECHA_CIERRE_ING).Value)
+                                End If
+                                ws.Cells(fila, C_ULT_SEG).ClearContents
+                                ws.Cells(fila, C_PROX_SEG).ClearContents
+                                bandeja = B_AVANZAR: bandRep = B_AVANZAR
+                                actualizoAlgo = True
+                            ElseIf NoRequiereSegCPE(fila) Or _
                                EsSoloRevisarYAvanzar(tExist, Txt(ws.Cells(fila, C_OBS).Value), Txt(ws.Cells(fila, C_TIPO).Value), Txt(ws.Cells(fila, C_SERVICIO).Value), fases) Or _
                                Not (EsFaseCoreProvision(tExist) Or (EsFaseDesincRedReing(tExist) And EsTipoReingenieria(Txt(ws.Cells(fila, C_TIPO).Value)))) Then
                                 If Not esRowManual Then
@@ -3484,9 +3632,10 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                             cReabiertos = cReabiertos + 1
                             actualizoAlgo = True
                         ElseIf bandeja = B_AVANZAR Then
-                            If EsFaseCoreProvision(tExist) Or EsFaseMonitoreo(tExist) Or _
+                            If (EsFaseCoreProvision(tExist) Or EsFaseChecklist(tExist) Or _
+                               (EsFaseMonitoreo(tExist) And Txt(ws.Cells(fila, C_TIPO_CIERRE).Value) <> "Avanzada manualmente") Or _
                                (EsFasePreguntaProvision(tExist) And Not dCoreExist.Exists(kQCore)) Or _
-                               (EsFasePreguntaCPE(tExist) And Not NoRequiereSegCPE(fila) And Not dCoreExist.Exists(kQCore)) Then
+                               (EsFasePreguntaCPE(tExist) And Not NoRequiereSegCPE(fila) And Not dCoreExist.Exists(kQCore))) Then
                                 MoverProyecto fila, bOpenDest, "Reabierto (Estatus A) en carga"
                                 bandeja = bOpenDest: bandRep = bOpenDest
                                 If bOpenDest = B_ESPERA Then cEsperaCli = cEsperaCli + 1
@@ -3562,6 +3711,10 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                 ElseIf idx >= 0 Then
                     codigo = fases(idx)(4)
                     categoria = fases(idx)(2)
+                    If EsFaseActualizarBDD(CStr(fases(idx)(0))) And Not EsFaseActualizarBDD(tareaNorm) Then
+                        codigo = "AVZ"
+                        categoria = "Avanzar fase"
+                    End If
                     If EsFaseDesincRecursos(tareaNorm) And Len(tipo) > 0 And Not EsTipoReingenieria(tipo) Then
                         codigo = "AVZ"
                         categoria = "Avanzar fase"
@@ -3588,6 +3741,9 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                         codigo = "MON"
                         categoria = "Monitoreo (SLA)"
                     End If
+                ElseIf EsFaseChecklist(tareaNorm) Then
+                    codigo = "AVZ"
+                    categoria = "Avanzar fase"
                 Else
                     codigo = "REV"
                 End If
@@ -3599,49 +3755,51 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                     cRepBatch = cRepBatch + 1
                 Else
 
+                esCierreComCPE = EsFasePreguntaCPE(tareaNorm) And _
+                    EsProyectoCerradoComercial(stProyIn, vFciIn, mciIn)
                 Select Case codigo
                     Case "PROV"
                         If estTarea = "C" Then
                             bandeja = B_CERRADO_SIP     ' Core cerrada en SIP+ -> Cerrado en SIP+ (Conciliación, sin ensuciar Aprovisionamientos realizados)
-                        ElseIf tieneDiasEsp Then
-                            bandeja = B_ESPERA          ' DIAS_EN_ESPERA numérico/no vacío -> En espera Cliente (TTM pausado)
+                        ElseIf esEsperaSipE Or tieneDiasEsp Then
+                            bandeja = B_ESPERA          ' STATUS=E / DIAS_EN_ESPERA -> En espera (TTM pausado)
                             cEsperaCli = cEsperaCli + 1
                         Else
-                            bandeja = B_EN_PROCESO      ' Core 5 abierta -> Casos Abiertos (En proceso)
+                            bandeja = B_EN_PROCESO      ' Core abierta -> Casos Abiertos (En proceso)
                         End If
                     Case "MON"
                         If estTarea = "C" Then
                             bandeja = B_AVANZAR
                             cNRP = cNRP + 1
-                        ElseIf tieneDiasEsp Then
+                        ElseIf esEsperaSipE Or tieneDiasEsp Then
                             bandeja = B_ESPERA
                             cEsperaCli = cEsperaCli + 1
                         Else
-                            bandeja = B_EN_PROCESO      ' Monitoreo abierto (A) -> Casos Abiertos / Dashboard (SLA TTM 15d)
+                            bandeja = B_EN_PROCESO      ' Monitoreo abierto (A) -> Casos Abiertos / Monitoreo Revisar
                         End If
                     Case "REV_AVZ"
                         If estTarea = "C" Then
                             bandeja = B_AVANZAR
                             cNRP = cNRP + 1
-                        ElseIf tieneDiasEsp Then
+                        ElseIf esEsperaSipE Or tieneDiasEsp Then
                             bandeja = B_ESPERA
                             cEsperaCli = cEsperaCli + 1
                         Else
                             bandeja = B_EN_PROCESO      ' Solo revisar y avanzar (abierto A) -> Casos Abiertos (cian)
                         End If
                     Case "PREG"
-                        If estTarea = "C" Or esPregConCore Then
-                            bandeja = B_AVANZAR         ' Pregunta cerrada en SIP+ o cuya fase Core ya existe -> Avanzar fase
+                        If estTarea = "C" Or esPregConCore Or esCierreComCPE Then
+                            bandeja = B_AVANZAR         ' Pregunta cerrada en SIP+, Core existente o cierre comercial CPE? -> Avanzar fase
                             cNRP = cNRP + 1
                         ElseIf EsFasePreguntaCPE(tareaNorm) Then
-                            If tieneDiasEsp Then
+                            If esEsperaSipE Or tieneDiasEsp Then
                                 bandeja = B_ESPERA
                                 cEsperaCli = cEsperaCli + 1
                             Else
                                 bandeja = B_ESPERA_CPE  ' Monitoreo para validar: Requiere configurar CPE? -> Requiere seg. CPE?
                             End If
                         ElseIf EsFasePreguntaProvision(tareaNorm) Then
-                            If tieneDiasEsp Then
+                            If esEsperaSipE Or tieneDiasEsp Then
                                 bandeja = B_ESPERA
                                 cEsperaCli = cEsperaCli + 1
                             Else
@@ -3652,8 +3810,17 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                             cNRP = cNRP + 1
                         End If
                     Case Else
-                        bandeja = B_AVANZAR
-                        cNRP = cNRP + 1
+                        If EsFaseChecklist(tareaNorm) And estTarea <> "C" Then
+                            If esEsperaSipE Or tieneDiasEsp Then
+                                bandeja = B_ESPERA
+                                cEsperaCli = cEsperaCli + 1
+                            Else
+                                bandeja = B_EN_PROCESO  ' V61: Levantamiento check list abierto -> Casos Abiertos / Cartera Abierta
+                            End If
+                        Else
+                            bandeja = B_AVANZAR
+                            cNRP = cNRP + 1
+                        End If
                 End Select
 
                 iMeta = 0
@@ -3676,6 +3843,14 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                 nuevos(k, C_PROYECTO) = proyecto
                 nuevos(k, C_TAREA) = tarea
                 If esManual Then
+                    If bandeja = B_RESUELTOS Or bandeja = B_REVISADOS Or bandeja = B_CERRADO_SIP Then
+                        nuevos(k, C_ESTATUS_TAREA) = "C"
+                    Else
+                        nuevos(k, C_ESTATUS_TAREA) = "A"
+                    End If
+                ElseIf esEsperaSipE Then
+                    nuevos(k, C_ESTATUS_TAREA) = IIf(Len(estTarea) > 0, estTarea, "D")
+                ElseIf esCierreComCPE Then
                     nuevos(k, C_ESTATUS_TAREA) = "C"
                 ElseIf Len(estTarea) = 0 Then
                     If bandeja = B_RESUELTOS Or bandeja = B_REVISADOS Or bandeja = B_CERRADO_SIP Or esPregConCore Then
@@ -3688,6 +3863,9 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                 Else
                     nuevos(k, C_ESTATUS_TAREA) = estTarea
                 End If
+                If Len(stProyIn) > 0 Then nuevos(k, C_STATUS_PROY) = stProyIn
+                If VarType(vFciIn) = vbDate Then nuevos(k, C_FECHA_CIERRE_ING) = Int(vFciIn)
+                If Len(mciIn) > 0 Then nuevos(k, C_MES_CIERRE_ING) = mciIn
                 nuevos(k, C_SERVICIO) = Limpiar(Campo(campos, E_SERVICIO))
                 nuevos(k, C_CLIENTE) = Limpiar(Campo(campos, E_CLIENTE))
                 nuevos(k, C_TIPO) = tipo
@@ -3727,12 +3905,14 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                 ElseIf Len(pKeyU) > 0 And dIniProy.Exists(pKeyU) Then
                     nuevos(k, C_INI_PROY) = Int(dIniProy(pKeyU))
                 End If
-                If (estTarea = "C" Or (esPregConCore And bandeja = B_AVANZAR)) Then
+                If (estTarea = "C" Or (esPregConCore And bandeja = B_AVANZAR) Or esCierreComCPE) Then
                     If VarType(vFinProyIn) = vbDate Then
                         nuevos(k, C_FIN_PROY) = Int(vFinProyIn)
+                    ElseIf esCierreComCPE And VarType(vFciIn) = vbDate Then
+                        nuevos(k, C_FIN_PROY) = Int(vFciIn)
                     ElseIf VarType(vFinFaseIn) = vbDate Then
                         nuevos(k, C_FIN_PROY) = Int(vFinFaseIn)
-                    ElseIf esPregConCore Then
+                    ElseIf esPregConCore Or esCierreComCPE Then
                         nuevos(k, C_FIN_PROY) = IIf(VarType(vIniProy) = vbDate, Int(vIniProy), Date)
                     End If
                 End If
@@ -3740,7 +3920,14 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                     nuevos(k, C_DIAS_ESPERA) = valDiasEsp
                     nuevos(k, C_FECHA_ESPERA_ACT) = Date
                     nuevos(k, C_DIAS_PAUSA) = DiasHabilesEnEsperaCal(valDiasEsp)
+                ElseIf esEsperaSipE And VarType(vIniFaseIn) = vbDate Then
+                    dEspInit = CLng(Date - Int(vIniFaseIn))
+                    If dEspInit < 0 Then dEspInit = 0
+                    nuevos(k, C_DIAS_ESPERA) = dEspInit
+                    nuevos(k, C_FECHA_ESPERA_ACT) = Date
+                    nuevos(k, C_DIAS_PAUSA) = DiasHabilesEntre(Int(vIniFaseIn), Date)
                 End If
+                If esEsperaSipE Then nuevos(k, C_MOTIVO_ESPERA) = "Cliente"
                 nuevos(k, C_OBS) = obsTxt
                 nuevos(k, C_BANDEJA) = bandeja
                 nuevos(k, C_BANDEJA_PREV) = bandeja
@@ -3779,7 +3966,7 @@ Private Function ProcesarRegistros(ByRef registros() As String, ByVal nReg As Lo
                     End If
                     cNuevosC = cNuevosC + 1
                 Else
-                    nuevos(k, C_TIPO_CIERRE) = IIf(esManual, "Carga manual", IIf(bandeja = B_AVANZAR, "Avanzar fase", "Abierta"))
+                    nuevos(k, C_TIPO_CIERRE) = IIf(esManual, "Carga manual", IIf(esCierreComCPE, "Cierre comercial (Activación)", IIf(bandeja = B_AVANZAR, "Avanzar fase", "Abierta")))
                 End If
                 hist(k, 8) = ""
                 If Len(pKeyU) > 0 And dProyectos.Exists(pKeyU) Then
@@ -3873,7 +4060,7 @@ End Function
 ' 0:Proyecto, 1:Tarea, 2:Servicio, 3:Cliente, 4:Tipo, 5:Región, 6:Inicio, 7:Progreso, 8:Obs, 9:Encargado, 10:IdSip, 11:IniProy
 Public Function ProcesarCargaManualTexto(ByVal textoTab As String) As String
     Dim lineas As Variant, i As Long, c As Long, n As Long, incompletas As Long
-    Dim partes As Variant, campos(0 To E_ORIGEN_MODO) As String, registros() As String
+    Dim partes As Variant, campos(0 To E_MAX_CAMPO) As String, registros() As String
     Dim lin As String, resumen As String
     IniciarEventos
     textoTab = Replace(Replace(textoTab, vbCrLf, vbLf), vbCr, vbLf)
@@ -3887,13 +4074,13 @@ Public Function ProcesarCargaManualTexto(ByVal textoTab As String) As String
         lin = lineas(i)
         If Len(Trim$(Replace(lin, vbTab, ""))) > 0 Then
             partes = Split(lin, vbTab)
-            For c = 0 To E_ORIGEN_MODO
+            For c = 0 To E_MAX_CAMPO
                 campos(c) = ""
             Next
             For c = 0 To E_INI_PROY
                 If c <= UBound(partes) Then campos(c) = Limpiar(partes(c))
             Next
-            campos(E_ESTATUS_TAREA) = "C"
+            campos(E_ESTATUS_TAREA) = "A"
             campos(E_ORIGEN_MODO) = "MANUAL"
             If (Len(campos(E_PROYECTO)) = 0 And Len(campos(E_ID_SIP)) = 0) Or Len(campos(E_TAREA)) = 0 Then
                 incompletas = incompletas + 1
@@ -4018,14 +4205,16 @@ End Function
 
 Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() As Long, _
                                         ByVal tieneHdrBdd As Boolean, ByVal esHdrBandeja As Boolean) As String
-    Dim p() As String, outC(0 To E_ORIGEN_MODO) As String
+    Dim p() As String, outC(0 To E_MAX_CAMPO) As String
     Dim idSip As String, codSip As String, cliTxt As String, tipoTxt As String, srvTxt As String
     Dim regTxt As String, encTxt As String, obsTxt As String, tarea As String
     Dim fIni As String, fFin As String, fReg As String, estT As String, dEsp As String
+    Dim stProy As String, fciTxt As String, mciTxt As String
     Dim sep As String, esBandejaRow As Boolean, esBdd14 As Boolean
     Dim idxP As Long, idxCod As Long, idxCli As Long, idxTipo As Long, idxSrv As Long, idxReg As Long
     Dim idxF As Long, idxT As Long, idxEnc As Long, idxE As Long, idxIni As Long, idxFin As Long, idxFecReg As Long
     Dim idxDEsp As Long, idxObs As Long, idxDep As Long, depTxt As String
+    Dim idxSt As Long, idxFci As Long, idxMci As Long
 
     linea = Trim$(linea)
     If Len(linea) = 0 Then Exit Function
@@ -4040,9 +4229,9 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
     p = Split(linea, sep)
     idxP = -1: idxCod = -1: idxCli = -1: idxTipo = -1: idxSrv = -1: idxReg = -1
     idxF = -1: idxT = -1: idxEnc = -1: idxE = -1: idxIni = -1: idxFin = -1: idxFecReg = -1
-    idxDEsp = -1: idxObs = -1: idxDep = -1
+    idxDEsp = -1: idxObs = -1: idxDep = -1: idxSt = -1: idxFci = -1: idxMci = -1
 
-    ' 1) Formato tabla BANDEJA / PROVISION de SIP+ (27 cols: PROYECTO_ID | CODIGO_SIP | CLIENTE | TIPO | LOB | STATUS | NOMBRE_TAREA | ... | DEPARTAMENTO_ID=24 | fecha_inicio | fecha_fin)
+    ' 1) Formato tabla BANDEJA / PROVISION de SIP+ (27-28 cols: PROYECTO_ID | CODIGO_SIP | CLIENTE | TIPO | LOB | STATUS | NOMBRE_TAREA | ... | MES_CIERRE_ING=11 | ... | DEPARTAMENTO_ID=24 | fecha_inicio | fecha_fin | FECHA_CIERRE_ING=27)
     If tieneHdrBdd Then
         If esHdrBandeja And (colsBdd(0) >= 0 Or colsBdd(1) >= 0) And colsBdd(7) >= 0 Then esBandejaRow = True
     ElseIf UBound(p) >= 16 Then
@@ -4058,12 +4247,14 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
             idxSrv = colsBdd(4): idxReg = colsBdd(5): idxF = colsBdd(6): idxT = colsBdd(7)
             idxEnc = colsBdd(8): idxE = colsBdd(9): idxIni = colsBdd(10): idxFin = colsBdd(11)
             idxDEsp = colsBdd(13): idxObs = colsBdd(14): idxDep = colsBdd(15)
+            idxSt = colsBdd(16): idxFci = colsBdd(17): idxMci = colsBdd(18)
         Else
-            idxP = 0: idxCod = 1: idxCli = 2: idxTipo = 3: idxSrv = 4
-            idxT = 6: idxEnc = 14: idxE = 16
+            idxP = 0: idxCod = 1: idxCli = 2: idxTipo = 3: idxSrv = 4: idxSt = 5
+            idxT = 6: idxMci = 11: idxEnc = 14: idxE = 16
             If UBound(p) >= 24 Then idxDep = 24
             If UBound(p) >= 25 Then idxIni = 25
             If UBound(p) >= 26 Then idxFin = 26
+            If UBound(p) >= 27 Then idxFci = 27
         End If
 
         If idxDep >= 0 Then
@@ -4090,6 +4281,9 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
         If idxFin >= 0 And idxFin <= UBound(p) Then fFin = QuitarComillas(p(idxFin))
         If idxDEsp >= 0 And idxDEsp <= UBound(p) Then dEsp = QuitarComillas(p(idxDEsp))
         If idxObs >= 0 And idxObs <= UBound(p) Then obsTxt = Limpiar(QuitarComillas(p(idxObs)))
+        If idxSt >= 0 And idxSt <= UBound(p) Then stProy = UCase$(Trim$(QuitarComillas(p(idxSt))))
+        If idxFci >= 0 And idxFci <= UBound(p) Then fciTxt = Trim$(QuitarComillas(p(idxFci)))
+        If idxMci >= 0 And idxMci <= UBound(p) Then mciTxt = Trim$(QuitarComillas(p(idxMci)))
 
         If (Len(idSip) > 0 Or Len(codSip) > 0) And Len(tarea) > 0 Then
             outC(E_PROYECTO) = codSip
@@ -4108,6 +4302,9 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
             outC(E_DIAS_ESPERA) = dEsp
             outC(E_FIN_FASE) = ""                           ' No pisar Fin fase de aprovisionamientos manuales
             outC(E_ORIGEN_MODO) = "BANDEJA"
+            outC(E_STATUS_PROY) = stProy
+            outC(E_FECHA_CIERRE_ING) = fciTxt
+            outC(E_MES_CIERRE_ING) = mciTxt
             ParsearLineaSipDirecta = Join(outC, vbTab)
         End If
         Exit Function
@@ -4127,8 +4324,10 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
         If tieneHdrBdd Then
             idxP = colsBdd(0): idxF = colsBdd(6): idxT = colsBdd(7): idxE = colsBdd(9)
             idxIni = colsBdd(10): idxFin = colsBdd(11): idxFecReg = colsBdd(12): idxDEsp = colsBdd(13): idxDep = colsBdd(15)
+            idxSt = colsBdd(16): idxFci = colsBdd(17): idxMci = colsBdd(18)
         Else
             idxP = 1: idxDep = 3: idxF = 4: idxT = 5: idxE = 6: idxIni = 7: idxFin = 8: idxFecReg = 9: idxDEsp = 10
+            If UBound(p) >= 12 Then idxSt = 12
         End If
 
         If idxDep >= 0 Then
@@ -4147,6 +4346,9 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
         If idxFin >= 0 And idxFin <= UBound(p) Then fFin = QuitarComillas(p(idxFin))
         If idxFecReg >= 0 And idxFecReg <= UBound(p) Then fReg = QuitarComillas(p(idxFecReg))
         If idxDEsp >= 0 And idxDEsp <= UBound(p) Then dEsp = QuitarComillas(p(idxDEsp))
+        If idxSt >= 0 And idxSt <= UBound(p) Then stProy = UCase$(Trim$(QuitarComillas(p(idxSt))))
+        If idxFci >= 0 And idxFci <= UBound(p) Then fciTxt = Trim$(QuitarComillas(p(idxFci)))
+        If idxMci >= 0 And idxMci <= UBound(p) Then mciTxt = Trim$(QuitarComillas(p(idxMci)))
 
         If Len(idSip) > 0 And Len(tarea) > 0 Then
             outC(E_PROYECTO) = ""
@@ -4159,6 +4361,9 @@ Private Function ParsearLineaSipDirecta(ByVal linea As String, ByRef colsBdd() A
             outC(E_DIAS_ESPERA) = dEsp                      ' DIAS_EN_ESPERA (índice 10)
             outC(E_FIN_FASE) = ""                           ' Modo 2 nunca llena Fin fase
             outC(E_ORIGEN_MODO) = "BDD"
+            outC(E_STATUS_PROY) = stProy
+            outC(E_FECHA_CIERRE_ING) = fciTxt
+            outC(E_MES_CIERRE_ING) = mciTxt
             ParsearLineaSipDirecta = Join(outC, vbTab)
         End If
         Exit Function
@@ -4194,13 +4399,13 @@ Private Function ArmarRegistros(ByVal texto As String, ByRef registros() As Stri
                                 Optional ByRef cIgnDepto As Long = 0) As Long
     Dim lineas() As String, i As Long, n As Long, l As String, lt As String
     Dim hParts() As String, j As Long, hKey As String, regDirecto As String, sepH As String
-    Dim colsBdd(0 To 15) As Long, tieneHdrBdd As Boolean, esHdrBandeja As Boolean, modoDirecto As Boolean
+    Dim colsBdd(0 To 18) As Long, tieneHdrBdd As Boolean, esHdrBandeja As Boolean, modoDirecto As Boolean
     If Len(texto) = 0 Then Exit Function
     texto = Replace(texto, vbCrLf, vbLf)
     texto = Replace(texto, vbCr, vbLf)
     lineas = Split(texto, vbLf)
     ReDim registros(0 To UBound(lineas))
-    For j = 0 To 15: colsBdd(j) = -1: Next
+    For j = 0 To 18: colsBdd(j) = -1: Next
 
     For i = 0 To UBound(lineas)
         l = Replace(lineas(i), ChrW(160), " ")
@@ -4209,7 +4414,7 @@ Private Function ArmarRegistros(ByVal texto As String, ByRef registros() As Stri
             If EsEncabezadoBdd(lt) Then
                 sepH = IIf(InStr(lt, vbTab) > 0, vbTab, ";")
                 hParts = Split(lt, sepH)
-                For j = 0 To 15: colsBdd(j) = -1: Next
+                For j = 0 To 18: colsBdd(j) = -1: Next
                 For j = 0 To UBound(hParts)
                     hKey = UCase$(SinAcentos(QuitarComillas(hParts(j))))
                     Select Case hKey
@@ -4229,6 +4434,9 @@ Private Function ArmarRegistros(ByVal texto As String, ByRef registros() As Stri
                         Case "DIAS_EN_ESPERA": colsBdd(13) = j
                         Case "OBSERVACIONES": colsBdd(14) = j
                         Case "DEPARTAMENTO_ID": colsBdd(15) = j
+                        Case "STATUS": colsBdd(16) = j
+                        Case "FECHA_CIERRE_ING": colsBdd(17) = j
+                        Case "MES_CIERRE_ING": colsBdd(18) = j
                     End Select
                 Next
                 tieneHdrBdd = True
@@ -5159,12 +5367,62 @@ Private Function EsFaseDesincRedReing(ByVal tarea As String) As Boolean
                            (esq = Esqueleto("Desinscorporacion de Recursos de Red"))
 End Function
 
+Private Function EsFaseActualizarBDD(ByVal tarea As String) As Boolean
+    Dim esq As String
+    esq = Esqueleto(tarea)
+    EsFaseActualizarBDD = (esq = Esqueleto("Actualizar BDD, Plantilla Flotante y Diagrama del Servicio")) Or _
+                          (esq = Esqueleto("Actualizar BDD, Plantilla Flotante y Diagrama"))
+End Function
+
+' V61: Fases de checklist de provisión (si están abiertas van a Casos Abiertos / Cartera Abierta).
+Private Function EsFaseChecklist(ByVal tarea As String) As Boolean
+    Dim s As String
+    s = SinAcentos(LCase$(Trim$(tarea)))
+    EsFaseChecklist = (InStr(1, s, "levantamiento check list", vbBinaryCompare) > 0) Or _
+                      (InStr(1, s, "levantamiento checklist", vbBinaryCompare) > 0)
+End Function
+
+' V61: Cierre comercial del proyecto en SIP+ (STATUS=C, FECHA_CIERRE_ING válida o MES_CIERRE_ING lleno).
+Private Function EsProyectoCerradoComercial(ByVal statusProy As String, ByVal vFci As Variant, ByVal mesCierreIng As String) As Boolean
+    Dim st As String
+    st = UCase$(Trim$(statusProy))
+    If st = "C" Then
+        EsProyectoCerradoComercial = True
+    ElseIf VarType(vFci) = vbDate Then
+        EsProyectoCerradoComercial = True
+    ElseIf Len(Trim$(mesCierreIng)) > 0 Then
+        EsProyectoCerradoComercial = True
+    End If
+End Function
+
+' V61: Detecta tareas detenidas/en espera en SIP+ (BANDEJA usa STATUS=E + ESTATUS_TAREA=D).
+Private Function EsEstatusEsperaSIP(ByVal estTarea As String, ByVal statusProy As String) As Boolean
+    Dim estU As String, stU As String
+    estU = UCase$(Trim$(estTarea))
+    stU = UCase$(Trim$(statusProy))
+    If stU = "E" And (estU = "D" Or estU = "A") Then EsEstatusEsperaSIP = True
+End Function
+
+Private Function FechaCorteEsperaE() As Date
+    FechaCorteEsperaE = DateSerial(2026, 11, 2)
+End Function
+
+' V61: Fases de provisión elegibles para entrar a En espera cuando STATUS=E (excluye descartes no-provisión).
+Private Function EsFaseProvisionEspera(ByVal tarea As String) As Boolean
+    EsFaseProvisionEspera = EsFaseCoreProvision(tarea) Or _
+                            EsFasePreguntaCore(tarea) Or _
+                            EsFaseMonitoreo(tarea) Or _
+                            EsFaseChecklist(tarea) Or _
+                            EsFaseDesincRedReing(tarea)
+End Function
+
 Private Function EsFaseCoreProvision(ByVal tarea As String) As Boolean
     EsFaseCoreProvision = EsFaseAnalisisAcceso(tarea) Or _
                           EsFaseEjecucionProvision(tarea) Or _
                           EsFaseConfiguraCPE(tarea) Or _
                           EsFaseConfigurarRouterCP(tarea) Or _
-                          EsFaseDesincRecursos(tarea)
+                          EsFaseDesincRecursos(tarea) Or _
+                          EsFaseActualizarBDD(tarea)
 End Function
 
 Private Function FaseCoreDePregunta(ByVal tarea As String) As String
@@ -5273,6 +5531,8 @@ Private Function NormalizarTareaOficial(ByVal tarea As String) As String
         NormalizarTareaOficial = TAREA_CONFIG_ROUTER_OFICIAL
     ElseIf EsFaseDesincRecursos(tarea) Then
         NormalizarTareaOficial = TAREA_DESINC_OFICIAL
+    ElseIf EsFaseActualizarBDD(tarea) Then
+        NormalizarTareaOficial = TAREA_ACT_BDD_OFICIAL
     ElseIf EsFasePreguntaProvision(tarea) Then
         NormalizarTareaOficial = TAREA_PROV_OFICIAL
     ElseIf EsFasePreguntaRouterCP(tarea) Then
@@ -5429,27 +5689,29 @@ Private Function FechaQuemaTTM(ByVal dIniRef As Date, ByVal diasPausa As Long, O
     FechaQuemaTTM = SumarDiasHabiles(Int(dIniRef), totDias)
 End Function
 
-' Lee los días hábiles de Target configurados en Config!Z2:Z6 (0:Analisis=2, 1:Ejecucion=3, 2:ConfigCPE=3, 3:RouterCP=2, 4:Desinc=2).
+' Lee los días hábiles de Target configurados en Config!Z2:Z7 (0:Analisis=2, 1:Ejecucion=3, 2:ConfigCPE=3, 3:RouterCP=2, 4:Desinc=2, 5:ActBDD=1).
 Private Sub AsegurarCacheTargetSla()
     Dim wsCfg As Worksheet, defs As Variant, r As Long, vNum As Long
     If mTargetSlaLoaded Then Exit Sub
-    defs = Array(2&, 3&, 3&, 2&, 2&)
-    For r = 0 To 4
+    defs = Array(2&, 3&, 3&, 2&, 2&, 1&)
+    For r = 0 To 5
         mTargetSla(r) = CLng(defs(r))
     Next
     If ExisteHoja(HOJA_CONFIG) Then
         Set wsCfg = Hoja(HOJA_CONFIG)
-        For r = 0 To 4
-            If IsNumeric(wsCfg.Cells(r + 2, 26).Value) And Len(Trim$(Txt(wsCfg.Cells(r + 2, 26).Value))) > 0 Then
-                vNum = CLng(Val(Replace(Trim$(Txt(wsCfg.Cells(r + 2, 26).Value)), ",", ".")))
-                If vNum > 0 Then mTargetSla(r) = vNum
+        For r = 0 To 5
+            If r < 5 Or EsFaseActualizarBDD(Txt(wsCfg.Cells(r + 2, 24).Value)) Then
+                If IsNumeric(wsCfg.Cells(r + 2, 26).Value) And Len(Trim$(Txt(wsCfg.Cells(r + 2, 26).Value))) > 0 Then
+                    vNum = CLng(Val(Replace(Trim$(Txt(wsCfg.Cells(r + 2, 26).Value)), ",", ".")))
+                    If vNum > 0 Then mTargetSla(r) = vNum
+                End If
             End If
         Next
     End If
     mTargetSlaLoaded = True
 End Sub
 
-' Target por fase: aplica SOLO a las 5 fases de ejecución Core (NO aplica a preguntas ni fases no Core).
+' Target por fase: aplica SOLO a las 6 fases de ejecución Core (NO aplica a preguntas ni fases no Core).
 ' Retorna 0 cuando la tarea no es una fase de ejecución sujeta a Target.
 Private Function TargetDiasFase(ByVal tarea As String, Optional ByVal tipo As String = "") As Long
     AsegurarCacheTargetSla
@@ -5467,6 +5729,8 @@ Private Function TargetDiasFase(ByVal tarea As String, Optional ByVal tipo As St
         Else
             TargetDiasFase = 0
         End If
+    ElseIf EsFaseActualizarBDD(tarea) Then
+        TargetDiasFase = mTargetSla(5)
     Else
         TargetDiasFase = 0
     End If
@@ -5977,12 +6241,206 @@ Private Function RutaArchivoReporteConsolidado() As String
     Next
 End Function
 
+Private Function RutaArchivoFasesSip() As String
+    Dim cands As Variant, c As Variant, r As String
+    Dim carpLoc As String, carpCod As String
+    carpLoc = Trim$(RutaCarpetaLocal())
+    carpCod = Trim$(BuscarCarpetaCodigoVBA())
+    cands = Array(carpLoc, IIf(Len(carpLoc) > 0, carpLoc & "\excel", ""), _
+                  carpCod, IIf(Len(carpCod) > 0, carpCod & "\excel", ""))
+    For Each c In cands
+        r = Trim$(CStr(c))
+        If Len(r) > 0 Then
+            Do While Len(r) > 3 And Right$(r, 1) = "\"
+                r = Left$(r, Len(r) - 1)
+            Loop
+            If ArchivoExiste(r & "\fases_sip.csv") Then
+                RutaArchivoFasesSip = r & "\fases_sip.csv"
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' Audita BD_Proyectos contra fases_sip.csv local:
+'   - Conserva cargas manuales ("Carga manual") y Configura CPE abierta (A) cuya pregunta "Requiere configurar CPE?" esta abierta (A).
+'   - Elimina filas cuya tarea no existe en A ni C en fases_sip.csv (por ejemplo X o N como 793644 Analisis X / Ejecucion N).
+'   - Corrige estatus A -> C si la fase en fases_sip.csv solo existe cerrada (C).
+Private Function DepurarFasesInvalidasVsCSV() As Long
+    Dim ws As Worksheet, datos As Variant, n As Long, i As Long, f As Long
+    Dim dIds As Object, dFsIds As Object, dFsAC As Object
+    Dim rutaFs As String, stm As Object, esStream As Boolean, fn As Integer
+    Dim hdrLine As String, lin As String, hdr As Variant, cols As Variant, j As Long, hKey As String
+    Dim iPid As Long, iTar As Long, iEst As Long, iSt As Long, pid As String, tRaw As String, estFs As String, stFs As String
+    Dim kFs As String, curEstS As String, p1 As Long, p2 As Long
+    Dim idS As String, tBD As String, estBD As String, bBD As String, kCpeQ As String
+    Dim esValida As Boolean, clvDel As String, ev As Boolean, nCamb As Long
+
+    If Not ExisteHoja(HOJA_BD) Then Exit Function
+    datos = LeerBD(n)
+    If n = 0 Then Exit Function
+    rutaFs = RutaArchivoFasesSip()
+    If Len(rutaFs) = 0 Then Exit Function
+
+    Set dIds = NuevoDic()
+    For i = 1 To n
+        idS = ExtraerIdSip(Txt(datos(i, C_ID_SIP)))
+        If Len(idS) = 0 Then idS = ExtraerIdSip(Txt(datos(i, C_PROYECTO)))
+        If Len(idS) > 0 Then dIds(idS) = True
+    Next
+    If dIds.Count = 0 Then Exit Function
+
+    Set dFsIds = NuevoDic()
+    Set dFsAC = NuevoDic()
+    iPid = -1: iTar = -1: iEst = -1: iSt = -1
+
+    On Error GoTo ErrFs
+    On Error Resume Next
+    Set stm = CreateObject("ADODB.Stream")
+    If Not stm Is Nothing Then
+        stm.Type = 2
+        stm.Charset = "utf-8"
+        stm.LineSeparator = 10
+        stm.Open
+        stm.LoadFromFile rutaFs
+        If Err.Number = 0 Then esStream = True Else Err.Clear
+    End If
+    On Error GoTo ErrFs
+
+    If esStream Then
+        If stm.EOS Then GoTo CerrarFs
+        hdrLine = Replace(stm.ReadText(-2), vbCr, "")
+    Else
+        fn = FreeFile
+        Open rutaFs For Input As #fn
+        If EOF(fn) Then GoTo CerrarFs
+        Line Input #fn, hdrLine
+    End If
+
+    hdr = SplitHashCsv(hdrLine)
+    For j = 0 To UBound(hdr)
+        hKey = UCase$(Trim$(Txt(hdr(j))))
+        Select Case hKey
+            Case "PROYECTO_ID": iPid = j
+            Case "NOMBRE_TAREA": iTar = j
+            Case "ESTATUS_TAREA": iEst = j
+            Case "STATUS": iSt = j
+        End Select
+    Next
+    If iPid < 0 Or iTar < 0 Or iEst < 0 Then GoTo CerrarFs
+
+    Do While True
+        If esStream Then
+            If stm.EOS Then Exit Do
+            lin = Replace(stm.ReadText(-2), vbCr, "")
+        Else
+            If EOF(fn) Then Exit Do
+            Line Input #fn, lin
+        End If
+        If Len(Trim$(lin)) > 0 Then
+            pid = ""
+            If iPid = 1 Then
+                p1 = InStr(1, lin, "#", vbBinaryCompare)
+                If p1 > 0 Then
+                    p2 = InStr(p1 + 1, lin, "#", vbBinaryCompare)
+                    If p2 > p1 Then pid = ExtraerIdSip(QuitarComillas(Mid$(lin, p1 + 1, p2 - p1 - 1)))
+                End If
+                If Len(pid) > 0 Then
+                    If Not dIds.Exists(pid) Then pid = ""
+                End If
+            Else
+                pid = "PARSE_ALL"
+            End If
+
+            If Len(pid) > 0 Then
+                cols = SplitHashCsv(lin)
+                If iPid <= UBound(cols) And iTar <= UBound(cols) And iEst <= UBound(cols) Then
+                    pid = ExtraerIdSip(Trim$(Txt(cols(iPid))))
+                    If Len(pid) > 0 And dIds.Exists(pid) Then
+                        dFsIds(pid) = True
+                        estFs = UCase$(Trim$(Txt(cols(iEst))))
+                        stFs = ""
+                        If iSt >= 0 And iSt <= UBound(cols) Then stFs = UCase$(Trim$(Txt(cols(iSt))))
+                        If estFs = "A" Or estFs = "C" Or (estFs = "D" And stFs = "E") Then
+                            tRaw = CorregirTexto(Trim$(Txt(cols(iTar))))
+                            If Len(tRaw) > 0 Then
+                                kFs = UCase$(pid & "|" & Esqueleto(NormalizarTareaOficial(tRaw)))
+                                curEstS = IIf(dFsAC.Exists(kFs), CStr(dFsAC(kFs)), "")
+                                If InStr(1, curEstS, estFs, vbBinaryCompare) = 0 Then
+                                    dFsAC(kFs) = curEstS & estFs
+                                End If
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    Loop
+
+CerrarFs:
+    On Error Resume Next
+    If esStream And Not stm Is Nothing Then stm.Close
+    If fn > 0 Then Close #fn
+    On Error GoTo 0
+    GoTo AplicarFs
+
+ErrFs:
+    On Error Resume Next
+    If esStream And Not stm Is Nothing Then stm.Close
+    If fn > 0 Then Close #fn
+    On Error GoTo 0
+    Exit Function
+
+AplicarFs:
+    If dFsIds.Count = 0 Then Exit Function
+    Set ws = HojaBD
+    AsegurarDicEliminadosBD
+    ev = EventosOff()
+    For i = n To 1 Step -1
+        f = i + 1
+        If Not EsCargaManual(Txt(datos(i, C_TIPO_CIERRE))) Then
+            idS = ExtraerIdSip(Txt(datos(i, C_ID_SIP)))
+            If Len(idS) = 0 Then idS = ExtraerIdSip(Txt(datos(i, C_PROYECTO)))
+            If Len(idS) > 0 And dFsIds.Exists(idS) Then
+                tBD = Txt(datos(i, C_TAREA))
+                estBD = UCase$(Trim$(Txt(datos(i, C_ESTATUS_TAREA))))
+                bBD = Txt(datos(i, C_BANDEJA))
+                kFs = UCase$(idS & "|" & Esqueleto(NormalizarTareaOficial(tBD)))
+                esValida = dFsAC.Exists(kFs)
+                If Not esValida And (estBD = "A" Or estBD = "D") And EsFaseCPE(tBD) Then
+                    kCpeQ = UCase$(idS & "|" & Esqueleto(TAREA_CPE_OFICIAL))
+                    If dFsAC.Exists(kCpeQ) Then
+                        If InStr(1, CStr(dFsAC(kCpeQ)), "A", vbBinaryCompare) > 0 Or _
+                           InStr(1, CStr(dFsAC(kCpeQ)), "D", vbBinaryCompare) > 0 Then esValida = True
+                    End If
+                End If
+                If Not esValida Then
+                    clvDel = UCase$(Trim$(Txt(datos(i, C_CLAVE))))
+                    If Len(clvDel) > 0 Then mDeletedRecordKeys(clvDel) = True
+                    ws.Rows(f).Delete
+                    nCamb = nCamb + 1
+                ElseIf dFsAC.Exists(kFs) Then
+                    If CStr(dFsAC(kFs)) = "C" And (estBD = "A" Or estBD = "D") And bBD <> B_RESUELTOS And bBD <> B_REVISADOS Then
+                        ws.Cells(f, C_ESTATUS_TAREA).Value = "C"
+                        nCamb = nCamb + 1
+                    End If
+                End If
+            End If
+        End If
+    Next
+    Application.EnableEvents = ev
+    If nCamb > 0 Then mCambiosNube = True
+    DepurarFasesInvalidasVsCSV = nCamb
+End Function
+
 ' Propaga Proyecto, Cliente, Tipo, Servicio y Región entre filas del mismo ID_SIP dentro de BD_Proyectos (sin pisar datos limpios).
 Private Function PropagarMetadatosPorIdBD() As Long
     Dim ws As Worksheet, datos As Variant, n As Long, i As Long, f As Long
     Dim dMeta As Object, idS As String, arr As Variant
     Dim pVal As String, cVal As String, tVal As String, sVal As String, rVal As String
+    Dim stVal As String, fciVal As Variant, mciVal As String
     Dim curP As String, curC As String, curT As String, curS As String, curR As String
+    Dim curSt As String, curMci As String
     Dim nMod As Long, modFila As Boolean, ev As Boolean
 
     If Not ExisteHoja(HOJA_BD) Then Exit Function
@@ -6000,6 +6458,10 @@ Private Function PropagarMetadatosPorIdBD() As Long
             sVal = Trim$(Txt(datos(i, C_SERVICIO)))
             rVal = NormalizarRegion(Txt(datos(i, C_REGION)))
             If Len(rVal) = 0 And Len(pVal) > 0 Then rVal = RegionDesdeCodigoSip(pVal)
+            stVal = UCase$(Trim$(Txt(datos(i, C_STATUS_PROY))))
+            fciVal = datos(i, C_FECHA_CIERRE_ING)
+            If VarType(fciVal) <> vbDate Then fciVal = Empty
+            mciVal = Trim$(Txt(datos(i, C_MES_CIERRE_ING)))
 
             If Not dMeta.Exists(idS) Then
                 dMeta(idS) = Array( _
@@ -6007,7 +6469,7 @@ Private Function PropagarMetadatosPorIdBD() As Long
                     IIf(InStr(cVal, ChrW(65533)) = 0 And InStr(cVal, "?") = 0, Limpiar(cVal), ""), _
                     IIf(InStr(tVal, ChrW(65533)) = 0 And InStr(tVal, "?") = 0, Limpiar(tVal), ""), _
                     IIf(InStr(sVal, ChrW(65533)) = 0 And InStr(sVal, "?") = 0, Limpiar(sVal), ""), _
-                    rVal)
+                    rVal, stVal, fciVal, mciVal)
             Else
                 arr = dMeta(idS)
                 If Len(CStr(arr(0))) = 0 And Len(pVal) > 0 Then arr(0) = pVal
@@ -6015,6 +6477,13 @@ Private Function PropagarMetadatosPorIdBD() As Long
                 If Len(CStr(arr(2))) = 0 And Len(tVal) > 0 And InStr(tVal, ChrW(65533)) = 0 And InStr(tVal, "?") = 0 Then arr(2) = Limpiar(tVal)
                 If Len(CStr(arr(3))) = 0 And Len(sVal) > 0 And InStr(sVal, ChrW(65533)) = 0 And InStr(sVal, "?") = 0 Then arr(3) = Limpiar(sVal)
                 If Len(CStr(arr(4))) = 0 And Len(rVal) > 0 Then arr(4) = rVal
+                If Len(CStr(arr(5))) = 0 And Len(stVal) > 0 Then
+                    arr(5) = stVal
+                ElseIf stVal = "C" Then
+                    arr(5) = "C"
+                End If
+                If VarType(arr(6)) <> vbDate And VarType(fciVal) = vbDate Then arr(6) = fciVal
+                If Len(CStr(arr(7))) = 0 And Len(mciVal) > 0 Then arr(7) = mciVal
                 dMeta(idS) = arr
             End If
         End If
@@ -6057,6 +6526,19 @@ Private Function PropagarMetadatosPorIdBD() As Long
                 If Len(curR) = 0 And Len(CStr(arr(4))) > 0 Then
                     ws.Cells(f, C_REGION).Value = CStr(arr(4)): modFila = True
                 End If
+                curSt = UCase$(Trim$(Txt(datos(i, C_STATUS_PROY))))
+                If Len(curSt) = 0 And Len(CStr(arr(5))) > 0 Then
+                    ws.Cells(f, C_STATUS_PROY).Value = CStr(arr(5)): modFila = True
+                End If
+                If VarType(datos(i, C_FECHA_CIERRE_ING)) <> vbDate And VarType(arr(6)) = vbDate Then
+                    ws.Cells(f, C_FECHA_CIERRE_ING).Value = Int(arr(6))
+                    ws.Cells(f, C_FECHA_CIERRE_ING).NumberFormat = "dd/mm/yyyy"
+                    modFila = True
+                End If
+                curMci = Trim$(Txt(datos(i, C_MES_CIERRE_ING)))
+                If Len(curMci) = 0 And Len(CStr(arr(7))) > 0 Then
+                    ws.Cells(f, C_MES_CIERRE_ING).Value = CStr(arr(7)): modFila = True
+                End If
                 If modFila Then
                     ws.Cells(f, C_ACTUALIZ).Value = Now
                     nMod = nMod + 1
@@ -6078,6 +6560,8 @@ Private Function EnriquecerDesdeReporteConsolidado() As Long
     Dim rutaRc As String, stm As Object, esStream As Boolean, fn As Integer
     Dim hdrLine As String, lin As String, hdr As Variant, cols As Variant, j As Long, hKey As String
     Dim iPid As Long, iCod As Long, iCli As Long, iTp As Long, iLob As Long, iRegI As Long, iRegA As Long, iObs As Long, iEnc As Long, iFecReg As Long
+    Dim iStProy As Long, iFci As Long, iMci As Long, iEspPor As Long
+    Dim stProyR As String, fciStrR As String, mciR As String, espPorR As String, dtFciR As Variant, motEspR As String
     Dim pid As String, rcArr As Variant, regVal As String, encVal As String, modFila As Boolean, nMod As Long, ev As Boolean
     Dim p1 As Long, p2 As Long, curVal As String, fRegStr As String, dtReg As Variant, oldIniP As Variant
 
@@ -6098,6 +6582,7 @@ Private Function EnriquecerDesdeReporteConsolidado() As Long
     If Len(rutaRc) = 0 Then Exit Function
 
     iPid = -1: iCod = -1: iCli = -1: iTp = -1: iLob = -1: iRegI = -1: iRegA = -1: iObs = -1: iEnc = -1: iFecReg = -1
+    iStProy = -1: iFci = -1: iMci = -1: iEspPor = -1
     Set dRc = NuevoDic()
 
     On Error GoTo ErrRc
@@ -6137,6 +6622,10 @@ Private Function EnriquecerDesdeReporteConsolidado() As Long
             Case "OBSERVACIONES": iObs = j
             Case "ENCARGADO_PROVISION": iEnc = j
             Case "FECHA_REGISTRO": iFecReg = j
+            Case "STATUS": iStProy = j
+            Case "FECHA_CIERRE_ING": iFci = j
+            Case "MES_CIERRE_ING": iMci = j
+            Case "EN_ESPERA_POR": iEspPor = j
         End Select
     Next
     If iPid < 0 Then GoTo CerrarRc
@@ -6189,7 +6678,11 @@ Private Function EnriquecerDesdeReporteConsolidado() As Long
                             enc = IIf(iEnc >= 0 And iEnc <= UBound(cols), Trim$(Txt(cols(iEnc))), "")
                             If EsSoloDigitos(enc) Then enc = ""
                             fRegStr = IIf(iFecReg >= 0 And iFecReg <= UBound(cols), Trim$(QuitarComillas(Txt(cols(iFecReg)))), "")
-                            dRc(pid) = Array(proy, cli, tp, srv, reg, obs, enc, fRegStr)
+                            stProyR = IIf(iStProy >= 0 And iStProy <= UBound(cols), UCase$(Trim$(QuitarComillas(Txt(cols(iStProy))))), "")
+                            fciStrR = IIf(iFci >= 0 And iFci <= UBound(cols), Trim$(QuitarComillas(Txt(cols(iFci)))), "")
+                            mciR = IIf(iMci >= 0 And iMci <= UBound(cols), Trim$(QuitarComillas(Txt(cols(iMci)))), "")
+                            espPorR = IIf(iEspPor >= 0 And iEspPor <= UBound(cols), CorregirTexto(Trim$(QuitarComillas(Txt(cols(iEspPor))))), "")
+                            dRc(pid) = Array(proy, cli, tp, srv, reg, obs, enc, fRegStr, stProyR, fciStrR, mciR, espPorR)
                         End If
                     End If
                 End If
@@ -6278,6 +6771,36 @@ AplicarRc:
                             ws.Cells(f, C_INI_PROY).NumberFormat = "dd/mm/yyyy"
                             modFila = True
                         End If
+                    End If
+                End If
+                If Len(CStr(rcArr(8))) > 0 Then
+                    If StrComp(UCase$(Trim$(Txt(ws.Cells(f, C_STATUS_PROY).Value))), CStr(rcArr(8)), vbBinaryCompare) <> 0 Then
+                        ws.Cells(f, C_STATUS_PROY).Value = CStr(rcArr(8))
+                        modFila = True
+                    End If
+                End If
+                If Len(CStr(rcArr(9))) > 0 Then
+                    dtFciR = ConvertirFecha(CStr(rcArr(9)))
+                    If VarType(dtFciR) = vbDate Then
+                        If VarType(ws.Cells(f, C_FECHA_CIERRE_ING).Value) <> vbDate Or Int(ws.Cells(f, C_FECHA_CIERRE_ING).Value) <> Int(dtFciR) Then
+                            ws.Cells(f, C_FECHA_CIERRE_ING).Value = Int(dtFciR)
+                            ws.Cells(f, C_FECHA_CIERRE_ING).NumberFormat = "dd/mm/yyyy"
+                            modFila = True
+                        End If
+                    End If
+                End If
+                If Len(CStr(rcArr(10))) > 0 Then
+                    If StrComp(Trim$(Txt(ws.Cells(f, C_MES_CIERRE_ING).Value)), CStr(rcArr(10)), vbBinaryCompare) <> 0 Then
+                        ws.Cells(f, C_MES_CIERRE_ING).Value = CStr(rcArr(10))
+                        modFila = True
+                    End If
+                End If
+                If Len(CStr(rcArr(11))) > 0 And Txt(ws.Cells(f, C_BANDEJA).Value) = B_ESPERA And _
+                   Len(Trim$(Txt(ws.Cells(f, C_MOTIVO_ESPERA).Value))) = 0 Then
+                    motEspR = NormalizarMotivoEspera(CStr(rcArr(11)))
+                    If Len(motEspR) > 0 Then
+                        ws.Cells(f, C_MOTIVO_ESPERA).Value = motEspR
+                        modFila = True
                     End If
                 End If
                 If modFila Then
@@ -6370,7 +6893,7 @@ End Sub
 ' tarea mal escrita, región en minúscula, fecha de revisión faltante y estado Revisado).
 Private Function RepararBD() As Long
     Dim ws As Worksheet, datos As Variant, n As Long, i As Long, f As Long, ev As Boolean
-    Dim regTxt As String, esRowManRep As Boolean
+    Dim regTxt As String, esRowManRep As Boolean, aplicaAtpRep As Boolean
     Dim dSeen As Object, clvOld As String, clvNew As String
     Dim dProyTipo As Object, pKeyRep As String, tipoEffRep As String
     Dim fasesRep As Variant, dHasEjec As Object, pKeyH As String
@@ -6437,14 +6960,35 @@ Private Function RepararBD() As Long
             encRep = Trim$(Txt(ws.Cells(f, C_ENCARGADO).Value))
             esRowManRep = EsCargaManual(Txt(ws.Cells(f, C_TIPO_CIERRE).Value))
             If esRowManRep Then
-                If estMig <> "C" Then
-                    ws.Cells(f, C_ESTATUS_TAREA).Value = "C"
-                    estMig = "C"
-                    RepararBD = RepararBD + 1
-                End If
                 If Txt(ws.Cells(f, C_TIPO_CIERRE).Value) <> "Carga manual" Then
                     ws.Cells(f, C_TIPO_CIERRE).Value = "Carga manual"
                     RepararBD = RepararBD + 1
+                End If
+                If bCur = B_AVANZAR And _
+                   VarType(ws.Cells(f, C_FIN_PROY).Value) <> vbDate And _
+                   VarType(ws.Cells(f, C_RESOLUCION).Value) <> vbDate Then
+                    bCur = B_EN_PROCESO
+                    ws.Cells(f, C_BANDEJA).Value = B_EN_PROCESO
+                    ws.Cells(f, C_BANDEJA_PREV).Value = B_EN_PROCESO
+                    ws.Cells(f, C_ESTATUS_TAREA).Value = "A"
+                    estMig = "A"
+                    If VarType(ws.Cells(f, C_INGRESO).Value) <> vbDate Then
+                        ws.Cells(f, C_INGRESO).Value = Date
+                        ws.Cells(f, C_INGRESO).NumberFormat = "dd/mm/yyyy"
+                    End If
+                    RepararBD = RepararBD + 1
+                ElseIf bCur = B_RESUELTOS Or bCur = B_REVISADOS Or bCur = B_CERRADO_SIP Then
+                    If estMig <> "C" Then
+                        ws.Cells(f, C_ESTATUS_TAREA).Value = "C"
+                        estMig = "C"
+                        RepararBD = RepararBD + 1
+                    End If
+                ElseIf EsBandejaAbierta(bCur) Then
+                    If estMig <> "A" Then
+                        ws.Cells(f, C_ESTATUS_TAREA).Value = "A"
+                        estMig = "A"
+                        RepararBD = RepararBD + 1
+                    End If
                 End If
             End If
             If bCur = "NO REQUIERE PROVISIÓN" Or bCur = "Solo avanzar fase" Then
@@ -6485,15 +7029,60 @@ Private Function RepararBD() As Long
                 End If
             End If
 
-            ' Rescate V53/V54: Monitoreo A y Requiere Provision? A (sin Ejecucion Provision existente) regresan a Casos Abiertos,
-            ' y Requiere configurar CPE? ya en Avanzar fase con CPE=No actualiza su Estatus_Tarea a C.
-            If bCur = B_AVANZAR And estMig = "A" And Txt(ws.Cells(f, C_TIPO_CIERRE).Value) <> "Avanzada manualmente" And _
-               (EsFaseMonitoreo(tBD) Or (EsFasePreguntaProvision(tBD) And (Len(pKeyRep) = 0 Or Not dHasEjec.Exists(pKeyRep)))) Then
-                bCur = IIf(Len(Trim$(Txt(ws.Cells(f, C_DIAS_ESPERA).Value))) > 0, B_ESPERA, B_EN_PROCESO)
+            ' Migración V60: rescatar filas de Actualizar BDD, Plantilla Flotante y Diagrama (del Servicio)
+            ' que quedaron en Avanzar fase en versiones anteriores.
+            If bCur = B_AVANZAR And EsFaseActualizarBDD(tBD) Then
+                If estMig = "C" Then
+                    bCur = B_CERRADO_SIP
+                    ws.Cells(f, C_BANDEJA).Value = B_CERRADO_SIP
+                    ws.Cells(f, C_BANDEJA_PREV).Value = B_CERRADO_SIP
+                    ws.Cells(f, C_TIPO_CIERRE).Value = "Cerrado en SIP+"
+                    ws.Cells(f, C_ACTUALIZ).Value = Now
+                    RepararBD = RepararBD + 1
+                ElseIf estMig = "A" And Txt(ws.Cells(f, C_TIPO_CIERRE).Value) <> "Avanzada manualmente" Then
+                    bCur = IIf(Len(Trim$(Txt(ws.Cells(f, C_DIAS_ESPERA).Value))) > 0, B_ESPERA, B_EN_PROCESO)
+                    ws.Cells(f, C_BANDEJA).Value = bCur
+                    ws.Cells(f, C_BANDEJA_PREV).Value = bCur
+                    ws.Cells(f, C_TIPO_CIERRE).Value = "Abierta"
+                    ws.Cells(f, C_FIN_PROY).ClearContents
+                    ws.Cells(f, C_ACTUALIZ).Value = Now
+                    RepararBD = RepararBD + 1
+                End If
+            End If
+
+            ' Rescate V53/V54/V61: Monitoreo A (salvo Avanzada manualmente), Checklist A y Requiere Provision? A (sin Ejecucion Provision existente) regresan a Casos Abiertos;
+            ' Requiere configurar CPE? con cierre comercial (STATUS=C / FECHA_CIERRE_ING / MES_CIERRE_ING) o CPE=No se cierra a Avanzar fase.
+            If bCur = B_AVANZAR And (estMig = "A" Or estMig = "D") And Txt(ws.Cells(f, C_TIPO_CIERRE).Value) <> "Avanzada manualmente" And _
+               (EsFaseMonitoreo(tBD) Or EsFaseChecklist(tBD) Or (EsFasePreguntaProvision(tBD) And (Len(pKeyRep) = 0 Or Not dHasEjec.Exists(pKeyRep)))) Then
+                If EsEstatusEsperaSIP(estMig, Txt(ws.Cells(f, C_STATUS_PROY).Value)) Then
+                    bCur = B_ESPERA
+                Else
+                    bCur = IIf(Len(Trim$(Txt(ws.Cells(f, C_DIAS_ESPERA).Value))) > 0, B_ESPERA, B_EN_PROCESO)
+                End If
                 ws.Cells(f, C_BANDEJA).Value = bCur
                 ws.Cells(f, C_BANDEJA_PREV).Value = bCur
                 ws.Cells(f, C_TIPO_CIERRE).Value = "Abierta"
                 ws.Cells(f, C_FIN_PROY).ClearContents
+                ws.Cells(f, C_ACTUALIZ).Value = Now
+                RepararBD = RepararBD + 1
+            ElseIf EsFasePreguntaCPE(tBD) And estMig <> "C" And _
+                   EsProyectoCerradoComercial(Txt(ws.Cells(f, C_STATUS_PROY).Value), ws.Cells(f, C_FECHA_CIERRE_ING).Value, Txt(ws.Cells(f, C_MES_CIERRE_ING).Value)) And _
+                   (bCur = B_AVANZAR Or (EsBandejaAbierta(bCur) And Not EsCpeCotizadoSi(ws.Cells(f, C_CPE).Value))) Then
+                bCur = B_AVANZAR
+                ws.Cells(f, C_BANDEJA).Value = B_AVANZAR
+                ws.Cells(f, C_BANDEJA_PREV).Value = B_AVANZAR
+                ws.Cells(f, C_TIPO_CIERRE).Value = "Cierre comercial (Activación)"
+                ws.Cells(f, C_ESTATUS_TAREA).Value = "C"
+                estMig = "C"
+                If VarType(ws.Cells(f, C_FECHA_CIERRE_ING).Value) = vbDate Then
+                    ws.Cells(f, C_FIN_PROY).Value = Int(ws.Cells(f, C_FECHA_CIERRE_ING).Value)
+                    ws.Cells(f, C_FIN_PROY).NumberFormat = "dd/mm/yyyy"
+                ElseIf VarType(ws.Cells(f, C_FIN_PROY).Value) <> vbDate Then
+                    ws.Cells(f, C_FIN_PROY).Value = Date
+                    ws.Cells(f, C_FIN_PROY).NumberFormat = "dd/mm/yyyy"
+                End If
+                ws.Cells(f, C_ULT_SEG).ClearContents
+                ws.Cells(f, C_PROX_SEG).ClearContents
                 ws.Cells(f, C_ACTUALIZ).Value = Now
                 RepararBD = RepararBD + 1
             ElseIf bCur = B_AVANZAR And EsFasePreguntaCPE(tBD) And NoRequiereSegCPE(f) And estMig <> "C" Then
@@ -6614,11 +7203,20 @@ Private Function RepararBD() As Long
                         ws.Cells(f, C_ACTUALIZ).Value = Now
                         RepararBD = RepararBD + 1
                     End If
-                ElseIf (EsFaseMonitoreo(tBD) Or (EsFasePreguntaProvision(tBD) And (Len(pKeyRep) = 0 Or Not dHasEjec.Exists(pKeyRep)))) And estMig <> "C" Then
+                ElseIf (EsFaseMonitoreo(tBD) Or EsFaseChecklist(tBD) Or (EsFasePreguntaProvision(tBD) And (Len(pKeyRep) = 0 Or Not dHasEjec.Exists(pKeyRep)))) And estMig <> "C" Then
                     If bCur = B_POR_ASIGNAR Then
                         bCur = B_EN_PROCESO
                         ws.Cells(f, C_BANDEJA).Value = B_EN_PROCESO
                         ws.Cells(f, C_BANDEJA_PREV).Value = B_EN_PROCESO
+                        ws.Cells(f, C_ACTUALIZ).Value = Now
+                        RepararBD = RepararBD + 1
+                    End If
+                ElseIf EsEstatusEsperaSIP(estMig, Txt(ws.Cells(f, C_STATUS_PROY).Value)) And EsFaseProvisionEspera(tBD) Then
+                    If bCur <> B_ESPERA Then
+                        bCur = B_ESPERA
+                        ws.Cells(f, C_BANDEJA).Value = B_ESPERA
+                        ws.Cells(f, C_BANDEJA_PREV).Value = B_ESPERA
+                        If Len(Trim$(Txt(ws.Cells(f, C_MOTIVO_ESPERA).Value))) = 0 Then ws.Cells(f, C_MOTIVO_ESPERA).Value = "Cliente"
                         ws.Cells(f, C_ACTUALIZ).Value = Now
                         RepararBD = RepararBD + 1
                     End If
@@ -6634,11 +7232,11 @@ Private Function RepararBD() As Long
                 End If
             End If
 
-            ' 3) Completar Estatus_Tarea SOLO si está vacío (nunca sobrescribir A/C existente de fases_sip)
+            ' 3) Completar Estatus_Tarea SOLO si está vacío (nunca sobrescribir A/C/D existente de fases_sip)
             Dim estRep As String, bandRepCur As String
             estRep = UCase$(Trim$(Txt(ws.Cells(f, C_ESTATUS_TAREA).Value)))
             bandRepCur = Txt(ws.Cells(f, C_BANDEJA).Value)
-            If estRep <> "A" And estRep <> "C" Then
+            If estRep <> "A" And estRep <> "C" And Not (estRep = "D" And (bandRepCur = B_ESPERA Or UCase$(Trim$(Txt(ws.Cells(f, C_STATUS_PROY).Value))) = "E")) Then
                 If bandRepCur = B_CERRADO_SIP Then
                     ws.Cells(f, C_ESTATUS_TAREA).Value = "C"
                     estRep = "C"
@@ -6649,7 +7247,7 @@ Private Function RepararBD() As Long
                     RepararBD = RepararBD + 1
                 End If
             End If
-            If estRep = "A" Then
+            If estRep = "A" Or estRep = "D" Then
                 If Len(Trim$(Txt(ws.Cells(f, C_FIN_PROY).Value))) > 0 Then
                     ws.Cells(f, C_FIN_PROY).ClearContents
                     RepararBD = RepararBD + 1
@@ -6704,7 +7302,8 @@ Private Function RepararBD() As Long
                 ws.Cells(f, C_COMENT).Value = Limpiar(Txt(ws.Cells(f, C_COMENT).Value))
             End If
 
-            ' 4) Revisados sin Fecha revisión (toma Fin fase / Fin proyecto) y ATP obligatorio en Revisados
+            ' 4) Revisados sin Fecha revisión (toma Fin fase / Fin proyecto) y ATP obligatorio en Revisados (>= 01/12/2026)
+            aplicaAtpRep = FilaAplicaATPBD(ws, f)
             If Txt(ws.Cells(f, C_BANDEJA).Value) = B_REVISADOS Then
                 If VarType(ws.Cells(f, C_REVISION).Value) <> vbDate Then
                     If VarType(ws.Cells(f, C_RESOLUCION).Value) = vbDate Then
@@ -6716,13 +7315,23 @@ Private Function RepararBD() As Long
                     End If
                 End If
                 If Txt(ws.Cells(f, C_REVISADO_SN).Value) <> "Sí" Then ws.Cells(f, C_REVISADO_SN).Value = "Sí"
-                If Txt(ws.Cells(f, C_ATP).Value) <> "Sí" Then
-                    ws.Cells(f, C_ATP).Value = "Sí"
+                If aplicaAtpRep Then
+                    If Txt(ws.Cells(f, C_ATP).Value) <> "Sí" Then
+                        ws.Cells(f, C_ATP).Value = "Sí"
+                        RepararBD = RepararBD + 1
+                    End If
+                ElseIf Txt(ws.Cells(f, C_ATP).Value) <> "No" Then
+                    ws.Cells(f, C_ATP).Value = "No"
                     RepararBD = RepararBD + 1
                 End If
             Else
                 If Txt(ws.Cells(f, C_REVISADO_SN).Value) <> "No" Then ws.Cells(f, C_REVISADO_SN).Value = "No"
-                If EsATPSi(ws.Cells(f, C_ATP).Value) Then
+                If Not aplicaAtpRep Then
+                    If Txt(ws.Cells(f, C_ATP).Value) <> "No" Then
+                        ws.Cells(f, C_ATP).Value = "No"
+                        RepararBD = RepararBD + 1
+                    End If
+                ElseIf EsATPSi(ws.Cells(f, C_ATP).Value) Then
                     If Txt(ws.Cells(f, C_ATP).Value) <> "Sí" Then ws.Cells(f, C_ATP).Value = "Sí"
                 ElseIf Txt(ws.Cells(f, C_ATP).Value) <> "No" Then
                     ws.Cells(f, C_ATP).Value = "No"
@@ -6731,12 +7340,13 @@ Private Function RepararBD() As Long
         End If
     Next
     Application.EnableEvents = ev
-    Dim nDupElim As Long, nDupNorm As Long, nDupResc As Long, nParEj As Long, nPregAvz As Long, nPurgeNrp As Long
+    Dim nDupElim As Long, nDupNorm As Long, nDupResc As Long, nParEj As Long, nPregAvz As Long, nPurgeNrp As Long, nCsvPurge As Long
     nDupElim = DepurarDuplicadosBD(nDupNorm, nDupResc)
     nParEj = SincronizarParesAnalisisEjecucion()
     nPregAvz = SincronizarFasesPreguntaAvanzar()
     nPurgeNrp = PurgarAvanzarEstatusInvalido()
-    RepararBD = RepararBD + nDupElim + nDupNorm + nParEj + nPregAvz + nPurgeNrp
+    nCsvPurge = DepurarFasesInvalidasVsCSV()
+    RepararBD = RepararBD + nDupElim + nDupNorm + nParEj + nPregAvz + nPurgeNrp + nCsvPurge
 End Function
 
 ' Macro pública (Alt+F8 -> DepurarDuplicadosProvision): consolida pares abiertos Pregunta/Core del mismo proyecto,
@@ -6901,15 +7511,25 @@ Private Function DepurarDuplicadosBD(Optional ByRef nNormalizadas As Long = 0, _
                     If bLos = B_REVISADOS Then
                         ws.Cells(fWin, C_REVISADO_SN).Value = "Sí"
                         datos(idxBest, C_REVISADO_SN) = "Sí"
-                        ws.Cells(fWin, C_ATP).Value = "Sí"
-                        datos(idxBest, C_ATP) = "Sí"
+                        If FilaAplicaATPBD(ws, fWin) Then
+                            ws.Cells(fWin, C_ATP).Value = "Sí"
+                            datos(idxBest, C_ATP) = "Sí"
+                        Else
+                            ws.Cells(fWin, C_ATP).Value = "No"
+                            datos(idxBest, C_ATP) = "No"
+                        End If
                     End If
                     bWin = bLos
                 End If
-                If Not EsATPSi(datos(idxBest, C_ATP)) And EsATPSi(datos(idxLoser, C_ATP)) Then
-                    ws.Cells(fWin, C_ATP).Value = "Sí"
-                    datos(idxBest, C_ATP) = "Sí"
-                    nRescatados = nRescatados + 1
+                If FilaAplicaATPBD(ws, fWin) Then
+                    If Not EsATPSi(datos(idxBest, C_ATP)) And EsATPSi(datos(idxLoser, C_ATP)) Then
+                        ws.Cells(fWin, C_ATP).Value = "Sí"
+                        datos(idxBest, C_ATP) = "Sí"
+                        nRescatados = nRescatados + 1
+                    End If
+                ElseIf Txt(datos(idxBest, C_ATP)) <> "No" Then
+                    ws.Cells(fWin, C_ATP).Value = "No"
+                    datos(idxBest, C_ATP) = "No"
                 End If
                 If (bWin = B_RESUELTOS Or bWin = B_REVISADOS) And _
                    (bLos = B_CERRADO_SIP Or UCase$(Trim$(Txt(datos(idxLoser, C_ESTATUS_TAREA)))) = "C") Then
@@ -7258,7 +7878,7 @@ Private Function SincronizarParesAnalisisEjecucion() As Long
                             End If
                             If bApa = B_REVISADOS Then
                                 ws.Cells(fEj, C_REVISADO_SN).Value = "Sí"
-                                ws.Cells(fEj, C_ATP).Value = "Sí"
+                                ws.Cells(fEj, C_ATP).Value = IIf(FilaAplicaATPBD(ws, fEj), "Sí", "No")
                                 If VarType(ws.Cells(fEj, C_REVISION).Value) <> vbDate Then
                                     If VarType(ws.Cells(fApa, C_REVISION).Value) = vbDate Then
                                         ws.Cells(fEj, C_REVISION).Value = ws.Cells(fApa, C_REVISION).Value
@@ -7270,7 +7890,9 @@ Private Function SincronizarParesAnalisisEjecucion() As Long
                             Else
                                 ws.Cells(fEj, C_REVISADO_SN).Value = "No"
                                 ws.Cells(fEj, C_REVISION).ClearContents
-                                If EsATPSi(ws.Cells(fApa, C_ATP).Value) Then
+                                If Not FilaAplicaATPBD(ws, fEj) Then
+                                    ws.Cells(fEj, C_ATP).Value = "No"
+                                ElseIf EsATPSi(ws.Cells(fApa, C_ATP).Value) Then
                                     ws.Cells(fEj, C_ATP).Value = "Sí"
                                 ElseIf Len(Trim$(Txt(ws.Cells(fEj, C_ATP).Value))) = 0 Then
                                     ws.Cells(fEj, C_ATP).Value = "No"
@@ -7552,7 +8174,11 @@ Private Sub MoverProyecto(ByVal fila As Long, ByVal nueva As String, Optional By
     ' Si el cierre proviene de BDD SIP+ (cierreDesdeBdd=True), NO sobrescribe Fin fase (se conserva Fin proyecto).
     ' V47: Estatus_Tarea NO se sobrescribe automáticamente al aprovisionar ni al devolver; solo lo gobierna fases_sip (o edición directa).
     If nueva = B_RESUELTOS Or nueva = B_REVISADOS Then
-        If Len(Trim$(Txt(ws.Cells(fila, C_ESTATUS_TAREA).Value))) = 0 Then ws.Cells(fila, C_ESTATUS_TAREA).Value = "A"
+        If EsCargaManual(Txt(ws.Cells(fila, C_TIPO_CIERRE).Value)) Then
+            ws.Cells(fila, C_ESTATUS_TAREA).Value = "C"
+        ElseIf Len(Trim$(Txt(ws.Cells(fila, C_ESTATUS_TAREA).Value))) = 0 Then
+            ws.Cells(fila, C_ESTATUS_TAREA).Value = "A"
+        End If
         If cierreDesdeBdd Then
             If anterior <> B_RESUELTOS And anterior <> B_REVISADOS Then
                 MarcarSegCPE fila, anterior
@@ -7565,11 +8191,15 @@ Private Sub MoverProyecto(ByVal fila As Long, ByVal nueva As String, Optional By
             ElseIf VarType(ws.Cells(fila, C_RESOLUCION).Value) <> vbDate And VarType(ws.Cells(fila, C_FIN_PROY).Value) <> vbDate Then
                 ws.Cells(fila, C_RESOLUCION).Value = fResVal
             End If
+            If EsCargaManual(Txt(ws.Cells(fila, C_TIPO_CIERRE).Value)) And VarType(ws.Cells(fila, C_FIN_PROY).Value) <> vbDate Then
+                ws.Cells(fila, C_FIN_PROY).Value = Int(fResVal)
+                ws.Cells(fila, C_FIN_PROY).NumberFormat = "dd/mm/yyyy"
+            End If
         End If
         If nueva = B_REVISADOS Then
             ws.Cells(fila, C_REVISION).Value = Now
             ws.Cells(fila, C_REVISADO_SN).Value = "Sí"
-            ws.Cells(fila, C_ATP).Value = "Sí"
+            ws.Cells(fila, C_ATP).Value = IIf(FilaAplicaATPBD(ws, fila), "Sí", "No")
         Else
             ws.Cells(fila, C_REVISION).ClearContents
             ws.Cells(fila, C_REVISADO_SN).Value = "No"
@@ -7716,7 +8346,11 @@ Private Function AvanzarTareaFila(ByVal fila As Long, ByVal nuevaTarea As String
         If VarType(ws.Cells(fNew, C_INI_PROY).Value) = vbDate Then ws.Cells(fNew, C_INI_PROY).NumberFormat = "dd/mm/yyyy"
         ws.Cells(fNew, C_BANDEJA).Value = destBand
         ws.Cells(fNew, C_BANDEJA_PREV).Value = destBand
-        ws.Cells(fNew, C_TIPO_CIERRE).Value = "Abierta"
+        If EsCargaManual(Txt(ws.Cells(fila, C_TIPO_CIERRE).Value)) Then
+            ws.Cells(fNew, C_TIPO_CIERRE).Value = "Carga manual"
+        Else
+            ws.Cells(fNew, C_TIPO_CIERRE).Value = "Abierta"
+        End If
         ws.Cells(fNew, C_REVISADO_SN).Value = "No"
         ws.Cells(fNew, C_ATP).Value = "No"
         ws.Cells(fNew, C_INGRESO).Value = Date
@@ -8718,12 +9352,13 @@ Public Sub CambioEnHoja(ByVal sh As Object, ByVal Target As Range)
                             cambio = True
                         Case C_ESTATUS_TAREA
                             estNorm = UCase$(Trim$(Txt(c.Value)))
-                            If estNorm <> "A" And estNorm <> "C" Then
+                            If estNorm <> "A" And estNorm <> "C" And _
+                               Not (estNorm = "D" And (Txt(ws.Cells(f, C_BANDEJA).Value) = B_ESPERA Or UCase$(Trim$(Txt(ws.Cells(f, C_STATUS_PROY).Value))) = "E")) Then
                                 b = Txt(ws.Cells(f, C_BANDEJA).Value)
                                 If b = B_CERRADO_SIP Then estNorm = "C" Else estNorm = "A"
                             End If
                             c.Value = estNorm
-                            If estNorm = "A" Then ws.Cells(f, C_FIN_PROY).ClearContents
+                            If estNorm = "A" Or estNorm = "D" Then ws.Cells(f, C_FIN_PROY).ClearContents
                             If estNorm = "C" And EsFaseMonitoreo(Txt(ws.Cells(f, C_TAREA).Value)) And _
                                EsBandejaAbierta(Txt(ws.Cells(f, C_BANDEJA).Value)) Then
                                 MoverProyecto f, B_AVANZAR, "Monitoreo cerrado (C) -> Avanzar fase"
@@ -8777,13 +9412,14 @@ Public Sub CambioEnHoja(ByVal sh As Object, ByVal Target As Range)
                             c.Value = HojaBD.Cells(f, colBD).Value
                         Case C_ESTATUS_TAREA
                             estNorm = UCase$(Trim$(Txt(c.Value)))
-                            If estNorm <> "A" And estNorm <> "C" Then
+                            If estNorm <> "A" And estNorm <> "C" And _
+                               Not (estNorm = "D" And (Txt(HojaBD.Cells(f, C_BANDEJA).Value) = B_ESPERA Or UCase$(Trim$(Txt(HojaBD.Cells(f, C_STATUS_PROY).Value))) = "E")) Then
                                 b = Txt(HojaBD.Cells(f, C_BANDEJA).Value)
                                 If b = B_CERRADO_SIP Then estNorm = "C" Else estNorm = "A"
                             End If
                             HojaBD.Cells(f, C_ESTATUS_TAREA).Value = estNorm
                             c.Value = estNorm
-                            If estNorm = "A" Then HojaBD.Cells(f, C_FIN_PROY).ClearContents
+                            If estNorm = "A" Or estNorm = "D" Then HojaBD.Cells(f, C_FIN_PROY).ClearContents
                             If estNorm = "C" And EsFaseMonitoreo(Txt(HojaBD.Cells(f, C_TAREA).Value)) And _
                                EsBandejaAbierta(Txt(HojaBD.Cells(f, C_BANDEJA).Value)) Then
                                 MoverProyecto f, B_AVANZAR, "Monitoreo cerrado (C) -> Avanzar fase"
@@ -8951,7 +9587,7 @@ Private Sub AplicarRespuestaRevisado(ByVal fila As Long, ByVal valor As String)
             MoverProyecto fila, B_REVISADOS, "Revisado"
         ElseIf b = B_REVISADOS Then
             ws.Cells(fila, C_REVISADO_SN).Value = "Sí"
-            ws.Cells(fila, C_ATP).Value = "Sí"
+            ws.Cells(fila, C_ATP).Value = IIf(FilaAplicaATPBD(ws, fila), "Sí", "No")
         Else
             ' Solo se marcan como revisados casos ya provisionados
             ws.Cells(fila, C_REVISADO_SN).Value = "No"
@@ -8970,6 +9606,13 @@ Private Sub AplicarRespuestaATP(ByVal fila As Long, ByVal valor As String)
     Set ws = HojaBD
     norm = SinAcentos(LCase$(Trim$(valor)))
     b = Txt(ws.Cells(fila, C_BANDEJA).Value)
+    If Not FilaAplicaATPBD(ws, fila) Then
+        ws.Cells(fila, C_ATP).Value = "No"
+        If norm = "si" Then
+            MsgBox "Las actividades ejecutadas antes de diciembre 2026 no llevan ATP (se mantiene en No).", vbExclamation, "ATP desde diciembre 2026"
+        End If
+        Exit Sub
+    End If
     If norm = "si" Then
         ws.Cells(fila, C_ATP).Value = "Sí"
         ws.Cells(fila, C_ACTUALIZ).Value = Now
@@ -9409,7 +10052,7 @@ Private Function FilaEnVista(ByRef datos As Variant, ByVal i As Long, ByVal band
                     If (bandeja <> B_EN_PROCESO And bandeja <> B_POR_ASIGNAR) Or _
                        EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO))) Then Exit Function
                 Case "MON"
-                    If Not ((bandeja = B_EN_PROCESO Or bandeja = B_POR_ASIGNAR Or bandeja = B_ESPERA) And _
+                    If Not ((bandeja = B_EN_PROCESO Or bandeja = B_POR_ASIGNAR) And _
                             EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO)))) Then Exit Function
                 Case "CPE": If bandeja <> B_ESPERA_CPE Then Exit Function
                 Case "CLI": If bandeja <> B_ESPERA Then Exit Function
@@ -9517,6 +10160,9 @@ Private Sub VerificarEstructuraBD()
        Txt(ws.Cells(1, C_ATP).Value) = "ATP" And _
        Txt(ws.Cells(1, C_MOTIVO_ESPERA).Value) = "Motivo espera" And _
        Txt(ws.Cells(1, C_FECHA_ESPERA_ACT).Value) = "Fecha act. espera" And _
+       Txt(ws.Cells(1, C_STATUS_PROY).Value) = "Status proyecto" And _
+       Txt(ws.Cells(1, C_FECHA_CIERRE_ING).Value) = "Fecha cierre ing" And _
+       Txt(ws.Cells(1, C_MES_CIERRE_ING).Value) = "Mes cierre ing" And _
        Len(Trim$(Txt(ws.Cells(1, N_COLS_BD + 1).Value))) = 0 Then
         Exit Sub
     End If
@@ -9572,6 +10218,9 @@ Private Sub VerificarEstructuraBD()
             Case "seg. cpe configurada": mapCol(c) = C_SEGCPE
             Case "fecha revision", "fecha auditoria": mapCol(c) = C_REVISION
             Case "fecha act. espera", "fecha_espera_act": mapCol(c) = C_FECHA_ESPERA_ACT
+            Case "status proyecto", "status_proyecto", "status": mapCol(c) = C_STATUS_PROY
+            Case "fecha cierre ing", "fecha_cierre_ing": mapCol(c) = C_FECHA_CIERRE_ING
+            Case "mes cierre ing", "mes_cierre_ing": mapCol(c) = C_MES_CIERRE_ING
             Case Else: mapCol(c) = 0   ' Progreso, Acción, Estado, Días y legados se descartan limpiamente
         End Select
     Next
@@ -9623,7 +10272,22 @@ Private Sub VerificarEstructuraBD()
                     nuevo(r, C_FECHA_ESPERA_ACT) = Date
                 End If
             End If
-            If Txt(nuevo(r, C_BANDEJA)) = B_REVISADOS Or _
+            Dim vDtMigAtp As Variant, bMigAtp As String, estMigAtp As String
+            bMigAtp = Txt(nuevo(r, C_BANDEJA))
+            estMigAtp = UCase$(Trim$(Txt(nuevo(r, C_ESTATUS_TAREA))))
+            vDtMigAtp = Empty
+            If (estMigAtp = "C" Or bMigAtp = B_CERRADO_SIP) And VarType(nuevo(r, C_FIN_PROY)) = vbDate Then
+                vDtMigAtp = nuevo(r, C_FIN_PROY)
+            ElseIf VarType(nuevo(r, C_RESOLUCION)) = vbDate Then
+                vDtMigAtp = nuevo(r, C_RESOLUCION)
+            ElseIf VarType(nuevo(r, C_FIN_PROY)) = vbDate Then
+                vDtMigAtp = nuevo(r, C_FIN_PROY)
+            ElseIf VarType(nuevo(r, C_REVISION)) = vbDate Then
+                vDtMigAtp = nuevo(r, C_REVISION)
+            End If
+            If Not FechaAplicaATP(vDtMigAtp) Then
+                nuevo(r, C_ATP) = "No"
+            ElseIf bMigAtp = B_REVISADOS Or _
                SinAcentos(LCase$(Trim$(Txt(nuevo(r, C_REVISADO_SN))))) = "si" Then
                 nuevo(r, C_ATP) = "Sí"
             ElseIf EsATPSi(nuevo(r, C_ATP)) Then
@@ -10272,15 +10936,14 @@ Private Sub ActualizarBannerAbiertos(ByVal ws As Worksheet, ByRef datos As Varia
         For i = 1 To n
             If ok(i) Then
                 b = Txt(datos(i, C_BANDEJA))
-                If b <> B_ESPERA_CPE And EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO)), fasesBn) Then
+                If (b = B_EN_PROCESO Or b = B_POR_ASIGNAR) And EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO)), fasesBn) Then
                     nRevAvz = nRevAvz + 1
                 End If
                 Select Case b
                     Case B_POR_ASIGNAR, B_EN_PROCESO
-                        nProc = nProc + 1
-                        If Len(Trim$(Txt(datos(i, C_ENCARGADO)))) = 0 And _
-                           Not EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO)), fasesBn) Then
-                            sinAsig = sinAsig + 1
+                        If Not EsSoloRevisarYAvanzar(Txt(datos(i, C_TAREA)), Txt(datos(i, C_OBS)), Txt(datos(i, C_TIPO)), Txt(datos(i, C_SERVICIO)), fasesBn) Then
+                            nProc = nProc + 1
+                            If Len(Trim$(Txt(datos(i, C_ENCARGADO)))) = 0 Then sinAsig = sinAsig + 1
                         End If
                     Case B_ESPERA_CPE
                         nCpe = nCpe + 1
@@ -11506,6 +12169,8 @@ Private Function ValorActividadConciliacion(ByVal tarea As String) As Double
         defVal = 3#
     ElseIf EsFaseConfiguraCPE(tarea) Then
         defVal = 3#
+    ElseIf EsFaseActualizarBDD(tarea) Then
+        defVal = 2#
     Else
         defVal = 1#
     End If
@@ -11521,7 +12186,8 @@ Private Function ValorActividadConciliacion(ByVal tarea As String) As Double
                (EsFaseEjecucionProvision(tarea) And EsFaseEjecucionProvision(tCfg)) Or _
                (EsFaseConfiguraCPE(tarea) And EsFaseConfiguraCPE(tCfg)) Or _
                (EsFaseConfigurarRouterCP(tarea) And EsFaseConfigurarRouterCP(tCfg)) Or _
-               ((EsFaseDesincRecursos(tarea) Or EsFaseDesincRedReing(tarea)) And EsFaseDesincRecursos(tCfg)) Then
+               ((EsFaseDesincRecursos(tarea) Or EsFaseDesincRedReing(tarea)) And EsFaseDesincRecursos(tCfg)) Or _
+               (EsFaseActualizarBDD(tarea) And EsFaseActualizarBDD(tCfg)) Then
                 vNum = Val(Replace(Trim$(Txt(wsCfg.Cells(r, 25).Value)), ",", "."))
                 If vNum > 0 Then ValorActividadConciliacion = vNum
                 Exit Function
@@ -11530,20 +12196,9 @@ Private Function ValorActividadConciliacion(ByVal tarea As String) As Double
     Next
 End Function
 
+' V61: El ATP se mantiene como requisito operativo y de monitoreo, pero ya NO suma actividades en Conciliación.
 Private Function ValorATPConciliacion() As Double
-    Dim wsCfg As Worksheet, vNum As Double, r As Long
-    ValorATPConciliacion = 2#
-    If Not ExisteHoja(HOJA_CONFIG) Then Exit Function
-    Set wsCfg = Hoja(HOJA_CONFIG)
-    For r = 2 To 10
-        If Esqueleto(Txt(wsCfg.Cells(r, 24).Value)) = "atp" Then
-            If IsNumeric(wsCfg.Cells(r, 25).Value) And Len(Trim$(Txt(wsCfg.Cells(r, 25).Value))) > 0 Then
-                vNum = Val(Replace(Trim$(Txt(wsCfg.Cells(r, 25).Value)), ",", "."))
-                If vNum >= 0 Then ValorATPConciliacion = vNum
-            End If
-            Exit Function
-        End If
-    Next
+    ValorATPConciliacion = 0#
 End Function
 
 Private Function ValorManualOtraConciliacion() As Double
@@ -11575,6 +12230,8 @@ Private Function ValorTareaManualConciliacion(ByVal tarea As String) As Double
         ValorTareaManualConciliacion = ValorActividadConciliacion(TAREA_CONFIG_ROUTER_OFICIAL)
     ElseIf EsFaseDesincRecursos(tarea) Then
         ValorTareaManualConciliacion = ValorActividadConciliacion(TAREA_DESINC_OFICIAL)
+    ElseIf EsFaseActualizarBDD(tarea) Then
+        ValorTareaManualConciliacion = ValorActividadConciliacion(TAREA_ACT_BDD_OFICIAL)
     ElseIf esqT = "atp" Then
         ValorTareaManualConciliacion = ValorATPConciliacion()
     Else
@@ -11712,10 +12369,6 @@ Private Sub PrepararConciliacion(ByVal ws As Worksheet)
     x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 78, "Año actual", "BotonConcAnio", 24, "NEUTRAL", "btn_conc_anio")
     x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 62, "Todo", "BotonConcTodo", 24, "NEUTRAL", "btn_conc_todo")
     x = x + 8
-    x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 78, "Ver ambos", "BotonConcVistaAmbos", 24, "PRIMARY", "btn_conc_v_ambos")
-    x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 112, "Solo Cerrados (C)", "BotonConcVistaCerrados", 24, "NEUTRAL", "btn_conc_v_cerr")
-    x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 130, "Abiertos (A) + Gráfica", "BotonConcVistaAbiertos", 24, "NEUTRAL", "btn_conc_v_ab")
-    x = x + 8
     x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 102, "Exportar (.xlsx)", "BotonExportarConciliacion", 24, "SUCCESS", "btn_conc_exp")
     x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 78, "Dashboard", "IrADashboard", 24, "ACCENT", "btn_rsl_dash")
     x = AgregarBoton(ws, x, ws.Range("B2").Top + 3, 74, "Actualizar", "BotonActualizar", 24, "NEUTRAL", "btn_rsl_act")
@@ -11803,6 +12456,8 @@ Private Function IndiceCoreConciliacion(ByVal tarea As String) As Long
         IndiceCoreConciliacion = 3
     ElseIf EsFaseDesincRecursos(tarea) Then
         IndiceCoreConciliacion = 4
+    ElseIf EsFaseActualizarBDD(tarea) Then
+        IndiceCoreConciliacion = 5
     Else
         IndiceCoreConciliacion = -1
     End If
@@ -11829,7 +12484,7 @@ Private Function IndiceCoreConciliacionProy(ByVal tarea As String, ByVal tipoFil
                                             ByVal dProyTipo As Object, ByVal pKey As String) As Long
     Dim idx As Long, tipoEff As String
     idx = IndiceCoreConciliacion(tarea)
-    If idx >= 0 And idx <= 3 Then
+    If idx >= 0 And idx <> 4 Then
         IndiceCoreConciliacionProy = idx
         Exit Function
     End If
@@ -11857,6 +12512,7 @@ Private Function PrioridadFilaATP(ByVal idxC As Long, ByVal tieneEnc As Boolean)
         Case 2: p = 40   ' Configura CPE
         Case 3: p = 30   ' Configurar Router CP
         Case 0: p = 20   ' Analisis Provision Acceso
+        Case 5: p = 15   ' Actualizar BDD, Plantilla Flotante y Diagrama del Servicio
         Case 4: p = 10   ' Desinscorporacion de los Recursos Anteriores
         Case Else: p = 0
     End Select
@@ -11867,7 +12523,7 @@ End Function
 ' Renderiza en la hoja "Conciliación" la vista V50: Global Mensual primero + KPIs Target/Manuales + Ponderación Core (5 fases)/ATP/Manuales + Especialistas + Detalle y Abiertos (A).
 Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     Dim ws As Worksheet, ult As Long, ultGraf As Long, modo As String, vista As String, lblPer As String
-    Dim wCore(0 To 4) As Double, wAtp As Double, wManDef As Double, coreCnt(0 To 4) As Long
+    Dim wCore(0 To 5) As Double, wAtp As Double, wManDef As Double, coreCnt(0 To 5) As Long
     Dim dEsp As Object, dMes As Object, dOpen As Object, dAtpWin As Object, dAtpMesWin As Object, dManT As Object, dProyTipo As Object
     Dim rec As Variant, i As Long, idxC As Long, estU As String, b As String, tNom As String
     Dim enc As String, dtCierre As Variant, ym As String, estTiempo As String, a As Variant, vPts As Double, vAtpFila As Double
@@ -11878,7 +12534,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     Dim f As Long, k As Variant, fGrafTop As Long, fSec0Top As Long, fSec0Bot As Long
     Dim fEsp() As String, nEsp As Long, p As Long, q As Long, tmpS As String, keySwap As Boolean
     Dim yms() As String, nMes As Long, openKeys() As String, nOpen As Long, manKeys() As String, nManT As Long
-    Dim cTot(0 To 12) As Double, mTot(0 To 14) As Double, oTot(0 To 3) As Long
+    Dim cTot(0 To 13) As Double, mTot(0 To 15) As Double, oTot(0 To 3) As Long
     Dim tEnB As Long, tFuB As Long, tBlB As Long, efPorc As Variant, mmYyyy As String
     Dim catOp As String, sitSip As String, bDet As String, encDet As String
     Dim fasesConc As Variant, kOpen As String
@@ -11901,7 +12557,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     If shpBtnChk Is Nothing Or InStr(1, Txt(ws.Range("B1").Value), "Conciliación", vbTextCompare) = 0 Then PrepararConciliacion ws
 
     modo = ModoConciliacion()
-    vista = VistaConciliacion()
+    vista = "CERRADOS"
     lblPer = LabelPeriodoConciliacion(modo)
     On Error Resume Next
     ActualizarBoton ws, "btn_conc_dia", IIf(modo = "DIA", "PRIMARY", "NEUTRAL")
@@ -11909,11 +12565,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     ActualizarBoton ws, "btn_conc_mesant", IIf(modo = "MES_ANT", "PRIMARY", "NEUTRAL")
     ActualizarBoton ws, "btn_conc_anio", IIf(modo = "ANIO", "PRIMARY", "NEUTRAL")
     ActualizarBoton ws, "btn_conc_todo", IIf(modo = "TODO", "PRIMARY", "NEUTRAL")
-    ActualizarBoton ws, "btn_conc_v_ambos", IIf(vista = "AMBOS", "PRIMARY", "NEUTRAL")
-    ActualizarBoton ws, "btn_conc_v_cerr", IIf(vista = "CERRADOS", "PRIMARY", "NEUTRAL")
-    ActualizarBoton ws, "btn_conc_v_ab", IIf(vista = "ABIERTOS", "PRIMARY", "NEUTRAL")
     ws.ChartObjects("grfConcTareas").Delete
     ws.ChartObjects("grfConcAbiertos").Delete
+    ws.Shapes("btn_conc_v_ambos").Delete
+    ws.Shapes("btn_conc_v_cerr").Delete
+    ws.Shapes("btn_conc_v_ab").Delete
     On Error GoTo 0
 
     wCore(0) = ValorActividadConciliacion(TAREA_ANALISIS_OFICIAL)
@@ -11921,13 +12577,14 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     wCore(2) = ValorActividadConciliacion(TAREA_CONFIG_CPE_OFICIAL)
     wCore(3) = ValorActividadConciliacion(TAREA_CONFIG_ROUTER_OFICIAL)
     wCore(4) = ValorActividadConciliacion(TAREA_DESINC_OFICIAL)
+    wCore(5) = ValorActividadConciliacion(TAREA_ACT_BDD_OFICIAL)
     wAtp = ValorATPConciliacion()
     wManDef = ValorManualOtraConciliacion()
     fasesConc = LeerFases()
 
-    ws.Range("B3").Value = "Período (Cerrados C + Manuales): " & lblPer & "   ·   Vista: " & vista & _
-        "   ·   Ponderación Config!X2:Y8 (Ejecucion=" & wCore(1) & ", Analisis=" & wCore(0) & _
-        ", CPE=" & wCore(2) & ", Router=" & wCore(3) & ", Desinc=" & wCore(4) & ", ATP=" & wAtp & ", Manual=" & wManDef & _
+    ws.Range("B3").Value = "Período (Proyectos Cerrados C + Manuales): " & lblPer & _
+        "   ·   Ponderación Config!X2:Y9 (Ejecucion=" & wCore(1) & ", Analisis=" & wCore(0) & _
+        ", CPE=" & wCore(2) & ", Router=" & wCore(3) & ", Desinc=" & wCore(4) & ", ActBDD=" & wCore(5) & ", ATP=0 (monitoreo), Manual=" & wManDef & _
         ")   ·   Actualizado: " & Format$(Now, "dd/mm/yyyy hh:mm")
 
     ult = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
@@ -11961,18 +12618,18 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     rec = LeerRecursos()
     If IsArray(rec) Then
         For i = LBound(rec) To UBound(rec)
-            dEsp(Trim$(CStr(rec(i)))) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
+            dEsp(Trim$(CStr(rec(i)))) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
         Next
     End If
 
-    ' Pasada 1: elegir 1 única fila ganadora global en toda la historia del proyecto con ATP = Sí entre las 5 fases Core cerradas conciliables (C)
+    ' Pasada 1: elegir 1 única fila ganadora global en toda la historia del proyecto con ATP = Sí entre las 6 fases Core cerradas conciliables (C)
     For i = 1 To n
         If Len(Txt(datos(i, C_CLAVE))) > 0 Then
             b = Txt(datos(i, C_BANDEJA))
             tNom = Txt(datos(i, C_TAREA))
             pKeyRow = ClaveProyecto(Txt(datos(i, C_ID_SIP)), Txt(datos(i, C_PROYECTO)))
             If EsCerradaConciliable(datos, i, dProyTipo, fasesConc) Then
-                If b = B_REVISADOS Or EsATPSi(datos(i, C_ATP)) Then
+                If FilaTieneATPEfectivo(datos, i) Then
                     idxC = IndiceCoreConciliacionProy(tNom, Txt(datos(i, C_TIPO)), dProyTipo, pKeyRow)
                     pKeyC = pKeyRow
                     If Len(pKeyC) = 0 Then pKeyC = UCase$(Trim$(Txt(datos(i, C_CLAVE))))
@@ -12025,20 +12682,20 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
                     esWinAtpMes = esWinAtp
 
                     If Len(ym) = 7 Then
-                        If Not dMes.Exists(ym) Then dMes(ym) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
+                        If Not dMes.Exists(ym) Then dMes(ym) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
                         a = dMes(ym)
                         a(idxC) = CLng(a(idxC)) + 1
                         Select Case estTiempo
-                            Case "En Target": a(5) = CLng(a(5)) + 1
-                            Case "Fuera Target": a(6) = CLng(a(6)) + 1
-                            Case Else: a(7) = CLng(a(7)) + 1
+                            Case "En Target": a(6) = CLng(a(6)) + 1
+                            Case "Fuera Target": a(7) = CLng(a(7)) + 1
+                            Case Else: a(8) = CLng(a(8)) + 1
                         End Select
-                        a(8) = CLng(a(8)) + 1
+                        a(9) = CLng(a(9)) + 1
                         If esWinAtpMes Then
-                            a(9) = CLng(a(9)) + 1
-                            a(10) = CDbl(a(10)) + wCore(idxC) + wAtp
+                            a(10) = CLng(a(10)) + 1
+                            a(11) = CDbl(a(11)) + wCore(idxC) + wAtp
                         Else
-                            a(10) = CDbl(a(10)) + wCore(idxC)
+                            a(11) = CDbl(a(11)) + wCore(idxC)
                         End If
                         dMes(ym) = a
                     End If
@@ -12052,16 +12709,16 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
                             Case Else: totSinTgt = totSinTgt + 1
                         End Select
 
-                        If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
+                        If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
                         a = dEsp(enc)
                         a(idxC) = CLng(a(idxC)) + 1
-                        a(5) = CLng(a(5)) + 1
-                        a(7) = CDbl(a(7)) + wCore(idxC)
+                        a(6) = CLng(a(6)) + 1
+                        a(8) = CDbl(a(8)) + wCore(idxC)
                         If esWinAtp Then
-                            a(6) = CLng(a(6)) + 1
-                            a(8) = CDbl(a(8)) + wCore(idxC) + wAtp
+                            a(7) = CLng(a(7)) + 1
+                            a(9) = CDbl(a(9)) + wCore(idxC) + wAtp
                         Else
-                            a(8) = CDbl(a(8)) + wCore(idxC)
+                            a(9) = CDbl(a(9)) + wCore(idxC)
                         End If
                         dEsp(enc) = a
                         nDetC = nDetC + 1
@@ -12070,7 +12727,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
                     End If
                 End If
             ElseIf estU <> "C" Then
-                ' BLOQUE B (ABIERTOS ESTATUS A): 5 fases Core + Requiere configurar CPE? (monitoreo) + Monitoreo/Requiere Provision? abiertos
+                ' BLOQUE B (ABIERTOS ESTATUS A): 6 fases Core + Requiere configurar CPE? (monitoreo) + Monitoreo/Requiere Provision? abiertos
                 If b <> B_AVANZAR And (idxC >= 0 Or EsFasePreguntaCPE(tNom) Or EsFaseMonitoreo(tNom) Or EsFasePreguntaProvision(tNom)) Then
                     estTiempo = EstadoTiempoConciliacion(datos, i, False)
                     If idxC >= 0 Then
@@ -12115,11 +12772,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         ptsManFila = CDbl(manRow(8))
 
         If Len(ymMan) = 7 Then
-            If Not dMes.Exists(ymMan) Then dMes(ymMan) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
+            If Not dMes.Exists(ymMan) Then dMes(ymMan) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
             a = dMes(ymMan)
-            a(11) = CLng(a(11)) + 1
-            a(12) = CDbl(a(12)) + ptsManFila
-            a(10) = CDbl(a(10)) + ptsManFila
+            a(12) = CLng(a(12)) + 1
+            a(13) = CDbl(a(13)) + ptsManFila
+            a(11) = CDbl(a(11)) + ptsManFila
             dMes(ymMan) = a
         End If
 
@@ -12134,11 +12791,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
             dManT(tManFila) = a
 
             If EsRecursoProvisionOBlanco(enc) Then
-                If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
+                If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
                 a = dEsp(enc)
-                a(9) = CLng(a(9)) + 1
-                a(10) = CDbl(a(10)) + ptsManFila
-                a(8) = CDbl(a(8)) + ptsManFila
+                a(10) = CLng(a(10)) + 1
+                a(11) = CDbl(a(11)) + ptsManFila
+                a(9) = CDbl(a(9)) + ptsManFila
                 dEsp(enc) = a
             End If
 
@@ -12158,11 +12815,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
 
         If CBool(descRow(10)) Then
             If Len(ymDesc) = 7 Then
-                If Not dMes.Exists(ymDesc) Then dMes(ymDesc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
+                If Not dMes.Exists(ymDesc) Then dMes(ymDesc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0&, 0#, 0&, 0#)
                 a = dMes(ymDesc)
-                a(13) = CLng(a(13)) + 1
-                a(14) = CDbl(a(14)) + ptsDescFila
-                a(10) = CDbl(a(10)) - ptsDescFila
+                a(14) = CLng(a(14)) + 1
+                a(15) = CDbl(a(15)) + ptsDescFila
+                a(11) = CDbl(a(11)) - ptsDescFila
                 dMes(ymDesc) = a
             End If
 
@@ -12170,11 +12827,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
                 totDescCnt = totDescCnt + 1
                 totDescPts = totDescPts + ptsDescFila
 
-                If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
+                If Not dEsp.Exists(enc) Then dEsp(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#, 0#, 0&, 0#, 0&, 0#)
                 a = dEsp(enc)
-                a(11) = CLng(a(11)) + 1
-                a(12) = CDbl(a(12)) + ptsDescFila
-                a(8) = CDbl(a(8)) - ptsDescFila
+                a(12) = CLng(a(12)) + 1
+                a(13) = CDbl(a(13)) + ptsDescFila
+                a(9) = CDbl(a(9)) - ptsDescFila
                 dEsp(enc) = a
 
                 nDetDesc = nDetDesc + 1
@@ -12189,20 +12846,20 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
     f = 5
 
     ' ==============================================================================
-    '  BLOQUE A: GLOBAL MENSUAL PRIMERO + RESUMEN PONDERADO V50 (C + ATP + MANUALES)
+    '  BLOQUE A: GLOBAL MENSUAL PRIMERO + RESUMEN PONDERADO V61 (C + MANUALES, ATP=0)
     ' ==============================================================================
     If vista = "AMBOS" Or vista = "CERRADOS" Then
-        totCoreCnt = coreCnt(0) + coreCnt(1) + coreCnt(2) + coreCnt(3) + coreCnt(4)
-        totCorePts = coreCnt(1) * wCore(1) + coreCnt(0) * wCore(0) + coreCnt(2) * wCore(2) + coreCnt(3) * wCore(3) + coreCnt(4) * wCore(4)
-        totAtpPts = totAtpProy * wAtp
+        totCoreCnt = coreCnt(0) + coreCnt(1) + coreCnt(2) + coreCnt(3) + coreCnt(4) + coreCnt(5)
+        totCorePts = coreCnt(1) * wCore(1) + coreCnt(0) * wCore(0) + coreCnt(2) * wCore(2) + coreCnt(3) * wCore(3) + coreCnt(4) * wCore(4) + coreCnt(5) * wCore(5)
+        totAtpPts = 0#
 
         ' --- TIRA KPI CONCILIACIÓN DEL PERÍODO ---
         TituloSeccion ws, f, 2, 14, "RESUMEN EJECUTIVO DE CONCILIACIÓN · " & UCase$(lblPer), _
-                      "Global de subactividades, efectividad Target por fase, Manuales (+) y Descuentos (-)", 8
+                      "Global de actividades, efectividad Target por fase, Manuales (+) y Descuentos (-) · ATP solo monitoreo (0 pts)", 8
         f = f + 1
-        ConcEncabezadoTabla ws, f, 2, Array("Cerradas (Core)", "Subactividades (Neto)", "Cerradas En Target", _
-                                              "Cerradas Fuera Target", "% Efectividad Target", "ATP (Proy.)", _
-                                              "Manuales (+)", "Descuentos (No cobrar)", "Abiertas Core (A)")
+        ConcEncabezadoTabla ws, f, 2, Array("Proyectos Cerrados", "Actividades (Neto)", "En Target", _
+                                              "Fuera Target", "% Efectividad Target", "ATP (Monitoreo)", _
+                                              "Manuales (+)", "Descuentos (No cobrar)", "Abiertos Core (A)")
         If (totEnTgt + totFueraTgt) > 0 Then efPorc = Proporcion(totEnTgt, totEnTgt + totFueraTgt) Else efPorc = "—"
         f = f + 1
         ConcFilaTabla ws, f, 2, 10, Array(totCoreCnt, Round(totCorePts + totAtpPts + totManPts - totDescPts, 2), totEnTgt, totFueraTgt, _
@@ -12215,13 +12872,13 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         ws.Cells(f, 7).Font.Bold = True: ws.Cells(f, 8).Font.Bold = True
         ws.Cells(f, 9).Font.Bold = True: If totDescCnt > 0 Then ws.Cells(f, 9).Font.Color = RGB(156, 0, 6)
 
-        ' ---------------- SECCIÓN 0A: GLOBAL DE SUBACTIVIDADES POR MES (PRIMERO) ----------------
+        ' ---------------- SECCIÓN 0A: GLOBAL DE ACTIVIDADES POR MES (PRIMERO) ----------------
         f = f + 2
-        TituloSeccion ws, f, 2, 16, "0A. GLOBAL DE SUBACTIVIDADES POR MES (MM/YYYY)", _
-                      "Resumen mensual primero: actividades cerradas, cumplimiento Target, ATP, Manuales (+), Descuentos (-) y Neto Subactividades", 10
+        TituloSeccion ws, f, 2, 17, "0A. GLOBAL DE ACTIVIDADES POR MES (MM/YYYY)", _
+                      "Resumen mensual primero: proyectos cerrados, cumplimiento Target, ATP (monitoreo), Manuales (+), Descuentos (-) y Neto Actividades", 10
         f = f + 1
-        ConcEncabezadoTabla ws, f, 2, Array("Mes Cierre", "Cerradas (Core)", "Analisis", "Ejecucion", "Config. CPE", "Router CP", "Desinc. Rec.", _
-                                              "En Target", "Fuera Target", "(en blanco)", "% En Target", "ATP", "Manuales (+)", "Descuentos (-)", "Subactividades")
+        ConcEncabezadoTabla ws, f, 2, Array("Mes Cierre", "Proyectos Cerrados", "Analisis", "Ejecucion", "Config. CPE", "Router CP", "Desinc. Rec.", "Act. BDD", _
+                                              "En Target", "Fuera Target", "(en blanco)", "% En Target", "ATP (Mon.)", "Manuales (+)", "Descuentos (-)", "Actividades")
 
         nMes = dMes.Count
         If nMes > 0 Then
@@ -12241,31 +12898,31 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
             For i = 1 To nMes
                 a = dMes(yms(i))
                 mmYyyy = Right$(yms(i), 2) & "/" & Left$(yms(i), 4)
-                tEnB = CLng(a(5)): tFuB = CLng(a(6)): tBlB = CLng(a(7))
+                tEnB = CLng(a(6)): tFuB = CLng(a(7)): tBlB = CLng(a(8))
                 If (tEnB + tFuB) > 0 Then efPorc = Proporcion(tEnB, tEnB + tFuB) Else efPorc = "—"
                 f = f + 1
                 ws.Cells(f, 2).NumberFormat = "@"
-                ConcFilaTabla ws, f, 2, 16, Array(mmYyyy, a(8), a(0), a(1), a(2), a(3), a(4), tEnB, tFuB, tBlB, efPorc, a(9), a(11), _
-                                                  IIf(CLng(a(13)) > 0, -CLng(a(13)), 0), Round(CDbl(a(10)), 2))
+                ConcFilaTabla ws, f, 2, 17, Array(mmYyyy, a(9), a(0), a(1), a(2), a(3), a(4), a(5), tEnB, tFuB, tBlB, efPorc, a(10), a(12), _
+                                                  IIf(CLng(a(14)) > 0, -CLng(a(14)), 0), Round(CDbl(a(11)), 2))
                 ws.Cells(f, 2).Value = CStr(mmYyyy)
                 ws.Cells(f, 3).Font.Bold = True
-                If (tEnB + tFuB) > 0 Then ws.Cells(f, 12).NumberFormat = "0.0%"
-                If CLng(a(13)) > 0 Then ws.Cells(f, 15).Font.Color = RGB(156, 0, 6): ws.Cells(f, 15).Font.Bold = True
-                ws.Cells(f, 16).Font.Bold = True
-                ws.Cells(f, 16).NumberFormat = "0.##"
-                For p = 0 To 14
+                If (tEnB + tFuB) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
+                If CLng(a(14)) > 0 Then ws.Cells(f, 16).Font.Color = RGB(156, 0, 6): ws.Cells(f, 16).Font.Bold = True
+                ws.Cells(f, 17).Font.Bold = True
+                ws.Cells(f, 17).NumberFormat = "0.##"
+                For p = 0 To 15
                     mTot(p) = mTot(p) + CDbl(a(p))
                 Next
             Next
         End If
-        If (mTot(5) + mTot(6)) > 0 Then efPorc = Proporcion(CLng(mTot(5)), CLng(mTot(5)) + CLng(mTot(6))) Else efPorc = "—"
+        If (mTot(6) + mTot(7)) > 0 Then efPorc = Proporcion(CLng(mTot(6)), CLng(mTot(6)) + CLng(mTot(7))) Else efPorc = "—"
         f = f + 1
-        ConcFilaTabla ws, f, 2, 16, Array("Total general", CLng(mTot(8)), CLng(mTot(0)), CLng(mTot(1)), CLng(mTot(2)), CLng(mTot(3)), CLng(mTot(4)), _
-                                          CLng(mTot(5)), CLng(mTot(6)), CLng(mTot(7)), efPorc, CLng(mTot(9)), CLng(mTot(11)), _
-                                          IIf(CLng(mTot(13)) > 0, -CLng(mTot(13)), 0), Round(mTot(10), 2)), True
-        If CLng(mTot(13)) > 0 Then ws.Cells(f, 15).Font.Color = RGB(156, 0, 6)
-        ws.Cells(f, 16).NumberFormat = "0.##"
-        If (mTot(5) + mTot(6)) > 0 Then ws.Cells(f, 12).NumberFormat = "0.0%"
+        ConcFilaTabla ws, f, 2, 17, Array("Total general", CLng(mTot(9)), CLng(mTot(0)), CLng(mTot(1)), CLng(mTot(2)), CLng(mTot(3)), CLng(mTot(4)), CLng(mTot(5)), _
+                                          CLng(mTot(6)), CLng(mTot(7)), CLng(mTot(8)), efPorc, CLng(mTot(10)), CLng(mTot(12)), _
+                                          IIf(CLng(mTot(14)) > 0, -CLng(mTot(14)), 0), Round(mTot(11), 2)), True
+        If CLng(mTot(14)) > 0 Then ws.Cells(f, 16).Font.Color = RGB(156, 0, 6)
+        ws.Cells(f, 17).NumberFormat = "0.##"
+        If (mTot(6) + mTot(7)) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
 
         ' ---------------- SECCIÓN 0B: DESGLOSE PONDERADO + MANUALES + GRÁFICA ----------------
         f = f + 2
@@ -12285,7 +12942,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         ws.Rows(f).RowHeight = 24
         f = f + 1
 
-        ConcEncabezadoTabla ws, f, 2, Array("NOMBRE_TAREA", "Recuento", "Ponderación", "Subactividades")
+        ConcEncabezadoTabla ws, f, 2, Array("NOMBRE_TAREA", "Recuento", "Ponderación", "Actividades")
         f = f + 1
         ConcFilaTabla ws, f, 2, 5, Array(TAREA_EJECUCION_OFICIAL, coreCnt(1), wCore(1), Round(coreCnt(1) * wCore(1), 2))
         ws.Cells(f, 4).NumberFormat = "0.##": ws.Cells(f, 5).NumberFormat = "0.##": ws.Cells(f, 5).Font.Bold = True
@@ -12302,13 +12959,16 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         ConcFilaTabla ws, f, 2, 5, Array(TAREA_DESINC_OFICIAL, coreCnt(4), wCore(4), Round(coreCnt(4) * wCore(4), 2))
         ws.Cells(f, 4).NumberFormat = "0.##": ws.Cells(f, 5).NumberFormat = "0.##": ws.Cells(f, 5).Font.Bold = True
         f = f + 1
+        ConcFilaTabla ws, f, 2, 5, Array(TAREA_ACT_BDD_OFICIAL, coreCnt(5), wCore(5), Round(coreCnt(5) * wCore(5), 2))
+        ws.Cells(f, 4).NumberFormat = "0.##": ws.Cells(f, 5).NumberFormat = "0.##": ws.Cells(f, 5).Font.Bold = True
+        f = f + 1
         ConcFilaTabla ws, f, 2, 5, Array("Subtotal Provisión (Core)", totCoreCnt, "", Round(totCorePts, 2)), True
         ws.Cells(f, 5).NumberFormat = "0.##"
 
         f = f + 2
         With ws.Range(ws.Cells(f, 2), ws.Cells(f, 5))
             .Merge
-            .Value = "Actividades Manuales (ATP + Cobro manual)"
+            .Value = "Actividades Manuales (Cobro manual · Descuentos)"
             .Font.Name = "Segoe UI"
             .Font.Size = 10
             .Font.Bold = True
@@ -12319,8 +12979,8 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         End With
         ws.Rows(f).RowHeight = 22
         f = f + 1
-        ConcFilaTabla ws, f, 2, 5, Array("ATP (Proy. con ATP=Sí)", totAtpProy, wAtp, Round(totAtpPts, 2))
-        ws.Cells(f, 4).NumberFormat = "0.##": ws.Cells(f, 5).NumberFormat = "0.##": ws.Cells(f, 5).Font.Bold = True
+        ConcFilaTabla ws, f, 2, 5, Array("ATP (Solo monitoreo · 0 pts)", totAtpProy, 0, 0)
+        ws.Cells(f, 4).NumberFormat = "0.##": ws.Cells(f, 5).NumberFormat = "0.##"
 
         nManT = dManT.Count
         If nManT > 0 Then
@@ -12359,11 +13019,11 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
             ws.Range(ws.Cells(f, 2), ws.Cells(f, 5)).Font.Bold = True
         End If
         f = f + 1
-        ConcFilaTabla ws, f, 2, 5, Array("Subtotal Manuales + ATP - Descuentos", totAtpProy + totManCnt - totDescCnt, "", Round(totAtpPts + totManPts - totDescPts, 2)), True
+        ConcFilaTabla ws, f, 2, 5, Array("Subtotal Manuales - Descuentos", totManCnt - totDescCnt, "", Round(totManPts - totDescPts, 2)), True
         ws.Cells(f, 5).NumberFormat = "0.##"
 
         f = f + 2
-        ConcFilaTabla ws, f, 2, 5, Array("", "", "Total Subactividades", Round(totCorePts + totAtpPts + totManPts - totDescPts, 2)), True
+        ConcFilaTabla ws, f, 2, 5, Array("", "", "Total Actividades", Round(totCorePts + totManPts - totDescPts, 2)), True
         ws.Cells(f, 4).HorizontalAlignment = xlCenter
         ws.Cells(f, 4).IndentLevel = 0
         ws.Cells(f, 5).NumberFormat = "0.##"
@@ -12373,8 +13033,8 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         ws.Cells(1, COL_AUX + 6).Value = "Nombre de Tarea"
         ws.Cells(1, COL_AUX + 7).Value = "Recuento"
         ws.Cells(2, COL_AUX + 6).Value = "Manuales cobrables":         ws.Cells(2, COL_AUX + 7).Value = totManCnt
-        ws.Cells(3, COL_AUX + 6).Value = "ATP (Proy. cerrados)":       ws.Cells(3, COL_AUX + 7).Value = totAtpProy
-        ws.Cells(4, COL_AUX + 6).Value = TAREA_DESINC_OFICIAL:         ws.Cells(4, COL_AUX + 7).Value = coreCnt(4)
+        ws.Cells(3, COL_AUX + 6).Value = TAREA_DESINC_OFICIAL:         ws.Cells(3, COL_AUX + 7).Value = coreCnt(4)
+        ws.Cells(4, COL_AUX + 6).Value = TAREA_ACT_BDD_OFICIAL:        ws.Cells(4, COL_AUX + 7).Value = coreCnt(5)
         ws.Cells(5, COL_AUX + 6).Value = TAREA_CONFIG_ROUTER_OFICIAL:  ws.Cells(5, COL_AUX + 7).Value = coreCnt(3)
         ws.Cells(6, COL_AUX + 6).Value = TAREA_CONFIG_CPE_OFICIAL:     ws.Cells(6, COL_AUX + 7).Value = coreCnt(2)
         ws.Cells(7, COL_AUX + 6).Value = TAREA_ANALISIS_OFICIAL:       ws.Cells(7, COL_AUX + 7).Value = coreCnt(0)
@@ -12404,13 +13064,13 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         Loop
         On Error GoTo 0
 
-        ' ---------------- SECCIÓN 1: CONCILIACIÓN POR ESPECIALISTA (CERRADOS C + ATP + MANUALES - DESCUENTOS) ----------------
+        ' ---------------- SECCIÓN 1: CONCILIACIÓN POR ESPECIALISTA (CERRADOS C + MANUALES - DESCUENTOS) ----------------
         f = f + 2
-        TituloSeccion ws, f, 2, 12, "1. CONCILIACIÓN POR ESPECIALISTA · CERRADOS (C) + ATP + MANUALES · " & UCase$(lblPer), _
-                      "5 fases Core en Estatus C (recursos Provisión) + ATP único + Manuales cobrables - Descuentos No cobrar", 8
+        TituloSeccion ws, f, 2, 13, "1. CONCILIACIÓN POR ESPECIALISTA · PROYECTOS CERRADOS (C) + MANUALES · " & UCase$(lblPer), _
+                      "6 fases Core en Estatus C (recursos Provisión) + Manuales cobrables - Descuentos No cobrar (ATP solo monitoreo)", 8
         f = f + 1
         ConcEncabezadoTabla ws, f, 2, Array("Especialista", "Analisis Prov.", "Ejecucion Prov.", _
-                                              "Configura CPE", "Router CP", "Desinc. Rec.", "Total Core (C)", "ATP (Proy.)", "Manuales (+)", "Descuentos (-)", "Subactividades")
+                                              "Configura CPE", "Router CP", "Desinc. Rec.", "Act. BDD", "Proyectos Cerrados", "ATP (Mon.)", "Manuales (+)", "Descuentos (-)", "Actividades")
 
         nEsp = dEsp.Count
         If nEsp > 0 Then
@@ -12423,9 +13083,9 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
             For p = 1 To nEsp - 1
                 For q = p + 1 To nEsp
                     esBlP = (fEsp(p) = "(en blanco)"): esBlQ = (fEsp(q) = "(en blanco)")
-                    ptsP = CDbl(dEsp(fEsp(p))(8)): ptsQ = CDbl(dEsp(fEsp(q))(8))
-                    cP = CLng(dEsp(fEsp(p))(5)) + CLng(dEsp(fEsp(p))(9)) - CLng(dEsp(fEsp(p))(11))
-                    cQ = CLng(dEsp(fEsp(q))(5)) + CLng(dEsp(fEsp(q))(9)) - CLng(dEsp(fEsp(q))(11))
+                    ptsP = CDbl(dEsp(fEsp(p))(9)): ptsQ = CDbl(dEsp(fEsp(q))(9))
+                    cP = CLng(dEsp(fEsp(p))(6)) + CLng(dEsp(fEsp(p))(10)) - CLng(dEsp(fEsp(p))(12))
+                    cQ = CLng(dEsp(fEsp(q))(6)) + CLng(dEsp(fEsp(q))(10)) - CLng(dEsp(fEsp(q))(12))
                     If (esBlP And Not esBlQ) Or ((esBlP = esBlQ) And (ptsQ > ptsP Or (ptsQ = ptsP And (cQ > cP Or (cQ = cP And StrComp(fEsp(q), fEsp(p), vbTextCompare) < 0))))) Then
                         tmpS = fEsp(p): fEsp(p) = fEsp(q): fEsp(q) = tmpS
                     End If
@@ -12434,28 +13094,28 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
 
             For i = 1 To nEsp
                 a = dEsp(fEsp(i))
-                If CLng(a(5)) > 0 Or CLng(a(9)) > 0 Or CLng(a(11)) > 0 Or fEsp(i) <> "(en blanco)" Then
+                If CLng(a(6)) > 0 Or CLng(a(10)) > 0 Or CLng(a(12)) > 0 Or fEsp(i) <> "(en blanco)" Then
                     f = f + 1
-                    ConcFilaTabla ws, f, 2, 12, Array(fEsp(i), a(0), a(1), a(2), a(3), a(4), a(5), a(6), a(9), _
-                                                      IIf(CLng(a(11)) > 0, -CLng(a(11)), 0), Round(CDbl(a(8)), 2))
-                    ws.Cells(f, 8).Font.Bold = True
+                    ConcFilaTabla ws, f, 2, 13, Array(fEsp(i), a(0), a(1), a(2), a(3), a(4), a(5), a(6), a(7), a(10), _
+                                                      IIf(CLng(a(12)) > 0, -CLng(a(12)), 0), Round(CDbl(a(9)), 2))
                     ws.Cells(f, 9).Font.Bold = True
                     ws.Cells(f, 10).Font.Bold = True
                     ws.Cells(f, 11).Font.Bold = True
-                    If CLng(a(11)) > 0 Then ws.Cells(f, 11).Font.Color = RGB(156, 0, 6)
                     ws.Cells(f, 12).Font.Bold = True
-                    ws.Cells(f, 12).NumberFormat = "0.##"
-                    For p = 0 To 12
+                    If CLng(a(12)) > 0 Then ws.Cells(f, 12).Font.Color = RGB(156, 0, 6)
+                    ws.Cells(f, 13).Font.Bold = True
+                    ws.Cells(f, 13).NumberFormat = "0.##"
+                    For p = 0 To 13
                         cTot(p) = cTot(p) + CDbl(a(p))
                     Next
                 End If
             Next
         End If
         f = f + 1
-        ConcFilaTabla ws, f, 2, 12, Array("Total general", CLng(cTot(0)), CLng(cTot(1)), CLng(cTot(2)), CLng(cTot(3)), CLng(cTot(4)), _
-                                          CLng(cTot(5)), CLng(cTot(6)), CLng(cTot(9)), IIf(CLng(cTot(11)) > 0, -CLng(cTot(11)), 0), Round(cTot(8), 2)), True
-        If CLng(cTot(11)) > 0 Then ws.Cells(f, 11).Font.Color = RGB(156, 0, 6)
-        ws.Cells(f, 12).NumberFormat = "0.##"
+        ConcFilaTabla ws, f, 2, 13, Array("Total general", CLng(cTot(0)), CLng(cTot(1)), CLng(cTot(2)), CLng(cTot(3)), CLng(cTot(4)), CLng(cTot(5)), _
+                                          CLng(cTot(6)), CLng(cTot(7)), CLng(cTot(10)), IIf(CLng(cTot(12)) > 0, -CLng(cTot(12)), 0), Round(cTot(9), 2)), True
+        If CLng(cTot(12)) > 0 Then ws.Cells(f, 12).Font.Color = RGB(156, 0, 6)
+        ws.Cells(f, 13).NumberFormat = "0.##"
 
         ' ---------------- SECCIÓN 2: DETALLE DE PROYECTOS CERRADOS CONCILIABLES ----------------
         f = f + 2
@@ -12473,7 +13133,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         f = f + 1
         ConcEncabezadoTabla ws, f, 2, Array("ID", "Proyecto", "Tarea", "Especialista", "Cliente", _
                                               "Servicio", "Región", "Bandeja", "Inicio proyecto", "Fin proyecto", _
-                                              "Fin fase", "Mes Cierre", "Target", "Estado Target", "ATP", "Valor Fase", "Valor ATP", "Subactividades", "Auditoría")
+                                              "Fin fase", "Mes Cierre", "Target", "Estado Target", "ATP (Mon.)", "Valor Fase", "Valor ATP", "Actividades", "Auditoría")
 
         If nDetC > 0 Then
             For p = 1 To nDetC
@@ -12490,7 +13150,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
                     atpTxtDet = "Sí"
                 Else
                     vAtpFila = 0#
-                    If Txt(datos(i, C_BANDEJA)) = B_REVISADOS Or EsATPSi(datos(i, C_ATP)) Then
+                    If FilaTieneATPEfectivo(datos, i) Then
                         atpTxtDet = "Sí (en proy.)"
                     Else
                         atpTxtDet = "No"
@@ -12604,139 +13264,7 @@ Private Sub ActualizarConciliacion(ByRef datos As Variant, ByVal n As Long)
         End If
     End If
 
-    ' ==============================================================================
-    '  BLOQUE B: PROYECTOS ABIERTOS (ESTATUS_TAREA = A · SEPARADO + GRÁFICA)
-    ' ==============================================================================
-    If vista = "AMBOS" Or vista = "ABIERTOS" Then
-        If vista = "AMBOS" Then f = f + 3
-        TituloSeccion ws, f, 2, 16, "3. CASOS ABIERTOS POR FASE (ESTATUS_TAREA = A · FUERA DE CONCILIACIÓN)", _
-                      "Solo 5 fases de ejecución Core (amarillo) + Requiere configurar CPE? (monitoreo) · Gráfica a la derecha", 5
-        f = f + 1
-        fGrafTop = f
-        ConcEncabezadoTabla ws, f, 2, Array("Nombre de Tarea", "Categoría", "En Target", "Fuera Target", "(en blanco)", "Total general")
-
-        nOpen = dOpen.Count
-        If nOpen > 0 Then
-            ReDim openKeys(1 To nOpen)
-            i = 0
-            For Each k In dOpen.Keys
-                i = i + 1
-                openKeys(i) = CStr(k)
-            Next
-            For p = 1 To nOpen - 1
-                For q = p + 1 To nOpen
-                    isCoreP = CBool(dOpen(openKeys(p))(6)): isCoreQ = CBool(dOpen(openKeys(q))(6))
-                    tTotP = CLng(dOpen(openKeys(p))(5)): tTotQ = CLng(dOpen(openKeys(q))(5))
-                    keySwap = False
-                    If isCoreQ And Not isCoreP Then
-                        keySwap = True
-                    ElseIf isCoreP = isCoreQ Then
-                        If tTotQ > tTotP Then
-                            keySwap = True
-                        ElseIf tTotQ = tTotP And StrComp(openKeys(q), openKeys(p), vbTextCompare) < 0 Then
-                            keySwap = True
-                        End If
-                    End If
-                    If keySwap Then
-                        tmpS = openKeys(p): openKeys(p) = openKeys(q): openKeys(q) = tmpS
-                    End If
-                Next
-            Next
-
-            ws.Cells(1, COL_AUX + 1).Value = "Fase"
-            ws.Cells(1, COL_AUX + 2).Value = "En Target"
-            ws.Cells(1, COL_AUX + 3).Value = "Fuera Target"
-            ws.Cells(1, COL_AUX + 4).Value = "(en blanco)"
-
-            For i = 1 To nOpen
-                a = dOpen(openKeys(i))
-                f = f + 1
-                ConcFilaTabla ws, f, 2, 7, Array(a(0), a(1), a(2), a(3), a(4), a(5))
-                If CBool(a(6)) Then
-                    ws.Cells(f, 2).Interior.Color = RGB(255, 242, 0)
-                    ws.Cells(f, 2).Font.Bold = True
-                End If
-                ws.Cells(f, 7).Font.Bold = True
-                oTot(0) = oTot(0) + CLng(a(2))
-                oTot(1) = oTot(1) + CLng(a(3))
-                oTot(2) = oTot(2) + CLng(a(4))
-                oTot(3) = oTot(3) + CLng(a(5))
-
-                ws.Cells(i + 1, COL_AUX + 1).Value = CStr(a(0))
-                ws.Cells(i + 1, COL_AUX + 2).Value = CLng(a(2))
-                ws.Cells(i + 1, COL_AUX + 3).Value = CLng(a(3))
-                ws.Cells(i + 1, COL_AUX + 4).Value = CLng(a(4))
-            Next
-        End If
-        f = f + 1
-        ConcFilaTabla ws, f, 2, 7, Array("Total general", "", oTot(0), oTot(1), oTot(2), oTot(3)), True
-
-        If nOpen > 0 Then
-            On Error Resume Next
-            gx = ws.Range("I" & fGrafTop).Left
-            gy = ws.Range("I" & fGrafTop).Top
-            gw = ws.Range("I" & fGrafTop & ":P" & fGrafTop).Width
-            gh = (nOpen + 2) * 22
-            If gh < 220 Then gh = 220
-            If gh > 560 Then gh = 560
-            Set ch = Grafico(ws, "grfConcAbiertos", xlBarStacked, _
-                             ws.Range(ws.Cells(1, COL_AUX + 1), ws.Cells(nOpen + 1, COL_AUX + 4)), _
-                             gx, gy, gw, gh, True)
-            If Not ch Is Nothing Then
-                ColoresSeries ch, RGB(46, 125, 50), RGB(192, 57, 43), RGB(175, 186, 202)
-                ch.HasTitle = True
-                ch.ChartTitle.Text = "Casos Abiertos (Estatus A) · En Target vs Fuera Target"
-                ch.ChartTitle.Font.Size = 10
-                ch.ChartTitle.Font.Bold = True
-                ch.ChartTitle.Font.Color = RGB(27, 54, 93)
-                ch.Legend.Position = xlLegendPositionTop
-            End If
-            Do While ws.Cells(f + 1, 2).Top < gy + gh + 14 And f < fGrafTop + 40
-                f = f + 1
-            Loop
-            On Error GoTo 0
-        End If
-
-        ' ---------------- SECCIÓN 4: DETALLE SEPARADO DE PROYECTOS ABIERTOS CORE ----------------
-        f = f + 2
-        TituloSeccion ws, f, 2, 14, "4. DETALLE DE PROYECTOS ABIERTOS CORE (ESTATUS_TAREA = A · " & nDetA & " REGISTRO(S))", _
-                      "Separados de la conciliación · Incluye " & nPendSipA & " aprovisionado(s) en Excel pendientes de cierre C en SIP+", 5
-        f = f + 1
-        ConcEncabezadoTabla ws, f, 2, Array("ID", "Proyecto", "Tarea", "Estatus_Tarea", "Especialista", "Cliente", _
-                                              "Servicio", "Región", "Bandeja", "Situación SIP+", "Inicio fase", "Target", "Estado Target")
-
-        If nDetA > 0 Then
-            For p = 1 To nDetA
-                i = idxDetA(p)
-                bDet = Txt(datos(i, C_BANDEJA))
-                If bDet = B_RESUELTOS Or bDet = B_REVISADOS Then
-                    sitSip = "Pend. cierre SIP+ (Avanzado en Excel)"
-                Else
-                    sitSip = "Abierto en gestión"
-                End If
-                estTiempo = EstadoTiempoConciliacion(datos, i, False)
-                encDet = Trim$(Txt(datos(i, C_ENCARGADO)))
-                If Len(encDet) = 0 Then encDet = "(en blanco)"
-                f = f + 1
-                ConcFilaTabla ws, f, 2, 14, Array( _
-                    Txt(datos(i, C_ID_SIP)), Txt(datos(i, C_PROYECTO)), Txt(datos(i, C_TAREA)), "A", _
-                    encDet, Txt(datos(i, C_CLIENTE)), Txt(datos(i, C_SERVICIO)), Txt(datos(i, C_REGION)), _
-                    bDet, sitSip, datos(i, C_INICIO), Txt(datos(i, C_TARGET)), estTiempo)
-                ws.Cells(f, 12).NumberFormat = "dd/mm/yyyy"
-                If bDet = B_RESUELTOS Or bDet = B_REVISADOS Then
-                    ws.Cells(f, 11).Font.Color = RGB(180, 95, 6)
-                    ws.Cells(f, 11).Font.Bold = True
-                End If
-                If estTiempo = "Fuera Target" Then
-                    ws.Cells(f, 14).Font.Color = RGB(192, 57, 43)
-                    ws.Cells(f, 14).Font.Bold = True
-                ElseIf estTiempo = "En Target" Then
-                    ws.Cells(f, 14).Font.Color = RGB(0, 97, 0)
-                    ws.Cells(f, 14).Font.Bold = True
-                End If
-            Next
-        End If
-    End If
+    ' V61: El bloque de Proyectos Abiertos se movió a "Casos Abiertos"; Conciliación muestra solo Cerrados (C) + Manuales - Descuentos.
 End Sub
 
 ' Dashboard ejecutivo orientado a resultados (V39):
@@ -12805,7 +13333,8 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
     Dim perCerrEnTgt As Long, perCerrFuTgt As Long, perManCnt As Long, perManPts As Double, perDescCnt As Long, perDescPts As Double
     Dim perAtpCnt As Long, perAtpPts As Double, perConcPts As Double
     Dim abTot As Long, abEnTgt As Long, abRiesgo As Long, abFuTgt As Long, abSinFecha As Long
-    Dim kEnProc As Long, kEspCli As Long, kEspCpe As Long, kSoloAvz As Long, kPend As Long
+    Dim kEnProc As Long, kMonRev As Long, kEspCli As Long, kEspCpe As Long, kSoloAvz As Long, kPend As Long
+    Dim perFinalizados As Long, perProyAbiertos As Long, dCommMes As Object, cMesA As Variant, ymComm As String, esCommFin As Boolean, esMonRevRow As Boolean
     Dim provSumPer As Long, provCntPer As Long, hoyPlanCnt As Long, hoyAprovPlanCnt As Long
     Dim diario(1 To 31, 0 To 1) As Long, promDiarioMes As Double, promDiarioPer As Double, mesCntProm As Long
     Dim recs() As Variant, nRec As Long, tmp As Variant
@@ -12846,7 +13375,7 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
 
     Set dRec = NuevoDic(): Set dServCerr = NuevoDic(): Set dServAb = NuevoDic()
     Set dAbFases = NuevoDic(): Set dMotEsp = NuevoDic(): Set dProy = NuevoDic(): Set dTtm15Mes = NuevoDic()
-    Set dIniProv = NuevoDic(): Set dAtpWin = NuevoDic(): Set dConcMes = NuevoDic()
+    Set dIniProv = NuevoDic(): Set dAtpWin = NuevoDic(): Set dConcMes = NuevoDic(): Set dCommMes = NuevoDic()
     Set dProyTipo = ConstruirMapaTipoProyecto(datos, n)
     fasesRes = LeerFases()
 
@@ -12888,7 +13417,7 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
         End If
         idxC = IndiceCoreConciliacionProy(tNom, Txt(datos(j, C_TIPO)), dProyTipo, pKey)
         If EsCerradaConciliable(datos, j, dProyTipo, fasesRes) Then
-            If b = B_REVISADOS Or EsATPSi(datos(j, C_ATP)) Then
+            If FilaTieneATPEfectivo(datos, j) Then
                 pKeyC = pKey: If Len(pKeyC) = 0 Then pKeyC = UCase$(Trim$(Txt(datos(j, C_CLAVE))))
                 prAtp = PrioridadFilaATP(idxC, Len(Trim$(Txt(datos(j, C_ENCARGADO)))) > 0)
                 If Not dAtpWin.Exists(pKeyC) Then
@@ -12932,9 +13461,22 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
                 mesCntProm = mesCntProm + 1
                 If esSeg Then diario(Day(v), 1) = diario(Day(v), 1) + 1 Else diario(Day(v), 0) = diario(Day(v), 0) + 1
             End If
+            If VarType(v) = vbDate Then
+                ymComm = Format$(v, "yyyy-mm")
+                If Not dCommMes.Exists(ymComm) Then dCommMes(ymComm) = Array(0&, 0&)
+                cMesA = dCommMes(ymComm)
+                If EsProyectoCerradoComercial(Txt(datos(j, C_STATUS_PROY)), datos(j, C_FECHA_CIERRE_ING), Txt(datos(j, C_MES_CIERRE_ING))) Then
+                    cMesA(0) = CLng(cMesA(0)) + 1
+                Else
+                    cMesA(1) = CLng(cMesA(1)) + 1
+                End If
+                dCommMes(ymComm) = cMesA
+            End If
 
             If CumplePeriodoDash(v, modoPer, hoy) Then
                 perCerr = perCerr + 1
+                esCommFin = EsProyectoCerradoComercial(Txt(datos(j, C_STATUS_PROY)), datos(j, C_FECHA_CIERRE_ING), Txt(datos(j, C_MES_CIERRE_ING)))
+                If esCommFin Then perFinalizados = perFinalizados + 1 Else perProyAbiertos = perProyAbiertos + 1
                 If b = B_CERRADO_SIP Then
                     perSip = perSip + 1
                 ElseIf esSeg Then
@@ -12985,78 +13527,9 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
                 End If
                 If Len(enc) > 0 Then dRec(enc) = a Else dSinEsp = a
             End If
-        ElseIf EsPendiente(b) Then
-            kPend = kPend + 1
-            abTot = abTot + 1
-            srv = Trim$(Txt(datos(j, C_SERVICIO))): If Len(srv) = 0 Then srv = "(Sin servicio)"
-            dServAb(srv) = CLng(dServAb(srv)) + 1
-
-            Select Case b
-                Case B_POR_ASIGNAR, B_EN_PROCESO
-                    kEnProc = kEnProc + 1
-                    If Len(enc) > 0 Then
-                        If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
-                        Sumar dRec, enc, 3
-                    Else
-                        dSinEsp(3) = CLng(dSinEsp(3)) + 1: espHasUn = True
-                    End If
-                Case B_ESPERA
-                    kEspCli = kEspCli + 1
-                    If Len(enc) > 0 Then
-                        If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
-                        Sumar dRec, enc, 4
-                    Else
-                        dSinEsp(4) = CLng(dSinEsp(4)) + 1: espHasUn = True
-                    End If
-                    tmp = NormalizarMotivoEspera(datos(j, C_MOTIVO_ESPERA))
-                    If Len(CStr(tmp)) = 0 Then tmp = "Cliente"
-                    dMotEsp(CStr(tmp)) = CLng(dMotEsp(CStr(tmp))) + 1
-                Case B_ESPERA_CPE
-                    kEspCpe = kEspCpe + 1
-                    If Len(enc) > 0 Then
-                        If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
-                        Sumar dRec, enc, 4
-                    Else
-                        dSinEsp(4) = CLng(dSinEsp(4)) + 1: espHasUn = True
-                    End If
-            End Select
-
-            ' Cartera abierta viva clasificada en 4 estados exclusivos: En Target, Fuera Target, En Espera, No aplica / Sin fecha
-            ' Solo las fases de ejecución Core entran en En Target / Fuera Target; preguntas quedan en No aplica / Sin fecha.
-            ' dAbFases(tNom) = Array(0:enTgt, 1:fuTgt, 2:enEspera, 3:noAplOSinF, 4:tot)
-            If Not dAbFases.Exists(tNom) Then dAbFases(tNom) = Array(0&, 0&, 0&, 0&, 0&)
-            a = dAbFases(tNom)
-            If b = B_ESPERA Then
-                a(2) = CLng(a(2)) + 1
-            Else
-                slaLim = TargetDiasFase(tNom, Txt(datos(j, C_TIPO)))
-                dIniP = FechaInicioFaseTarget(datos, j)
-                pausaP = CLng(Val(Txt(datos(j, C_DIAS_PAUSA)))): If pausaP < 0 Then pausaP = 0
-                If slaLim <= 0 Or VarType(dIniP) <> vbDate Then
-                    a(3) = CLng(a(3)) + 1
-                    abSinFecha = abSinFecha + 1
-                Else
-                    dNetP = DiasHabilesEntre(Int(dIniP), hoy) - pausaP: If dNetP < 0 Then dNetP = 0
-                    If dNetP >= slaLim Then
-                        a(1) = CLng(a(1)) + 1
-                        abFuTgt = abFuTgt + 1
-                    Else
-                        a(0) = CLng(a(0)) + 1
-                        abEnTgt = abEnTgt + 1
-                        If dNetP >= slaLim - 1 Then abRiesgo = abRiesgo + 1
-                    End If
-                End If
-                dIniTtm = datos(j, C_INI_PROY)
-                If VarType(dIniTtm) = vbDate Then
-                    dNet15 = DiasHabilesEntre(Int(dIniTtm), hoy) - pausaP: If dNet15 < 0 Then dNet15 = 0
-                    If dNet15 >= TTM_DIAS_HABILES Then abFuTtm15 = abFuTtm15 + 1
-                End If
-            End If
-            a(4) = CLng(a(4)) + 1
-            dAbFases(tNom) = a
         End If
 
-        ' Conciliadas ponderadas (Core C + ATP único global + Manuales cobrables) usando la misma fecha unificada
+        ' Conciliadas ponderadas (Core C + Manuales cobrables; ATP=0) usando la misma fecha unificada
         idxC = IndiceCoreConciliacionProy(tNom, Txt(datos(j, C_TIPO)), dProyTipo, pKey)
         If EsCerradaConciliable(datos, j, dProyTipo, fasesRes) Then
             v = FechaCierreConciliacion(datos, j)
@@ -13124,6 +13597,90 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
             If Len(enc) > 0 Then pInfo(6) = enc
             dProy(pKey) = pInfo
         End If
+      End If
+
+      ' V61: Cartera Abierta incluye TODAS las fases abiertas de Provisión (sin excluir por encargado), separando Monitoreo / Revisar
+      If EsPendiente(b) Then
+          kPend = kPend + 1
+          abTot = abTot + 1
+          srv = Trim$(Txt(datos(j, C_SERVICIO))): If Len(srv) = 0 Then srv = "(Sin servicio)"
+          dServAb(srv) = CLng(dServAb(srv)) + 1
+
+          esMonRevRow = False
+          If b = B_POR_ASIGNAR Or b = B_EN_PROCESO Then
+              esMonRevRow = EsSoloRevisarYAvanzar(tNom, Txt(datos(j, C_OBS)), Txt(datos(j, C_TIPO)), Txt(datos(j, C_SERVICIO)), fasesRes)
+          End If
+
+          Select Case b
+              Case B_POR_ASIGNAR, B_EN_PROCESO
+                  If esMonRevRow Then
+                      kMonRev = kMonRev + 1
+                  Else
+                      kEnProc = kEnProc + 1
+                      If EsRecursoProvisionOBlanco(enc) Then
+                          If Len(enc) > 0 Then
+                              If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
+                              Sumar dRec, enc, 3
+                          Else
+                              dSinEsp(3) = CLng(dSinEsp(3)) + 1: espHasUn = True
+                          End If
+                      End If
+                  End If
+              Case B_ESPERA
+                  kEspCli = kEspCli + 1
+                  If EsRecursoProvisionOBlanco(enc) Then
+                      If Len(enc) > 0 Then
+                          If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
+                          Sumar dRec, enc, 4
+                      Else
+                          dSinEsp(4) = CLng(dSinEsp(4)) + 1: espHasUn = True
+                      End If
+                  End If
+                  tmp = NormalizarMotivoEspera(datos(j, C_MOTIVO_ESPERA))
+                  If Len(CStr(tmp)) = 0 Then tmp = "Cliente"
+                  dMotEsp(CStr(tmp)) = CLng(dMotEsp(CStr(tmp))) + 1
+              Case B_ESPERA_CPE
+                  kEspCpe = kEspCpe + 1
+                  If EsRecursoProvisionOBlanco(enc) Then
+                      If Len(enc) > 0 Then
+                          If Not dRec.Exists(enc) Then dRec(enc) = Array(0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0&, 0#)
+                          Sumar dRec, enc, 4
+                      Else
+                          dSinEsp(4) = CLng(dSinEsp(4)) + 1: espHasUn = True
+                      End If
+                  End If
+          End Select
+
+          If Not dAbFases.Exists(tNom) Then dAbFases(tNom) = Array(0&, 0&, 0&, 0&, 0&)
+          a = dAbFases(tNom)
+          If b = B_ESPERA Then
+              a(2) = CLng(a(2)) + 1
+          Else
+              slaLim = TargetDiasFase(tNom, Txt(datos(j, C_TIPO)))
+              dIniP = FechaInicioFaseTarget(datos, j)
+              pausaP = CLng(Val(Txt(datos(j, C_DIAS_PAUSA)))): If pausaP < 0 Then pausaP = 0
+              If slaLim <= 0 Or VarType(dIniP) <> vbDate Then
+                  a(3) = CLng(a(3)) + 1
+                  abSinFecha = abSinFecha + 1
+              Else
+                  dNetP = DiasHabilesEntre(Int(dIniP), hoy) - pausaP: If dNetP < 0 Then dNetP = 0
+                  If dNetP >= slaLim Then
+                      a(1) = CLng(a(1)) + 1
+                      abFuTgt = abFuTgt + 1
+                  Else
+                      a(0) = CLng(a(0)) + 1
+                      abEnTgt = abEnTgt + 1
+                      If dNetP >= slaLim - 1 Then abRiesgo = abRiesgo + 1
+                  End If
+              End If
+              dIniTtm = datos(j, C_INI_PROY)
+              If VarType(dIniTtm) = vbDate Then
+                  dNet15 = DiasHabilesEntre(Int(dIniTtm), hoy) - pausaP: If dNet15 < 0 Then dNet15 = 0
+                  If dNet15 >= TTM_DIAS_HABILES Then abFuTtm15 = abFuTtm15 + 1
+              End If
+          End If
+          a(4) = CLng(a(4)) + 1
+          dAbFases(tNom) = a
       End If
     Next
 
@@ -13230,44 +13787,34 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
 
     ws.Range("G2").Value = "Corte: " & Format$(Now, "dd/mm/yyyy hh:mm") & "   ·   Período: " & lblPer & "   ·   Hist. cerradas: " & totCerrHist
 
-    ' ---------------- BLOQUE 1 KPIs: PRODUCCIÓN CERRADA, SUBACTIVIDADES Y TARGET ----------------
-    ws.Range("B3").Value = "BLOQUE 1 · ACTIVIDADES CERRADAS, SUBACTIVIDADES Y CONTROL TARGET POR FASE (" & UCase$(lblPer) & ")"
-    KpiTile ws, 4, 2, "CERRADAS (" & UCase$(modoPer) & ")", perCerr, _
+    ' ---------------- BLOQUE 1 KPIs: PROYECTOS CERRADOS, ACTIVIDADES Y TARGET ----------------
+    ws.Range("B3").Value = "BLOQUE 1 · PROYECTOS CERRADOS, ACTIVIDADES Y CONTROL TARGET POR FASE (" & UCase$(lblPer) & ")"
+    KpiTile ws, 4, 2, "PROYECTOS CERRADOS (" & UCase$(modoPer) & ")", perCerr, _
             perAprov & " Aprov. · " & perSeg & " CPE · " & perSip & " SIP+", RGB(27, 54, 93)
-    KpiTile ws, 4, 4, "SUBACTIVIDADES (" & UCase$(modoPer) & ")", Round(perConcPts, 2), _
-            "ATP: " & perAtpCnt & " · Man: +" & perManCnt & IIf(perDescCnt > 0, " / -" & perDescCnt, ""), RGB(37, 99, 235), "0.##"
-    KpiTile ws, 4, 6, "CERRADAS EN TARGET", perCerrEnTgt, _
+    KpiTile ws, 4, 4, "ACTIVIDADES (" & UCase$(modoPer) & ")", Round(perConcPts, 2), _
+            "Man: +" & perManCnt & IIf(perDescCnt > 0, " / -" & perDescCnt, "") & " · ATP mon.: " & perAtpCnt, RGB(37, 99, 235), "0.##"
+    KpiTile ws, 4, 6, "CERRADOS EN TARGET", perCerrEnTgt, _
             IIf((perCerrEnTgt + perCerrFuTgt) > 0, Porcentaje(perCerrEnTgt, perCerrEnTgt + perCerrFuTgt) & " efectividad", "sin eval."), RGB(46, 125, 50)
-    KpiTile ws, 4, 8, "CERRADAS FUERA TARGET", perCerrFuTgt, _
+    KpiTile ws, 4, 8, "CERRADOS FUERA TARGET", perCerrFuTgt, _
             IIf((perCerrEnTgt + perCerrFuTgt) > 0, Porcentaje(perCerrFuTgt, perCerrEnTgt + perCerrFuTgt) & " vencidas en fase", "0 eval."), IIf(perCerrFuTgt > 0, RGB(192, 57, 43), RGB(46, 125, 50))
     KpiTile ws, 4, 10, "PROMEDIO DIARIO HÁBIL", promDiarioPer, _
             perCerr & " cerr. en " & diasHabPer & " d. háb.", RGB(27, 54, 93), "0.0"
-    If (perTtm15En + perTtm15Fu) > 0 And perE2ECnt > 0 Then
-        avgE2eKpi = perE2ESum / perE2ECnt
-        If provCntPer > 0 Then
-            avgProvKpi = provSumPer / provCntPer
-            txtSubKpi6 = "Global: " & Format$(avgE2eKpi, "0.0") & "d · Prov.: " & Format$(avgProvKpi, "0.0") & "d (" & _
-                         Format$(IIf(avgE2eKpi > 0#, Application.Min(1#, avgProvKpi / avgE2eKpi), 0#), "0.0%") & ")"
-        Else
-            txtSubKpi6 = "Global: " & Format$(avgE2eKpi, "0.0") & "d vs. Días Prov.: —"
-        End If
-        KpiTile ws, 4, 12, "% GLOBAL DE PROYECTOS", Proporcion(perTtm15En, perTtm15En + perTtm15Fu), _
-                txtSubKpi6, _
-                IIf(Proporcion(perTtm15En, perTtm15En + perTtm15Fu) >= 0.8, RGB(46, 125, 50), RGB(27, 54, 93)), "0.0%"
-    ElseIf provCntPer > 0 Then
-        KpiTile ws, 4, 12, "% GLOBAL DE PROYECTOS", "—", "Días Prov.: " & Format$(provSumPer / provCntPer, "0.0") & "d (" & provCntPer & " cierres)", RGB(132, 151, 176), "@"
+    If perCerr > 0 Then
+        KpiTile ws, 4, 12, "% PROY. FINALIZADOS", Proporcion(perFinalizados, perCerr), _
+                perFinalizados & " Activ. Com. · " & perProyAbiertos & " Proy. Ab.", _
+                IIf(Proporcion(perFinalizados, perCerr) >= 0.6, RGB(46, 125, 50), RGB(27, 54, 93)), "0.0%"
     Else
-        KpiTile ws, 4, 12, "% GLOBAL DE PROYECTOS", "—", "sin fechas globales", RGB(132, 151, 176), "@"
+        KpiTile ws, 4, 12, "% PROY. FINALIZADOS", "—", "sin cierres", RGB(132, 151, 176), "@"
     End If
 
     ' ---------------- BLOQUE 2 KPIs: CARTERA ABIERTA VIVA Y PROYECTOS EN ESPERA ----------------
     ws.Range("B8").Value = "BLOQUE 2 · CARTERA ABIERTA ACTUAL, TARGET POR FASE (EJEC.) Y PROYECTOS EN ESPERA (VIVO)"
-    KpiTile ws, 9, 2, "TOTAL ABIERTAS (VIVO)", abTot, _
-            "Proc: " & kEnProc & " · CPE?: " & kEspCpe & " · Esp: " & kEspCli, RGB(27, 54, 93)
-    KpiTile ws, 9, 4, "ABIERTAS EN TARGET", abEnTgt, _
+    KpiTile ws, 9, 2, "TOTAL ABIERTOS (VIVO)", abTot, _
+            "Proc:" & kEnProc & " · Mon:" & kMonRev & " · CPE?:" & kEspCpe & " · Esp:" & kEspCli, RGB(27, 54, 93)
+    KpiTile ws, 9, 4, "ABIERTOS EN TARGET", abEnTgt, _
             "Últ.día: " & abRiesgo & " · No apl./Sin f.: " & abSinFecha, RGB(46, 125, 50)
-    KpiTile ws, 9, 6, "ABIERTAS FUERA TARGET", abFuTgt, _
-            "Vencidas fase · TTM 15d fuera: " & abFuTtm15, IIf(abFuTgt > 0, RGB(192, 57, 43), RGB(46, 125, 50))
+    KpiTile ws, 9, 6, "ABIERTOS FUERA TARGET", abFuTgt, _
+            "Vencidas fase (solo ejecución)", IIf(abFuTgt > 0, RGB(192, 57, 43), RGB(46, 125, 50))
     KpiTile ws, 9, 8, "PROYECTOS EN ESPERA", kEspCli, _
             "Cli:" & CLng(dMotEsp("Cliente")) & " TX:" & CLng(dMotEsp("TX")) & " Contr:" & CLng(dMotEsp("Contratista")) & " FoA:" & CLng(dMotEsp("FoA")) & " GDP:" & CLng(dMotEsp("Lider GDP")), RGB(102, 117, 140)
     If cumDen > 0 Then
@@ -13276,8 +13823,8 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
     Else
         KpiTile ws, 9, 10, IIf(modoPer = "DIA", "% CUMPL. HOY", "% AVANCE PERÍODO"), "—", "sin actividad", RGB(132, 151, 176), "@"
     End If
-    KpiTile ws, 9, 12, "MANUALES + ATP", perManCnt + perAtpCnt, _
-            Round(perManPts + perAtpPts, 2) & " pts cobrables", RGB(74, 144, 217)
+    KpiTile ws, 9, 12, "MANUALES (+)", perManCnt, _
+            Round(perManPts, 2) & " act. · ATP mon.: " & perAtpCnt, RGB(74, 144, 217)
 
     ' ---------------- Ordenar especialistas por Cerradas + Conciliadas desc (+ fila SIP+ si hay sin especialista) ----------------
     nRec = dRec.Count
@@ -13305,24 +13852,24 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
     End If
     If nRec > 0 Then ReDim Preserve recs(0 To nRec - 1)
 
-    ' ---------------- Escribir auxiliares y construir los 8 gráficos ordenados ----------------
+    ' ---------------- Escribir auxiliares y construir los 9 gráficos ordenados V61 ----------------
     EscribirGraficosDashboard ws, hoy, iniMes, diario, promDiarioMes, mesCntProm, lblPer, _
-                              recs, nRec, mesesHist, dServCerr, dServAb, dAbFases, dMotEsp
+                              recs, nRec, mesesHist, dServCerr, dServAb, dAbFases, dMotEsp, dCommMes
 
     ' ---------------- TABLA 1: INDICADORES INDIVIDUALES POR ESPECIALISTA (SIN HORA INICIO/FIN) ----------------
     ultClear = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
-    If ultClear < 145 Then ultClear = 145
-    With ws.Range(ws.Cells(79, 1), ws.Cells(ultClear, 26))
+    If ultClear < 165 Then ultClear = 165
+    With ws.Range(ws.Cells(95, 1), ws.Cells(ultClear, 26))
         .UnMerge
         .FormatConditions.Delete
         .Clear
     End With
 
-    f = 79
+    f = 95
     TituloSeccion ws, f, 2, 13, "Indicadores individuales por especialista · " & lblPer, _
-                  "Cerradas, Subactividades, Promedio diario hábil, % Cumplimiento/Avance y Target por fase", 8
+                  "Proyectos Cerrados, Actividades, Promedio diario hábil, % Cumplimiento/Avance y Target por fase", 8
     f = f + 1
-    ConcEncabezadoTabla ws, f, 2, Array("Especialista", "Cerradas", "Subactividades", "Prom./d.háb.", _
+    ConcEncabezadoTabla ws, f, 2, Array("Especialista", "Proy. Cerrados", "Actividades", "Prom./d.háb.", _
                                           IIf(modoPer = "DIA", "Planif. Hoy", "Cerr.+Proc."), "% Cumplim.", _
                                           "En Target", "Fuera Target", "% Efect.", "Días Prov.", "En Proceso", "En Espera")
     If nRec > 0 Then
@@ -13379,14 +13926,14 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
     If totEsp(8) > 0 Then ws.Cells(f, 11).NumberFormat = "0.0"
 
     ' ---------------- TABLA 2: RESULTADOS MENSUALES Y SUMATORIA ANUAL ----------------
-    Dim t15EnRow As Long, t15FuRow As Long, vTtm15Pct As Variant, vE2eRow As Variant, vProvTxtRow As String
-    Dim vProvD As Double, vE2eD As Double, vShareD As Double
+    Dim vFinRow As Long, vAbRow As Long, vFinPct As Variant, vProvTxtRow As String
+    Dim vProvD As Double, totFinYr As Long, totAbYr As Long, totFinGt As Long, totAbGt As Long
     f = f + 3
-    TituloSeccion ws, f, 2, 13, "Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y % Global de Proyectos", _
-                  "Cerradas unificadas, Subactividades, Prom./Día hábil, Target fase, % Global Proyectos (FECHA_REGISTRO -> Fin) vs Días en Provisión (%)", 9
+    TituloSeccion ws, f, 2, 13, "Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y Finalización", _
+                  "Proyectos Cerrados, Actividades, Prom./Día hábil, Target fase, Días en Provisión (d. háb.) y % Finalizados (Activ. Com.)", 9
     f = f + 1
-    ConcEncabezadoTabla ws, f, 2, Array("Mes", "Cerradas", "Subactividades", "Días Háb.", "Prom./Día", _
-                                          "En Target", "Fuera Target", "% Target", "% Global Proy.", "Global Proy.(d)", "Días Prov. (%)", "En Espera")
+    ConcEncabezadoTabla ws, f, 2, Array("Mes", "Proy. Cerrados", "Actividades", "Días Háb.", "Prom./Día", _
+                                          "En Target", "Fuera Target", "% Target", "Días Prov. (d)", "Finaliz. Com.", "Proy. Abierto", "% Finaliz.")
     If IsArray(mesesHist) Then
         curYearH = ""
         For p = LBound(mesesHist) To UBound(mesesHist)
@@ -13395,129 +13942,76 @@ Private Sub ActualizarResumen(ByRef datos As Variant, ByVal n As Long)
             yrRow = Left$(ymConc, 4)
             If Len(curYearH) > 0 And yrRow <> curYearH And hasYrRows Then
                 f = f + 1
-                If yrSum(7) > 0 Then
-                    vProvD = yrSum(6) / yrSum(7)
-                    If yrSum(11) > 0 And (yrSum(10) / yrSum(11)) > 0# Then
-                        vE2eD = yrSum(10) / yrSum(11)
-                        vShareD = Application.Min(1#, vProvD / vE2eD)
-                        vProvTxtRow = Format$(vProvD, "0.0") & "d (" & Format$(vShareD, "0.0%") & ")"
-                    Else
-                        vProvTxtRow = Format$(vProvD, "0.0") & "d"
-                    End If
-                Else
-                    vProvTxtRow = "—"
-                End If
-                ws.Cells(f, 12).NumberFormat = "@"
+                If yrSum(7) > 0 Then vProvTxtRow = Format$(yrSum(6) / yrSum(7), "0.0") Else vProvTxtRow = "—"
+                If (totFinYr + totAbYr) > 0 Then vFinPct = Proporcion(totFinYr, totFinYr + totAbYr) Else vFinPct = "—"
+                ws.Cells(f, 10).NumberFormat = "@"
                 ConcFilaTabla ws, f, 2, 13, Array("Subtotal " & curYearH, CLng(yrSum(0)), Round(yrSum(1), 2), CLng(yrSum(2)), _
                     IIf(yrSum(2) > 0, Round(yrSum(0) / yrSum(2), 1), 0), CLng(yrSum(3)), CLng(yrSum(4)), _
                     IIf((yrSum(3) + yrSum(4)) > 0, Proporcion(yrSum(3), yrSum(3) + yrSum(4)), "—"), _
-                    IIf((yrSum(8) + yrSum(9)) > 0, Proporcion(yrSum(8), yrSum(8) + yrSum(9)), "—"), _
-                    IIf(yrSum(11) > 0, Round(yrSum(10) / yrSum(11), 1), "—"), _
-                    vProvTxtRow, CLng(yrSum(5))), True
+                    vProvTxtRow, totFinYr, totAbYr, vFinPct), True
                 ws.Cells(f, 4).NumberFormat = "0.##"
                 ws.Cells(f, 6).NumberFormat = "0.0"
                 If (yrSum(3) + yrSum(4)) > 0 Then ws.Cells(f, 9).NumberFormat = "0.0%"
-                If (yrSum(8) + yrSum(9)) > 0 Then ws.Cells(f, 10).NumberFormat = "0.0%"
-                If yrSum(11) > 0 Then ws.Cells(f, 11).NumberFormat = "0.0"
+                If (totFinYr + totAbYr) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
                 For q = 0 To 11: yrSum(q) = 0: Next
+                totFinYr = 0: totAbYr = 0
             End If
             curYearH = yrRow
             hasYrRows = True
             cPtsEsp = IIf(dConcMes.Exists(ymConc), CDbl(dConcMes(ymConc)), 0#)
-            t15EnRow = 0: t15FuRow = 0
-            If dTtm15Mes.Exists(ymConc) Then
-                t15EnRow = CLng(dTtm15Mes(ymConc)(0))
-                t15FuRow = CLng(dTtm15Mes(ymConc)(1))
+            vFinRow = 0: vAbRow = 0
+            If dCommMes.Exists(ymConc) Then
+                vFinRow = CLng(dCommMes(ymConc)(0))
+                vAbRow = CLng(dCommMes(ymConc)(1))
             End If
-            If (t15EnRow + t15FuRow) > 0 Then vTtm15Pct = Proporcion(t15EnRow, t15EnRow + t15FuRow) Else vTtm15Pct = "—"
-            If CLng(rowH(17)) > 0 Then vE2eRow = Round(CLng(rowH(16)) / CLng(rowH(17)), 1) Else vE2eRow = "—"
-            If CLng(rowH(15)) > 0 Then
-                vProvD = CLng(rowH(14)) / CLng(rowH(15))
-                If CLng(rowH(17)) > 0 And (CLng(rowH(16)) / CLng(rowH(17))) > 0# Then
-                    vE2eD = CLng(rowH(16)) / CLng(rowH(17))
-                    vShareD = Application.Min(1#, vProvD / vE2eD)
-                    vProvTxtRow = Format$(vProvD, "0.0") & "d (" & Format$(vShareD, "0.0%") & ")"
-                Else
-                    vProvTxtRow = Format$(vProvD, "0.0") & "d"
-                End If
-            Else
-                vProvTxtRow = "—"
-            End If
+            If (vFinRow + vAbRow) > 0 Then vFinPct = Proporcion(vFinRow, vFinRow + vAbRow) Else vFinPct = "—"
+            If CLng(rowH(15)) > 0 Then vProvTxtRow = Format$(CLng(rowH(14)) / CLng(rowH(15)), "0.0") Else vProvTxtRow = "—"
             f = f + 1
             ws.Cells(f, 2).NumberFormat = "@"
-            ws.Cells(f, 12).NumberFormat = "@"
+            ws.Cells(f, 10).NumberFormat = "@"
             ConcFilaTabla ws, f, 2, 13, Array(Right$(ymConc, 2) & "/" & yrRow, CLng(rowH(3)), Round(cPtsEsp, 2), CLng(rowH(4)), _
                 IIf(CLng(rowH(4)) > 0, Round(CLng(rowH(3)) / CLng(rowH(4)), 1), 0), CLng(rowH(10)), CLng(rowH(12)), _
                 IIf((CLng(rowH(10)) + CLng(rowH(12))) > 0, Proporcion(CLng(rowH(10)), CLng(rowH(10)) + CLng(rowH(12))), "—"), _
-                vTtm15Pct, vE2eRow, vProvTxtRow, CLng(rowH(7)))
+                vProvTxtRow, vFinRow, vAbRow, vFinPct)
             ws.Cells(f, 4).NumberFormat = "0.##"
             ws.Cells(f, 6).NumberFormat = "0.0"
             If (CLng(rowH(10)) + CLng(rowH(12))) > 0 Then ws.Cells(f, 9).NumberFormat = "0.0%"
-            If (t15EnRow + t15FuRow) > 0 Then ws.Cells(f, 10).NumberFormat = "0.0%"
-            If CLng(rowH(17)) > 0 Then ws.Cells(f, 11).NumberFormat = "0.0"
+            If (vFinRow + vAbRow) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
             yrSum(0) = yrSum(0) + CLng(rowH(3)): yrSum(1) = yrSum(1) + cPtsEsp: yrSum(2) = yrSum(2) + CLng(rowH(4))
-            yrSum(3) = yrSum(3) + CLng(rowH(10)): yrSum(4) = yrSum(4) + CLng(rowH(12)): yrSum(5) = CLng(rowH(7))
+            yrSum(3) = yrSum(3) + CLng(rowH(10)): yrSum(4) = yrSum(4) + CLng(rowH(12))
             yrSum(6) = yrSum(6) + CLng(rowH(14)): yrSum(7) = yrSum(7) + CLng(rowH(15))
-            yrSum(8) = yrSum(8) + t15EnRow: yrSum(9) = yrSum(9) + t15FuRow
-            yrSum(10) = yrSum(10) + CLng(rowH(16)): yrSum(11) = yrSum(11) + CLng(rowH(17))
+            totFinYr = totFinYr + vFinRow: totAbYr = totAbYr + vAbRow
             gtSum(0) = gtSum(0) + CLng(rowH(3)): gtSum(1) = gtSum(1) + cPtsEsp: gtSum(2) = gtSum(2) + CLng(rowH(4))
-            gtSum(3) = gtSum(3) + CLng(rowH(10)): gtSum(4) = gtSum(4) + CLng(rowH(12)): gtSum(5) = gtSum(5) + CLng(rowH(7))
+            gtSum(3) = gtSum(3) + CLng(rowH(10)): gtSum(4) = gtSum(4) + CLng(rowH(12))
             gtSum(6) = gtSum(6) + CLng(rowH(14)): gtSum(7) = gtSum(7) + CLng(rowH(15))
-            gtSum(8) = gtSum(8) + t15EnRow: gtSum(9) = gtSum(9) + t15FuRow
-            gtSum(10) = gtSum(10) + CLng(rowH(16)): gtSum(11) = gtSum(11) + CLng(rowH(17))
+            totFinGt = totFinGt + vFinRow: totAbGt = totAbGt + vAbRow
         Next
         If Len(curYearH) > 0 And hasYrRows Then
             f = f + 1
-            If yrSum(7) > 0 Then
-                vProvD = yrSum(6) / yrSum(7)
-                If yrSum(11) > 0 And (yrSum(10) / yrSum(11)) > 0# Then
-                    vE2eD = yrSum(10) / yrSum(11)
-                    vShareD = Application.Min(1#, vProvD / vE2eD)
-                    vProvTxtRow = Format$(vProvD, "0.0") & "d (" & Format$(vShareD, "0.0%") & ")"
-                Else
-                    vProvTxtRow = Format$(vProvD, "0.0") & "d"
-                End If
-            Else
-                vProvTxtRow = "—"
-            End If
-            ws.Cells(f, 12).NumberFormat = "@"
+            If yrSum(7) > 0 Then vProvTxtRow = Format$(yrSum(6) / yrSum(7), "0.0") Else vProvTxtRow = "—"
+            If (totFinYr + totAbYr) > 0 Then vFinPct = Proporcion(totFinYr, totFinYr + totAbYr) Else vFinPct = "—"
+            ws.Cells(f, 10).NumberFormat = "@"
             ConcFilaTabla ws, f, 2, 13, Array("Subtotal " & curYearH, CLng(yrSum(0)), Round(yrSum(1), 2), CLng(yrSum(2)), _
                 IIf(yrSum(2) > 0, Round(yrSum(0) / yrSum(2), 1), 0), CLng(yrSum(3)), CLng(yrSum(4)), _
                 IIf((yrSum(3) + yrSum(4)) > 0, Proporcion(yrSum(3), yrSum(3) + yrSum(4)), "—"), _
-                IIf((yrSum(8) + yrSum(9)) > 0, Proporcion(yrSum(8), yrSum(8) + yrSum(9)), "—"), _
-                IIf(yrSum(11) > 0, Round(yrSum(10) / yrSum(11), 1), "—"), _
-                vProvTxtRow, CLng(yrSum(5))), True
+                vProvTxtRow, totFinYr, totAbYr, vFinPct), True
             ws.Cells(f, 4).NumberFormat = "0.##"
             ws.Cells(f, 6).NumberFormat = "0.0"
             If (yrSum(3) + yrSum(4)) > 0 Then ws.Cells(f, 9).NumberFormat = "0.0%"
-            If (yrSum(8) + yrSum(9)) > 0 Then ws.Cells(f, 10).NumberFormat = "0.0%"
-            If yrSum(11) > 0 Then ws.Cells(f, 11).NumberFormat = "0.0"
+            If (totFinYr + totAbYr) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
         End If
         f = f + 1
-        If gtSum(7) > 0 Then
-            vProvD = gtSum(6) / gtSum(7)
-            If gtSum(11) > 0 And (gtSum(10) / gtSum(11)) > 0# Then
-                vE2eD = gtSum(10) / gtSum(11)
-                vShareD = Application.Min(1#, vProvD / vE2eD)
-                vProvTxtRow = Format$(vProvD, "0.0") & "d (" & Format$(vShareD, "0.0%") & ")"
-            Else
-                vProvTxtRow = Format$(vProvD, "0.0") & "d"
-            End If
-        Else
-            vProvTxtRow = "—"
-        End If
-        ws.Cells(f, 12).NumberFormat = "@"
+        If gtSum(7) > 0 Then vProvTxtRow = Format$(gtSum(6) / gtSum(7), "0.0") Else vProvTxtRow = "—"
+        If (totFinGt + totAbGt) > 0 Then vFinPct = Proporcion(totFinGt, totFinGt + totAbGt) Else vFinPct = "—"
+        ws.Cells(f, 10).NumberFormat = "@"
         ConcFilaTabla ws, f, 2, 13, Array("Total General", CLng(gtSum(0)), Round(gtSum(1), 2), CLng(gtSum(2)), _
             IIf(gtSum(2) > 0, Round(gtSum(0) / gtSum(2), 1), 0), CLng(gtSum(3)), CLng(gtSum(4)), _
             IIf((gtSum(3) + gtSum(4)) > 0, Proporcion(gtSum(3), gtSum(3) + gtSum(4)), "—"), _
-            IIf((gtSum(8) + gtSum(9)) > 0, Proporcion(gtSum(8), gtSum(8) + gtSum(9)), "—"), _
-            IIf(gtSum(11) > 0, Round(gtSum(10) / gtSum(11), 1), "—"), _
-            vProvTxtRow, CLng(gtSum(5))), True
+            vProvTxtRow, totFinGt, totAbGt, vFinPct), True
         ws.Cells(f, 4).NumberFormat = "0.##"
         ws.Cells(f, 6).NumberFormat = "0.0"
         If (gtSum(3) + gtSum(4)) > 0 Then ws.Cells(f, 9).NumberFormat = "0.0%"
-        If (gtSum(8) + gtSum(9)) > 0 Then ws.Cells(f, 10).NumberFormat = "0.0%"
-        If gtSum(11) > 0 Then ws.Cells(f, 11).NumberFormat = "0.0"
+        If (totFinGt + totAbGt) > 0 Then ws.Cells(f, 13).NumberFormat = "0.0%"
     End If
 
     EscribirTablaPlanificacionResumen ws, f + 3, datos, n, dProyTipo, fasesRes, hoy
@@ -13756,14 +14250,14 @@ Private Sub EscribirTablaPlanificacionResumen(ByVal ws As Worksheet, ByVal fIni 
     Next
 End Sub
 
-' Escribe los datos auxiliares (cols ocultas AA..AW, debajo de COL_MARCA_RES=65) y actualiza los 8 gráficos ordenados V51.
+' Escribe los datos auxiliares (cols ocultas AA..BA, debajo de COL_MARCA_RES=65) y actualiza los 9 gráficos ordenados V61.
 Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, ByVal iniMes As Date, _
                                       ByRef diario() As Long, ByVal promDiarioMes As Double, _
                                       ByVal mesTot As Long, ByVal lblPer As String, _
                                       ByRef recs As Variant, ByVal nRec As Long, _
                                       ByVal mesesHist As Variant, ByVal dServCerr As Object, _
                                       ByVal dServAb As Object, ByVal dAbFases As Object, _
-                                      ByVal dMotEsp As Object)
+                                      ByVal dMotEsp As Object, ByVal dCommMes As Object)
     Dim dCur As Date, nDiasGraf As Long, p As Long, q As Long, i As Long, f As Long, fAbSrv As Long, nFasesAb As Long, m As Long, idxStart As Long
     Dim rowH As Variant, ym As String, dtM As Date, mesShort As String
     Dim servs() As Variant, k As Variant, a As Variant, tmp As Variant
@@ -13790,14 +14284,14 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
         ws.Cells(2, COL_AUX).Resize(1, 4).Value = Array(Format$(hoy, "dd/mm"), 0, 0, 0)
     End If
 
-    ' 2) 01 · Producción por Especialista: Cerradas vs Subactividades (+4..+6)
-    ws.Cells(1, COL_AUX + 4).Resize(1, 3).Value = Array("Especialista", "Cerradas", "Subactividades")
+    ' 2) 01 · Producción por Especialista: Proyectos Cerrados vs Actividades vs Fuera Target (+30..+33, cols 57..60 < COL_MARCA_RES=65)
+    ws.Cells(1, COL_AUX + 30).Resize(1, 4).Value = Array("Especialista", "Proy. Cerrados", "Actividades", "Fuera Target")
     If nRec > 0 Then
         For p = 0 To nRec - 1
-            ws.Cells(p + 2, COL_AUX + 4).Resize(1, 3).Value = Array(recs(p)(0), recs(p)(1), Round(CDbl(recs(p)(10)), 2))
+            ws.Cells(p + 2, COL_AUX + 30).Resize(1, 4).Value = Array(recs(p)(0), recs(p)(1), Round(CDbl(recs(p)(10)), 2), recs(p)(3))
         Next
     Else
-        ws.Cells(2, COL_AUX + 4).Resize(1, 3).Value = Array("(Sin especialistas)", 0, 0)
+        ws.Cells(2, COL_AUX + 30).Resize(1, 4).Value = Array("(Sin especialistas)", 0, 0, 0)
     End If
 
     ' 3) 06 · Actividades Abiertas por Fase / Tarea (+7..+11) con serie separada En Espera
@@ -13824,10 +14318,12 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
         nFasesAb = 2
     End If
 
-    ' 4) Evolución mensual: Control Target Cerradas (+12..+14) y Días en Provisión vs Global Proyectos (+24..+26)
+    ' 4) Evolución mensual: Control Target Cerradas (+12..+14), Días en Provisión (+24..+25) y Finalizados vs Proy. Abiertos (+26..+28)
     ws.Cells(1, COL_AUX + 12).Resize(1, 3).Value = Array("Mes", "En Target", "Fuera Target")
-    ws.Cells(1, COL_AUX + 24).Resize(1, 3).Value = Array("Mes", "Días en Provisión (d. háb.)", "Global Proy. (d. háb.)")
+    ws.Cells(1, COL_AUX + 24).Resize(1, 2).Value = Array("Mes", "Días en Provisión (d. háb.)")
+    ws.Cells(1, COL_AUX + 26).Resize(1, 3).Value = Array("Mes", "Finalizados (Activ. Com.)", "Tarea C / Proy. Abierto")
     If IsArray(mesesHist) Then
+        Dim finM As Long, abM As Long
         m = UBound(mesesHist) - LBound(mesesHist) + 1
         If m > 12 Then idxStart = UBound(mesesHist) - 11: m = 12 Else idxStart = LBound(mesesHist)
         For p = 0 To m - 1
@@ -13840,20 +14336,29 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
             ws.Cells(p + 2, COL_AUX + 12).Resize(1, 3).Value = Array(mesShort, CLng(rowH(10)), CLng(rowH(12)))
 
             If CLng(rowH(15)) > 0 Then vProv = Round(CLng(rowH(14)) / CLng(rowH(15)), 1) Else vProv = 0#
-            If CLng(rowH(17)) > 0 Then vE2E = Round(CLng(rowH(16)) / CLng(rowH(17)), 1) Else vE2E = 0#
             ws.Cells(p + 2, COL_AUX + 24).NumberFormat = "@"
-            ws.Cells(p + 2, COL_AUX + 24).Resize(1, 3).Value = Array(mesShort, vProv, vE2E)
+            ws.Cells(p + 2, COL_AUX + 24).Resize(1, 2).Value = Array(mesShort, vProv)
+
+            finM = 0: abM = 0
+            If dCommMes.Exists(ym) Then
+                finM = CLng(dCommMes(ym)(0))
+                abM = CLng(dCommMes(ym)(1))
+            End If
+            ws.Cells(p + 2, COL_AUX + 26).NumberFormat = "@"
+            ws.Cells(p + 2, COL_AUX + 26).Resize(1, 3).Value = Array(mesShort, finM, abM)
         Next
     Else
         m = 1
         ws.Cells(2, COL_AUX + 12).Resize(1, 3).Value = Array(Left$(NombreMes(hoy), 3), 0, 0)
         ws.Cells(2, COL_AUX + 24).NumberFormat = "@"
-        ws.Cells(2, COL_AUX + 24).Resize(1, 3).Value = Array(Left$(NombreMes(hoy), 3), 0#, 0#)
+        ws.Cells(2, COL_AUX + 24).Resize(1, 2).Value = Array(Left$(NombreMes(hoy), 3), 0#)
+        ws.Cells(2, COL_AUX + 26).NumberFormat = "@"
+        ws.Cells(2, COL_AUX + 26).Resize(1, 3).Value = Array(Left$(NombreMes(hoy), 3), 0, 0)
     End If
-    ws.Range(ws.Cells(2, COL_AUX + 25), ws.Cells(m + 1, COL_AUX + 26)).NumberFormat = "0.0"
+    ws.Range(ws.Cells(2, COL_AUX + 25), ws.Cells(m + 1, COL_AUX + 25)).NumberFormat = "0.0"
 
     ' 5) Servicios Cerrados (+18..+19) y Servicios Abiertos (+20..+21)
-    ws.Cells(1, COL_AUX + 18).Resize(1, 2).Value = Array("Servicio", "Cerradas")
+    ws.Cells(1, COL_AUX + 18).Resize(1, 2).Value = Array("Servicio", "Proy. Cerrados")
     If dServCerr.Count > 0 Then
         ReDim servs(0 To dServCerr.Count - 1)
         i = 0
@@ -13874,7 +14379,7 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
         f = 2
     End If
 
-    ws.Cells(1, COL_AUX + 20).Resize(1, 2).Value = Array("Servicio", "Abiertas")
+    ws.Cells(1, COL_AUX + 20).Resize(1, 2).Value = Array("Servicio", "Abiertos")
     If dServAb.Count > 0 Then
         ReDim servs(0 To dServAb.Count - 1)
         i = 0
@@ -13903,17 +14408,21 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
     ws.Cells(5, COL_AUX + 22).Resize(1, 2).Value = Array("FoA", CLng(dMotEsp("FoA")))
     ws.Cells(6, COL_AUX + 22).Resize(1, 2).Value = Array("Lider GDP", CLng(dMotEsp("Lider GDP")))
 
-    ' ---------------- 8 GRÁFICOS EJECUTIVOS ORDENADOS (4 bandas: 01..05 Cerradas · 06..08 Abiertas) ----------------
+    ' ---------------- 9 GRÁFICOS EJECUTIVOS ORDENADOS V61 (5 bandas: 01..05 Cerrados · 06..08 Abiertos) ----------------
+    On Error Resume Next
+    ws.ChartObjects("grfCommMes").Delete
+    ws.ChartObjects("grfE2EMes").Delete
+    On Error GoTo 0
     On Error Resume Next
     h = ws.Range("B14:B27").Height
 
-    ' Banda 1: 01) Especialistas Cerradas vs Conciliadas (izq) | 02) Producción Diaria Hábil (der)
+    ' Banda 1: 01) Especialistas Proy. Cerrados vs Actividades vs Fuera Target (izq) | 02) Producción Diaria Hábil (der)
     x = ws.Range("B14").Left: y = ws.Range("B14").Top
     w = ws.Range("B14:G14").Width - 10
     Set ch = Grafico(ws, "grfEspMes", xlBarClustered, _
-                     ws.Range(ws.Cells(1, COL_AUX + 4), ws.Cells(Application.Max(nRec, 1) + 1, COL_AUX + 6)), _
+                     ws.Range(ws.Cells(1, COL_AUX + 30), ws.Cells(Application.Max(nRec, 1) + 1, COL_AUX + 33)), _
                      x, y, w, h, True)
-    ColoresSeries ch, RGB(27, 54, 93), RGB(37, 99, 235)
+    ColoresSeries ch, RGB(27, 54, 93), RGB(37, 99, 235), RGB(220, 38, 38)
     ch.Legend.Position = xlLegendPositionTop
     ch.ChartGroups(1).GapWidth = 45
 
@@ -13936,7 +14445,7 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
     End With
     ch.ChartGroups(1).GapWidth = 42
 
-    ' Banda 2: 03) Control Target Mensual Cerradas (izq) | 04) Tiempo Promedio en Provisión Mensual (der)
+    ' Banda 2: 03) Control Target Mensual Cerrados (izq) | 04A) Días Hábiles Promedio en Provisión (der)
     x = ws.Range("B30").Left: y = ws.Range("B30").Top
     w = ws.Range("B30:G30").Width - 10
     Set ch = Grafico(ws, "grfTTMMes", xlColumnClustered, _
@@ -13950,46 +14459,37 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
 
     x = ws.Range("H30").Left + 10
     w = ws.Range("H30:M30").Width - 14
-    On Error Resume Next
-    ws.ChartObjects("grfE2EMes").Delete
-    On Error GoTo 0
     Set ch = Grafico(ws, "grfE2EMes", xlColumnClustered, _
-                     ws.Range(ws.Cells(1, COL_AUX + 24), ws.Cells(m + 1, COL_AUX + 26)), _
-                     x, y, w, h, True)
-    ColoresSeries ch, RGB(37, 99, 235), RGB(27, 54, 93)
-    On Error Resume Next
-    ch.HasAxis(xlValue, xlSecondary) = False
-    ch.HasAxis(xlValue, xlPrimary) = True
-    With ch.Axes(xlValue, xlPrimary)
-        .MinimumScale = 0
-        .MaximumScaleIsAuto = True
-        .TickLabels.NumberFormat = "0"
-        .TickLabels.Font.Size = 8
-        .TickLabels.Font.Color = RGB(100, 116, 139)
-        .HasMajorGridlines = True
-        .MajorGridlines.Format.Line.ForeColor.RGB = RGB(226, 232, 240)
-    End With
-    ch.Legend.Position = xlLegendPositionTop
-    ch.Legend.Font.Size = 9
+                     ws.Range(ws.Cells(1, COL_AUX + 24), ws.Cells(m + 1, COL_AUX + 25)), _
+                     x, y, w, h, False)
+    ColoresSeries ch, RGB(37, 99, 235)
+    ch.Axes(xlValue, xlPrimary).MinimumScale = 0
     ch.SeriesCollection(1).HasDataLabels = True
     ch.SeriesCollection(1).DataLabels.NumberFormatLinked = True
     ch.SeriesCollection(1).DataLabels.Font.Bold = True
-    ch.SeriesCollection(2).HasDataLabels = True
-    ch.SeriesCollection(2).DataLabels.NumberFormatLinked = True
-    ch.SeriesCollection(2).DataLabels.Font.Bold = True
-    On Error GoTo 0
 
-    ' Banda 3: 05) Cerradas por Servicio (izq) | 06) Abiertas por Fase / Tarea (der)
+    ' Banda 3: 04B) Finalizados Activ. Com. vs Tareas Cerradas Proy. Abierto (izq) | 05) Cerrados por Servicio (der)
     x = ws.Range("B46").Left: y = ws.Range("B46").Top
     w = ws.Range("B46:G46").Width - 10
+    Set ch = Grafico(ws, "grfCommMes", xlColumnStacked, _
+                     ws.Range(ws.Cells(1, COL_AUX + 26), ws.Cells(m + 1, COL_AUX + 28)), _
+                     x, y, w, h, True)
+    ColoresSeries ch, RGB(46, 125, 50), RGB(217, 130, 15)
+    ch.Legend.Position = xlLegendPositionTop
+    ch.SeriesCollection(1).DataLabels.Font.Bold = True
+    ch.SeriesCollection(2).DataLabels.Font.Bold = True
+
+    x = ws.Range("H46").Left + 10
+    w = ws.Range("H46:M46").Width - 14
     Set ch = Grafico(ws, "grfServ", xlBarClustered, _
                      ws.Range(ws.Cells(1, COL_AUX + 18), ws.Cells(f, COL_AUX + 19)), _
                      x, y, w, h, False)
     ColoresSeries ch, RGB(27, 54, 93)
     ch.SeriesCollection(1).DataLabels.Font.Bold = True
 
-    x = ws.Range("H46").Left + 10
-    w = ws.Range("H46:M46").Width - 14
+    ' Banda 4: 06) Cartera Abierta por Fase / Tarea (izq) | 07) Abiertos por Servicio (der)
+    x = ws.Range("B62").Left: y = ws.Range("B62").Top
+    w = ws.Range("B62:G62").Width - 10
     Set ch = Grafico(ws, "grfAbFases", xlBarStacked, _
                      ws.Range(ws.Cells(1, COL_AUX + 7), ws.Cells(nFasesAb, COL_AUX + 11)), _
                      x, y, w, h, True)
@@ -13997,17 +14497,17 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
     ch.Legend.Position = xlLegendPositionTop
     ch.ChartGroups(1).GapWidth = 45
 
-    ' Banda 4: 07) Abiertas por Servicio (izq) | 08) Proyectos en Espera por Motivo (der)
-    x = ws.Range("B62").Left: y = ws.Range("B62").Top
-    w = ws.Range("B62:G62").Width - 10
+    x = ws.Range("H62").Left + 10
+    w = ws.Range("H62:M62").Width - 14
     Set ch = Grafico(ws, "grfAbServ", xlBarClustered, _
                      ws.Range(ws.Cells(1, COL_AUX + 20), ws.Cells(fAbSrv, COL_AUX + 21)), _
                      x, y, w, h, False)
     ColoresSeries ch, RGB(217, 130, 15)
     ch.SeriesCollection(1).DataLabels.Font.Bold = True
 
-    x = ws.Range("H62").Left + 10
-    w = ws.Range("H62:M62").Width - 14
+    ' Banda 5: 08) Proyectos en Espera por Motivo (ancho completo)
+    x = ws.Range("B78").Left: y = ws.Range("B78").Top
+    w = ws.Range("B78:M78").Width - 10
     Set ch = Grafico(ws, "grfEspMotivo", xlBarClustered, _
                      ws.Range(ws.Cells(1, COL_AUX + 22), ws.Cells(6, COL_AUX + 23)), _
                      x, y, w, h, False)
@@ -14016,14 +14516,15 @@ Private Sub EscribirGraficosDashboard(ByVal ws As Worksheet, ByVal hoy As Date, 
     On Error GoTo 0
 
     ' Títulos dinámicos secuenciales 01..08
-    ws.Range("B13").Value = "01 · Producción por Especialista (Cerradas vs Subactividades) · " & lblPer
+    ws.Range("B13").Value = "01 · Producción por Especialista (Proyectos Cerrados vs Actividades · Fuera Target) · " & lblPer
     ws.Range("H13").Value = "02 · Producción Diaria Hábil (" & Application.WorksheetFunction.Proper(NombreMes(hoy)) & ": " & mesTot & " · Prom. " & Format$(promDiarioMes, "0.0") & "/d.h.)"
     ws.Range("B29").Value = "03 · Control Target Mensual (Fases Ejecución: En Target vs Fuera)"
-    ws.Range("H29").Value = "04 · % Global de Proyectos (15d) vs. Días en Provisión (d. háb.)"
-    ws.Range("B45").Value = "05 · Actividades Cerradas por Servicio · " & lblPer
-    ws.Range("H45").Value = "06 · Cartera Abierta por Fase / Tarea (Target Ejec. / Espera / No apl.)"
-    ws.Range("B61").Value = "07 · Cartera Abierta por Servicio (Vivo)"
-    ws.Range("H61").Value = "08 · Proyectos en Espera por Motivo (Cliente / TX / Contr. / FoA / Lider GDP)"
+    ws.Range("H29").Value = "04A · Días Hábiles Promedio en Provisión (Mensual)"
+    ws.Range("B45").Value = "04B · Proyectos Finalizados (Activ. Com.) vs Tareas Cerradas (Proy. Abierto)"
+    ws.Range("H45").Value = "05 · Proyectos Cerrados por Servicio · " & lblPer
+    ws.Range("B61").Value = "06 · Cartera Abierta por Fase / Tarea (Todas las fases de Provisión)"
+    ws.Range("H61").Value = "07 · Cartera Abierta por Servicio (Vivo)"
+    ws.Range("B77").Value = "08 · Proyectos en Espera por Motivo (Cliente / TX / Contr. / FoA / Lider GDP)"
 End Sub
 
 ' Colores de las series de un gráfico (en orden).
@@ -14068,7 +14569,7 @@ Private Sub PrepararResumen(ByVal ws As Worksheet)
     ws.Range(ws.Cells(1, COL_ESTADO_1), ws.Cells(1, COL_MARCA_RES)).EntireColumn.Hidden = True
 
     With ws.Range("B1")
-        .Value = "Dashboard Ejecutivo · Provisión, Target (Ejec.) y TTM 15d Global"
+        .Value = "Dashboard Ejecutivo · Provisión, Target (Ejec.) y Conciliación"
         .Font.Name = "Segoe UI"
         .Font.Size = 17
         .Font.Bold = True
@@ -14133,22 +14634,23 @@ Private Sub PrepararResumen(ByVal ws As Worksheet)
     Next
     ws.Rows(12).RowHeight = 12
 
-    ' Títulos de las 4 bandas de gráficos (8 gráficos secuenciales 01..08)
-    TituloSeccion ws, 13, 2, 7, "01 · Producción por Especialista (Cerradas vs Subactividades)", "", 5
+    ' Títulos de las 5 bandas de gráficos (9 gráficos secuenciales V61)
+    TituloSeccion ws, 13, 2, 7, "01 · Producción por Especialista (Proyectos Cerrados vs Actividades)", "", 5
     TituloSeccion ws, 13, 8, 13, "02 · Producción Diaria Hábil y Promedio", "Aprovisionamiento, Seg. CPE y promedio", 11
     TituloSeccion ws, 29, 2, 7, "03 · Control Target Mensual (Fases de Ejecución)", "Solo fases de ejecución (sin preguntas)", 5
-    TituloSeccion ws, 29, 8, 13, "04 · Días en Provisión vs. Global (d. háb.)", "Promedio mensual en días hábiles", 11
-    TituloSeccion ws, 45, 2, 7, "05 · Actividades Cerradas por Servicio", "Volumen cerrado del período", 5
-    TituloSeccion ws, 45, 8, 13, "06 · Cartera Abierta por Fase / Tarea", "En Target, Fuera Target, En Espera y No apl./Sin f.", 11
-    TituloSeccion ws, 61, 2, 7, "07 · Cartera Abierta por Servicio", "Cartera abierta viva por servicio", 5
-    TituloSeccion ws, 61, 8, 13, "08 · Proyectos en Espera por Motivo", "Cliente / TX / Contratista / FoA / Lider GDP", 11
+    TituloSeccion ws, 29, 8, 13, "04A · Días Hábiles Promedio en Provisión", "Promedio mensual en días hábiles", 11
+    TituloSeccion ws, 45, 2, 7, "04B · Finalizados (Activ. Com.) vs Proy. Abierto", "Tareas cerradas con cierre comercial vs abiertas", 5
+    TituloSeccion ws, 45, 8, 13, "05 · Proyectos Cerrados por Servicio", "Volumen cerrado del período", 11
+    TituloSeccion ws, 61, 2, 7, "06 · Cartera Abierta por Fase / Tarea", "Todas las fases abiertas de Provisión", 5
+    TituloSeccion ws, 61, 8, 13, "07 · Cartera Abierta por Servicio", "Cartera abierta viva por servicio", 11
+    TituloSeccion ws, 77, 2, 13, "08 · Proyectos en Espera por Motivo", "Cliente / TX / Contratista / FoA / Lider GDP", 8
 
     Dim ultU As Long
     ultU = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
-    If ultU > 220 Then ws.Rows("221:" & ultU).Delete
+    If ultU > 240 Then ws.Rows("241:" & ultU).Delete
 
-    With ws.Range("B77")
-        .Value = "Dashboard V59 · Target por fase (solo ejecución, Config!Z2:Z6) + Planificación Sem./Mes/Año + Recursos Provisión + Manuales/Descuentos."
+    With ws.Range("B93")
+        .Value = "Dashboard V61 · Target por fase (solo ejecución) + Proyectos Cerrados / Actividades + ATP monitoreo (0 pts) + STATUS E (En Espera)."
         .Font.Name = "Segoe UI"
         .Font.Size = 8
         .Font.Italic = True
@@ -14522,24 +15024,23 @@ Private Sub EliminarHojasVacias()
     Application.DisplayAlerts = True
 End Sub
 
-' Garantiza que Config!P5:P7 (A/C) y el nombre ListaEstatusTarea existan incluso si solo se pulsa Actualizar.
+' Garantiza que Config!P5:P8 (A/C/D) y el nombre ListaEstatusTarea existan incluso si solo se pulsa Actualizar.
 Private Sub AsegurarListaEstatusTarea()
     Dim wsCfg As Worksheet, nm As Name
     If Not ExisteHoja(HOJA_CONFIG) Then Exit Sub
     Set wsCfg = Hoja(HOJA_CONFIG)
-    If Trim$(Txt(wsCfg.Range("P6").Value)) <> "A" Or Trim$(Txt(wsCfg.Range("P7").Value)) <> "C" Then
+    If Trim$(Txt(wsCfg.Range("P6").Value)) <> "A" Or Trim$(Txt(wsCfg.Range("P7").Value)) <> "C" Or Trim$(Txt(wsCfg.Range("P8").Value)) <> "D" Then
         wsCfg.Range("P5").Value = "Estatus_Tarea"
         FormatoEncabezado wsCfg.Range("P5")
-        wsCfg.Range("P6:P7").NumberFormat = "@"
+        wsCfg.Range("P6:P8").NumberFormat = "@"
         wsCfg.Range("P6").Value = "A"
         wsCfg.Range("P7").Value = "C"
+        wsCfg.Range("P8").Value = "D"
     End If
     On Error Resume Next
-    Set nm = ThisWorkbook.Names("ListaEstatusTarea")
+    ThisWorkbook.Names("ListaEstatusTarea").Delete
     On Error GoTo 0
-    If nm Is Nothing Then
-        ThisWorkbook.Names.Add Name:="ListaEstatusTarea", RefersTo:="=Config!$P$6:$P$7"
-    End If
+    ThisWorkbook.Names.Add Name:="ListaEstatusTarea", RefersTo:="=Config!$P$6:$P$8"
 End Sub
 
 Private Sub AsegurarListaMotivosEspera()
@@ -14792,16 +15293,17 @@ Private Sub ActualizarConfig()
     On Error GoTo 0
     ThisWorkbook.Names.Add Name:="ListaCategorias", RefersTo:="=Config!$N$6:$N$8"
     AplicarLista ws.Range("F2:F200"), "=ListaCategorias", True
-    ' Lista oficial de Estatus_Tarea (A = Abierta, C = Cerrada)
+    ' Lista oficial de Estatus_Tarea (A = Abierta, C = Cerrada, D = Detenida / En espera SIP+)
     ws.Range("P5").Value = "Estatus_Tarea"
     FormatoEncabezado ws.Range("P5")
-    ws.Range("P6:P7").NumberFormat = "@"
+    ws.Range("P6:P8").NumberFormat = "@"
     ws.Range("P6").Value = "A"
     ws.Range("P7").Value = "C"
+    ws.Range("P8").Value = "D"
     On Error Resume Next
     ThisWorkbook.Names("ListaEstatusTarea").Delete
     On Error GoTo 0
-    ThisWorkbook.Names.Add Name:="ListaEstatusTarea", RefersTo:="=Config!$P$6:$P$7"
+    ThisWorkbook.Names.Add Name:="ListaEstatusTarea", RefersTo:="=Config!$P$6:$P$8"
     AsegurarListaMotivosEspera
     ws.Range("J3").Value = "Hábiles"
     If Len(Trim$(Txt(ws.Range("J4").Value))) = 0 Then
@@ -14832,15 +15334,15 @@ Private Sub ActualizarConfig()
     ws.Columns("T").ColumnWidth = 26
     ws.Columns("U").ColumnWidth = 30
     ws.Columns("V").ColumnWidth = 16
-    ' Pesos oficiales de actividades para Conciliación + SLA Target (d. háb.) por fase (V51: Config!X1:Z8)
+    ' Pesos oficiales de actividades para Conciliación + SLA Target (d. háb.) por fase (V60: Config!X1:Z9)
     mTargetSlaLoaded = False
     ws.Range("X1:Z1").Value = Array("Fase Conciliación (Core / Manual)", "Ponderación", "Target (d. háb.)")
     FormatoEncabezado ws.Range("X1:Z1")
-    fasesCore = Array(TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_CONFIG_ROUTER_OFICIAL, TAREA_DESINC_OFICIAL, "ATP", "Manual (otra tarea)")
+    fasesCore = Array(TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_CONFIG_ROUTER_OFICIAL, TAREA_DESINC_OFICIAL, TAREA_ACT_BDD_OFICIAL, "ATP", "Manual (otra tarea)")
     Dim pesosDef As Variant, todosPlanosV47 As Boolean, esMigV48Pesos As Boolean, dOldPeso As Object, rOldP As Long, kOldP As String
     Dim slaDefs As Variant, dOldSla As Object, sNumP As Long
-    pesosDef = Array(1, 3, 3, 1, 1, 2, 1)
-    slaDefs = Array(2, 3, 3, 2, 2)
+    pesosDef = Array(1, 3, 3, 1, 1, 2, 0, 1)
+    slaDefs = Array(2, 3, 3, 2, 2, 1)
     Set dOldPeso = NuevoDic()
     Set dOldSla = NuevoDic()
     For rOldP = 2 To 10
@@ -14864,7 +15366,10 @@ Private Sub ActualizarConfig()
     For i = 0 To UBound(fasesCore)
         ws.Cells(i + 2, 24).Value = fasesCore(i)
         kOldP = Esqueleto(CStr(fasesCore(i)))
-        If esMigV48Pesos And todosPlanosV47 Then
+        If kOldP = "atp" Then
+            ' V61: ATP no suma actividades en Conciliación (solo monitoreo operativo)
+            ws.Cells(i + 2, 25).Value = 0
+        ElseIf esMigV48Pesos And todosPlanosV47 Then
             ws.Cells(i + 2, 25).Value = pesosDef(i)
         ElseIf dOldPeso.Exists(kOldP) Then
             ws.Cells(i + 2, 25).Value = CDbl(dOldPeso(kOldP))
@@ -14872,7 +15377,7 @@ Private Sub ActualizarConfig()
             ws.Cells(i + 2, 25).Value = pesosDef(i)
         End If
         ws.Cells(i + 2, 25).NumberFormat = "0.##"
-        If i <= 4 Then
+        If i <= 5 Then
             If dOldSla.Exists(kOldP) Then
                 ws.Cells(i + 2, 26).Value = CLng(dOldSla(kOldP))
             Else
@@ -14980,6 +15485,8 @@ Private Sub SincronizarFasesConfigNucleo(ByVal ws As Worksheet, ByRef nAgregadas
                 rowOf = 30
             ElseIf EsFasePreguntaDesinc(nomTxt) Then
                 rowOf = 29
+            ElseIf EsFaseActualizarBDD(nomTxt) Then
+                rowOf = 14
             ElseIf InStr(Esqueleto(nomTxt), Esqueleto("herramientas de Monitoreo")) > 0 Then
                 rowOf = 21
             ElseIf InStr(Esqueleto(nomTxt), Esqueleto("Provision en Paralelo")) > 0 Then
@@ -15068,8 +15575,8 @@ Private Function FasesOficialesConfig() As Variant
     res(11) = Array("l", "Actualiza BDD Corte programado", "Actualiza BDD Corte programado", "Avanzar fase", "Avanzar fase (fuera de Provisión Core y Conciliación).")
     res(12) = Array("m", "Requiere Corte programado", "Requiere Corte programado", "Avanzar fase", "Avanzar fase (fuera de Provisión Core y Conciliación).")
     res(13) = Array("n", "Actualizacion de Base de Datos", "Actualizacion de Base de Datos", "Avanzar fase", "Avanzar fase (fuera de Provisión Core y Conciliación).")
-    res(14) = Array("o", "Actualizar BDD, Plantilla Flotante y Diagrama del Servicio", "Diagrama del Servicio", "Avanzar fase", "Avanzar fase (no la lleva Provisión).")
-    res(15) = Array("p", "Actualizar BDD, Plantilla Flotante y Diagrama", "Plantilla Flotante y Diagrama", "Avanzar fase", "Avanzar fase (no la lleva Provisión).")
+    res(14) = Array("o", "Actualizar BDD, Plantilla Flotante y Diagrama del Servicio", "Actualizar BDD, Plantilla Flotante y Diagrama del Servicio", "Provisión", "Ejecución Core (Casos Abiertos / Conciliación: Target 1 d.h., Peso 2).")
+    res(15) = Array("p", "Actualizar BDD, Plantilla Flotante y Diagrama", "Actualizar BDD, Plantilla Flotante y Diagrama", "Provisión", "Ejecución Core (Casos Abiertos / Conciliación: Target 1 d.h., Peso 2).")
     res(16) = Array("q", "Los Datos estan Completos?", "Los Datos estan Completos", "Avanzar fase", "Avanzar fase y llenar el checklist.")
     res(17) = Array("r", "Requiere Monitoreo?", "Requiere Monitoreo", "Avanzar fase", "Monitoreo: si Estatus A -> Casos Abiertos/Dashboard (SLA); si Estatus C -> Avanzar fase.")
     res(18) = Array("s", "Provision Monitoreo", "Provision Monitoreo", "Avanzar fase", "Monitoreo: si Estatus A -> Casos Abiertos/Dashboard (SLA); si Estatus C -> Avanzar fase.")
@@ -15217,14 +15724,14 @@ Private Sub PrepararBitacora(ByVal ws As Worksheet)
 End Sub
 
 Private Function EncabezadosBD() As Variant
-    ' 38 columnas V53: Col 1 oculta (Clave) | Cols 2..28 visibles (27 cols) | Cols 29..38 bloque técnico oculto (10 cols)
+    ' 41 columnas V61: Col 1 oculta (Clave) | Cols 2..28 visibles (27 cols) | Cols 29..41 bloque técnico oculto (13 cols)
     EncabezadosBD = Array("Clave", "ID", "Proyecto", "Tarea", "Estatus_Tarea", "Servicio", "Cliente", "Tipo", "Región", _
         "Encargado", "Inicio proyecto", "Fin proyecto", "Inicio fase", "Fin fase", "Bandeja", "Tipo cierre", _
         "TTM 15d", "Target", "dias_en_espera", "Días atención", "Días pausados", "Próximo seguimiento", "Comentarios", _
         "CPE cotizado", "Certificado", "Revisado", "ATP", "Motivo espera", _
         "Observaciones", "Control bandeja", "Ingreso a bandeja", "Último seguimiento", _
         "Fecha de carga", "Última actualización", "Planificada certificación", "Seg. CPE configurada", "Fecha revisión", _
-        "Fecha act. espera")
+        "Fecha act. espera", "Status proyecto", "Fecha cierre ing", "Mes cierre ing")
 End Function
 
 Private Sub PrepararBD(ByVal ws As Worksheet)
@@ -15249,6 +15756,7 @@ Private Sub PrepararBD(ByVal ws As Worksheet)
     ws.Columns(C_SEGCPE).NumberFormat = "dd/mm/yyyy hh:mm"
     ws.Columns(C_REVISION).NumberFormat = "dd/mm/yyyy hh:mm"
     ws.Columns(C_FECHA_ESPERA_ACT).NumberFormat = "dd/mm/yyyy"
+    ws.Columns(C_FECHA_CIERRE_ING).NumberFormat = "dd/mm/yyyy"
 
     ws.Range("A1").Resize(1, N_COLS_BD).NumberFormat = "General"
     ws.Range("A1").Resize(1, N_COLS_BD).Value = EncabezadosBD()
@@ -15262,7 +15770,7 @@ Private Sub PrepararBD(ByVal ws As Worksheet)
                    23, 23, 14, 13, 13, 16, 36, _
                    12, 12, 11, 10, 14, _
                    45, 22, 13, 13, _
-                   17, 17, 15, 17, 17, 15)
+                   17, 17, 15, 17, 17, 15, 12, 15, 12)
     For j = 0 To N_COLS_BD - 1
         ws.Columns(j + 1).ColumnWidth = anchos(j)
     Next
@@ -16225,7 +16733,7 @@ Private Function ConstruirJsonNube(ByRef datos As Variant, ByVal n As Long, ByVa
                 diasEspVal = "null"
             End If
             revVal = IIf(Txt(datos(i, C_BANDEJA)) = B_REVISADOS Or Txt(datos(i, C_REVISADO_SN)) = "Sí", "Sí", "No")
-            atpVal = IIf(revVal = "Sí" Or EsATPSi(datos(i, C_ATP)), "Sí", "No")
+            atpVal = IIf(FilaTieneATPEfectivo(datos, i), "Sí", "No")
             item = IIf(firstItem, "", ",") & "{" & _
                 """rowIdx"":" & (i + 1) & "," & _
                 """clave"":" & JsonEsc(Trim$(Txt(datos(i, C_CLAVE)))) & "," & _
@@ -16265,7 +16773,10 @@ Private Function ConstruirJsonNube(ByRef datos As Variant, ByVal n As Long, ByVa
                 """actualiz"":" & JsonEsc(FechaISOJson(datos(i, C_ACTUALIZ), True)) & "," & _
                 """planCert"":" & JsonEsc(FechaISOJson(datos(i, C_CERT), False)) & "," & _
                 """segCpe"":" & JsonEsc(FechaISOJson(datos(i, C_SEGCPE), True)) & "," & _
-                """fechaRev"":" & JsonEsc(FechaISOJson(datos(i, C_REVISION), True)) & "}"
+                """fechaRev"":" & JsonEsc(FechaISOJson(datos(i, C_REVISION), True)) & "," & _
+                """statusProy"":" & JsonEsc(UCase$(Trim$(Txt(datos(i, C_STATUS_PROY))))) & "," & _
+                """fechaCierreIng"":" & JsonEsc(FechaISOJson(datos(i, C_FECHA_CIERRE_ING), False)) & "," & _
+                """mesCierreIng"":" & JsonEsc(Trim$(Txt(datos(i, C_MES_CIERRE_ING)))) & "}"
             partes.Add item
             firstItem = False
         End If
@@ -16433,13 +16944,15 @@ Private Function ConstruirJsonNube(ByRef datos As Variant, ByVal n As Long, ByVa
                ",""configCpe"":" & Replace(CStr(ValorActividadConciliacion(TAREA_CONFIG_CPE_OFICIAL)), ",", ".") & _
                ",""routerCp"":" & Replace(CStr(ValorActividadConciliacion(TAREA_CONFIG_ROUTER_OFICIAL)), ",", ".") & _
                ",""desinc"":" & Replace(CStr(ValorActividadConciliacion(TAREA_DESINC_OFICIAL)), ",", ".") & _
+               ",""actBdd"":" & Replace(CStr(ValorActividadConciliacion(TAREA_ACT_BDD_OFICIAL)), ",", ".") & _
                ",""atp"":" & Replace(CStr(ValorATPConciliacion()), ",", ".") & _
                ",""manualOtra"":" & Replace(CStr(ValorManualOtraConciliacion()), ",", ".") & "}," & _
                """phaseTargets"":{""analisis"":" & TargetDiasFase(TAREA_ANALISIS_OFICIAL) & _
                ",""ejecucion"":" & TargetDiasFase(TAREA_EJECUCION_OFICIAL) & _
                ",""configCpe"":" & TargetDiasFase(TAREA_CONFIG_CPE_OFICIAL) & _
                ",""routerCp"":" & TargetDiasFase(TAREA_CONFIG_ROUTER_OFICIAL) & _
-               ",""desinc"":" & TargetDiasFase(TAREA_DESINC_OFICIAL) & "}," & _
+               ",""desinc"":" & TargetDiasFase(TAREA_DESINC_OFICIAL) & _
+               ",""actBdd"":" & TargetDiasFase(TAREA_ACT_BDD_OFICIAL) & "}," & _
                """versionExcel"":" & JsonEsc(VERSION_LIBRO) & "," & _
                """fechaCorte"":" & JsonEsc(stamp) & "," & _
                """sourceName"":" & JsonEsc("En vivo · Excel + Nube") & "}," & _
@@ -16653,8 +17166,12 @@ Private Function ImportarDesdeFirebase(ByVal urlCloud As String, ByRef nImport A
                             End If
                             If obj.Exists("motivoEspera") Then wsBD.Cells(f, C_MOTIVO_ESPERA).Value = NormalizarMotivoEspera(JsonStr(obj, "motivoEspera"))
                             If obj.Exists("inicioProy") Then EscribirFechaJsonCelda wsBD.Cells(f, C_INI_PROY), JsonStr(obj, "inicioProy"), True
+                            If obj.Exists("statusProy") Then wsBD.Cells(f, C_STATUS_PROY).Value = UCase$(Trim$(JsonStr(obj, "statusProy")))
+                            If obj.Exists("fechaCierreIng") Then EscribirFechaJsonCelda wsBD.Cells(f, C_FECHA_CIERRE_ING), JsonStr(obj, "fechaCierreIng"), True
+                            If obj.Exists("mesCierreIng") Then wsBD.Cells(f, C_MES_CIERRE_ING).Value = Trim$(JsonStr(obj, "mesCierreIng"))
                             If obj.Exists("finProy") Then
-                                If UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "A" Then
+                                If UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "A" Or _
+                                   UCase$(Trim$(Txt(wsBD.Cells(f, C_ESTATUS_TAREA).Value))) = "D" Then
                                     wsBD.Cells(f, C_FIN_PROY).ClearContents
                                 Else
                                     EscribirFechaJsonCelda wsBD.Cells(f, C_FIN_PROY), JsonStr(obj, "finProy"), True
@@ -16665,6 +17182,7 @@ Private Function ImportarDesdeFirebase(ByVal urlCloud As String, ByRef nImport A
                             ElseIf obj.Exists("fechaCierre") Then
                                 EscribirFechaJsonCelda wsBD.Cells(f, C_RESOLUCION), JsonStr(obj, "fechaCierre"), False
                             End If
+                            If Not FilaAplicaATPBD(wsBD, f) Then wsBD.Cells(f, C_ATP).Value = "No"
                             If obj.Exists("diasEnEspera") Then
                                 vDEJson = ParseDiasEspera(JsonStr(obj, "diasEnEspera"))
                                 If IsEmpty(vDEJson) Then wsBD.Cells(f, C_DIAS_ESPERA).ClearContents Else wsBD.Cells(f, C_DIAS_ESPERA).Value = CLng(vDEJson)
@@ -17128,7 +17646,7 @@ Private Sub PrepararInicio(ByVal ws As Worksheet)
         "2. TARGET POR FASE VS TTM 15d: El Target (Config!Z2:Z6: Ejecucion=3d, Config CPE=3d, Analisis=2d, Router CP=2d, Desinc=2d) aplica ÚNICAMENTE a fases de ejecución (las preguntas NO afectan el Target). El TTM 15d conserva la estructura global de 15 días hábiles desde Inicio proyecto hasta Fin.", _
         "3. CONCILIACIÓN Y MANUALES: Filtre por Hoy (Día), Mes actual, Mes anterior, Año actual o Todo. Incluye 'Global por Mes' primero, ponderación Core + ATP (x2) + Manuales cobrables completadas ('Actividades Manuales') y separación de Abiertos (A).", _
         "4. AVANZAR FASE: Consolida todas las fases operativas no Core y preguntas cerradas (A arriba, C abajo; excluidas de Target, TTM 15d y Conciliación).", _
-        "5. DASHBOARD EJECUTIVO: Actividades Cerradas unificadas (Aprovisionados + Revisados + Cerrado en SIP+), Subactividades, Promedio Diario Hábil, % Cumplimiento, Días en Provisión vs E2E TTM 15d y Cartera Abierta viva por Fase/Servicio/Motivo Espera.", _
+        "5. DASHBOARD EJECUTIVO: Proyectos Cerrados unificados (Aprovisionados + Revisados + Cerrado en SIP+), Actividades, Promedio Diario Hábil, % Cumplimiento, Días en Provisión, Finalizados (Activ. Com.) vs Proy. Abierto y Cartera Abierta viva por Fase/Servicio/Motivo Espera (incl. STATUS E).", _
         "6. SINCRONIZACIÓN EXCEL <-> DASHBOARD WEB: Excel sincroniza con Firebase 90 s tras el último cambio o al guardar (Ctrl+G) si hubo ediciones. Use 'Sincronizar con Web' para forzar sincronización inmediata.", _
         "Importante: Únicamente 'ID' y 'Tarea' (azul marino) son no editables; todas las columnas con encabezado verde son editables y se guardan en BD_Proyectos.")
     For i = 0 To UBound(lineas)
