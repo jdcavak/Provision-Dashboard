@@ -602,9 +602,6 @@
       <button class="nav-tab" data-tab="cerrados" onclick="setTab('cerrados')">
         🔒 Casos Cerrados <span class="tab-badge" id="badgeCerrados">0</span>
       </button>
-      <button class="nav-tab" data-tab="target" onclick="setTab('target')">
-        🎯 Target <span class="tab-badge alert" id="badgeTarget">0</span>
-      </button>
       <button class="nav-tab coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
         🔔 Seguimientos <span class="tab-badge alert" id="badgeSeg">0</span>
       </button>
@@ -677,9 +674,9 @@
         </div>
       </div>
 
-      <!-- BLOQUE 1: ACTIVIDADES CERRADAS, SUBACTIVIDADES, TARGET (EJEC.) Y % GLOBAL DE PROYECTOS -->
+      <!-- BLOQUE 1: PROYECTOS CERRADOS, ACTIVIDADES Y TARGET (EJEC.) -->
       <div class="band-header">
-        <div class="band-title">Bloque 1 · Actividades Cerradas, Subactividades, Target (Ejec.) y % Global de Proyectos</div>
+        <div class="band-title">Bloque 1 · Proyectos Cerrados, Actividades, Target (Ejec.) y Finalización</div>
         <span class="chart-sub" id="lblBaseOperativa"></span>
       </div>
       <div class="kpi-grid" id="kpiBand1"></div>
@@ -703,40 +700,47 @@
         <div class="mobile-cards" id="mobileClientDaily"></div>
       </div>
 
-      <!-- GRÁFICAS EJECUTIVAS · BLOQUE CERRADAS -->
+      <!-- GRÁFICAS EJECUTIVAS · BLOQUE CERRADOS -->
       <div class="charts-grid">
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">01 · Producción por Especialista (Cerradas vs Subactividades)</span>
-            <span class="chart-sub" id="subChEsp">Cerradas (conteo) vs Subactividades (ponderadas + ATP + Manuales)</span>
+            <span class="chart-title">01 · Producción por Especialista (Proyectos Cerrados vs Actividades)</span>
+            <span class="chart-sub" id="subChEsp">Proyectos Cerrados, Actividades y <b style="color:#dc2626;">% Fuera Target</b> · clic para filtrar</span>
           </div>
           <div class="chart-box"><canvas id="chEspProd"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
             <span class="chart-title">02 · Producción Diaria Hábil y Promedio</span>
-            <span class="chart-sub" id="subChDia">Días hábiles y días con cierre</span>
+            <span class="chart-sub" id="subChDia">Días hábiles y días con cierre · clic para ver detalle del día</span>
           </div>
           <div class="chart-box"><canvas id="chDiario"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">03 · Control Target Mensual (Fases de Ejecución · En Target vs Fuera + % Efect.)</span>
-            <span class="chart-sub" id="subChTtmMes">Solo fases de ejecución (no incluye preguntas)</span>
+            <span class="chart-title">03 · Control Target Mensual (En Target vs Fuera Target + % Efect.)</span>
+            <span class="chart-sub" id="subChTtmMes">Solo fases de ejecución (sin preguntas) · clic para filtrar</span>
           </div>
           <div class="chart-box"><canvas id="chTtmMes"></canvas></div>
         </div>
         <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">04 · Días en Provisión vs. Global de Proyectos (d. háb.)</span>
-            <span class="chart-sub">Comparativa mensual en días hábiles: Días en Provisión (FECHA_INICIO → cierre) vs. Global Proy. (FECHA_REGISTRO → cierre)</span>
+            <span class="chart-title">04A · Días Hábiles Promedio en Provisión (Mensual)</span>
+            <span class="chart-sub">Promedio de días hábiles desde caída en Provisión hasta cierre · clic para filtrar mes</span>
           </div>
-          <div class="chart-box"><canvas id="chE2eMes"></canvas></div>
+          <div class="chart-box"><canvas id="chProvDiasMes"></canvas></div>
         </div>
-        <div class="chart-card full">
+        <div class="chart-card">
           <div class="chart-head">
-            <span class="chart-title">05 · Actividades Atendidas (Cerradas) por Servicio</span>
-            <span class="chart-sub" id="subChServ">Volumen cerrado del período</span>
+            <span class="chart-title">04B · Proyectos Finalizados (Activ. Com.) vs. Tareas Cerradas (Proy. Abierto)</span>
+            <span class="chart-sub">Comparativa mensual + % Finalizados (STATUS=C / FECHA_CIERRE_ING / MES_CIERRE_ING)</span>
+          </div>
+          <div class="chart-box"><canvas id="chCierreVsAreaMes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">05 · Proyectos Cerrados por Servicio</span>
+            <span class="chart-sub" id="subChServ">En Target vs Fuera Target · <b style="color:#dc2626;">% FT</b> · clic para filtrar</span>
           </div>
           <div class="chart-box"><canvas id="chServ"></canvas></div>
         </div>
@@ -746,7 +750,7 @@
       <div class="card">
         <div class="card-header">
           <span class="card-title">Indicadores Individuales por Especialista (Cumplimiento, Promedio Diario y Target)</span>
-          <span class="chart-sub">Cerradas unificadas, Subactividades, Promedio diario hábil, % Cumplimiento/Avance y Target por fase</span>
+          <span class="chart-sub">Proyectos Cerrados, Actividades, Promedio diario hábil, % Cumplimiento/Avance y Target por fase</span>
         </div>
         <div class="table-wrap">
           <table id="tblEsp"></table>
@@ -757,8 +761,8 @@
       <div class="card" id="cardResultadosMensuales">
         <div class="card-header">
           <div>
-            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y % Global de Proyectos</span>
-            <div class="chart-sub">Cerradas unificadas, Subactividades, Prom./d.háb., Target por fase de ejecución, % Global de Proyectos (FECHA_REGISTRO → Fin) y comparativa con Días en Provisión</div>
+            <span class="card-title">📈 Resultados Mensuales y Sumatoria Anual · Producción, Target (Ejec.) y Finalización</span>
+            <div class="chart-sub">Proyectos Cerrados, Actividades, Prom./d.háb., Target por fase de ejecución, Días en Provisión (d. háb.) y % Finalizados (Activ. Com.)</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-sm" onclick="setTab('conciliacion')">Ver detalle en Conciliación →</button>
@@ -894,10 +898,40 @@
         <button class="pill" data-sub="MON" onclick="setAbiertosSub('MON')">🔍 Monitoreo / Revisar <span class="cnt" id="cntAbMon">0</span></button>
         <button class="pill" data-sub="CPE" onclick="setAbiertosSub('CPE')">🛡️ Req. seg. CPE? <span class="cnt" id="cntAbCpe">0</span></button>
         <button class="pill" data-sub="CLI" onclick="setAbiertosSub('CLI')">⏸ En espera <span class="cnt" id="cntAbCli">0</span></button>
+        <button class="pill" data-sub="PEND_SIP" onclick="setAbiertosSub('PEND_SIP')">⏳ Pend. cierre SIP+ <span class="cnt" id="cntAbPendSip">0</span></button>
+      </div>
+
+      <!-- BLOQUE RESUMEN FUSIONADO DE CONCILIACIÓN EN CASOS ABIERTOS (V61) -->
+      <div class="grid-2" id="abResumenBloque" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Gráfica de Casos Abiertos por Fase</span>
+              <div class="chart-sub" id="abOpenChartSub">Todas las fases abiertas de Provisión · clic para filtrar tabla</div>
+            </div>
+          </div>
+          <div id="abOpenChartWrap" class="chart-wrap" style="height:280px;">
+            <canvas id="chartAbiertosFases"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Resumen de Casos Abiertos por Fase / Tarea</span>
+              <div class="chart-sub">Haz clic en cualquier fila para filtrar el detalle inferior (incl. STATUS=E y Pend. cierre SIP+)</div>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:280px;overflow:auto;"><table id="tblAbiertosResumen"></table></div>
+        </div>
+      </div>
+
+      <div class="notice hidden" id="abDrillBanner" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <span id="abDrillText"></span>
+        <button class="btn btn-sm" onclick="clearAbDrill()">✕ Quitar filtro de gráfica</button>
       </div>
 
       <div class="filter-bar">
-        <div class="filter-group" style="max-width:280px;flex:2 1 200px;">
+        <div class="filter-group" style="max-width:250px;flex:2 1 180px;">
           <label>Buscar proyecto / cliente / tarea</label>
           <input type="search" id="abSearch" class="input" placeholder="Ej. 792495, Pepsi, MPLS..." oninput="renderAbiertos()" />
         </div>
@@ -908,6 +942,14 @@
         <div class="filter-group">
           <label>Región</label>
           <select id="abReg" onchange="renderAbiertos()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Servicio</label>
+          <select id="abSrv" onchange="renderAbiertos()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Fase / Tarea</label>
+          <select id="abFase" onchange="renderAbiertos()"></select>
         </div>
         <div class="filter-group">
           <label>Target (Solo Ejecución)</label>
@@ -972,8 +1014,13 @@
         <button class="pill" data-sub="SIP" onclick="setCerradosSub('SIP')">🔒 Cerrado en SIP+ <span class="cnt" id="cntCerSip">0</span></button>
       </div>
 
+      <div class="notice hidden" id="cerDrillBanner" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <span id="cerDrillText"></span>
+        <button class="btn btn-sm" onclick="clearCerDrill()">✕ Quitar filtro de gráfica</button>
+      </div>
+
       <div class="filter-bar">
-        <div class="filter-group" style="max-width:280px;flex:2 1 200px;">
+        <div class="filter-group" style="max-width:250px;flex:2 1 180px;">
           <label>Buscar proyecto / cliente / tarea</label>
           <input type="search" id="cerSearch" class="input" placeholder="Ej. 792495, Pepsi, MPLS..." oninput="renderCerrados()" />
         </div>
@@ -984,6 +1031,18 @@
         <div class="filter-group">
           <label>Región</label>
           <select id="cerReg" onchange="renderCerrados()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Servicio</label>
+          <select id="cerSrv" onchange="renderCerrados()"></select>
+        </div>
+        <div class="filter-group">
+          <label>Estado Proy. SIP+</label>
+          <select id="cerCom" onchange="renderCerrados()">
+            <option value="">Todos</option>
+            <option value="FIN">Finalizado Activ. Com.</option>
+            <option value="AB">Tarea C / Proy. Abierto</option>
+          </select>
         </div>
         <div class="filter-group">
           <label>Target por fase</label>
@@ -1016,78 +1075,6 @@
           <table id="tblCerrados"></table>
         </div>
         <div class="mobile-cards" id="mobileCerrados"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2C: CONTROL TARGET Y FUERA DE TARGET (COORDINADOR & CLIENTE) ==================== -->
-    <section id="tab-target" class="view-panel">
-      <div class="subview-bar" id="targetPerBar" style="align-items:center;">
-        <button class="pill" data-tper="DIA" onclick="setTargetPer('DIA')">📅 Por Día</button>
-        <button class="pill" data-tper="SEM" onclick="setTargetPer('SEM')">📆 Semana actual</button>
-        <button class="pill active" data-tper="MES" onclick="setTargetPer('MES')">🗓️ Por Mes</button>
-        <button class="pill" data-tper="ANIO" onclick="setTargetPer('ANIO')">📊 Por Año</button>
-        <button class="pill" data-tper="TODO" onclick="setTargetPer('TODO')">🌐 Todo</button>
-        <div style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;">
-          <input type="date" id="tgtFecha" class="input hidden" style="width:auto;height:30px;padding:3px 8px;" onchange="renderTarget()" />
-          <input type="month" id="tgtMes" class="input" style="width:auto;height:30px;padding:3px 8px;" onchange="renderTarget()" />
-          <select id="tgtAnio" class="input hidden" style="width:auto;height:30px;padding:3px 10px;" onchange="renderTarget()"></select>
-        </div>
-      </div>
-
-      <div class="subview-bar" id="targetSubBar">
-        <button class="pill active" data-tsub="TODOS" onclick="setTargetSub('TODOS')">Todos Core <span class="cnt" id="tSubTodos">0</span></button>
-        <button class="pill" data-tsub="EN_SLA" onclick="setTargetSub('EN_SLA')">✅ En Target <span class="cnt" id="tSubEnSla">0</span></button>
-        <button class="pill" data-tsub="FUERA_TARGET" onclick="setTargetSub('FUERA_TARGET')">🔴 Fuera de Target <span class="cnt" id="tSubFuera">0</span></button>
-      </div>
-
-      <div class="kpi-grid-3" id="tgtKpiGrid" style="margin-bottom:14px;"></div>
-
-      <div class="filter-bar">
-        <div class="filter-group" style="max-width:240px;flex:2 1 180px;">
-          <label>Buscar proyecto / cliente / tarea</label>
-          <input type="search" id="tgtSearch" class="input" placeholder="Ej. 792495, Pepsi, MPLS..." oninput="renderTarget()" />
-        </div>
-        <div class="filter-group" style="max-width:150px;">
-          <label>Estado</label>
-          <select id="tgtEst" onchange="renderTarget()">
-            <option value="">Abiertas y Cerradas</option>
-            <option value="ABIERTAS">Solo Abiertas (A)</option>
-            <option value="CERRADAS">Solo Cerradas (C)</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Especialista</label>
-          <select id="tgtEnc" onchange="renderTarget()"></select>
-        </div>
-        <div class="filter-group">
-          <label>Servicio</label>
-          <select id="tgtSrv" onchange="renderTarget()"></select>
-        </div>
-        <div class="filter-group">
-          <label>Fase Core</label>
-          <select id="tgtFase" onchange="renderTarget()">
-            <option value="">Todas las fases Core</option>
-            <option value="Analisis Provision Acceso">Analisis Provision Acceso</option>
-            <option value="Ejecucion Provision">Ejecucion Provision</option>
-            <option value="Configura CPE">Configura CPE</option>
-            <option value="Configurar Router CP">Configurar Router CP</option>
-            <option value="Desinscorporacion de los Recursos Anteriores">Desincorporación Recursos (Reing.)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <span class="card-title" id="tgtTitle">Control Target por Fase (En Target vs. Fuera de Target)</span>
-            <div class="chart-sub" id="tgtSubtitle">Solo fases de ejecución Core (excluye preguntas y recursos externos en cerradas)</div>
-          </div>
-          <span class="chart-sub" id="tgtSummary"></span>
-        </div>
-        <div class="table-wrap desktop-table">
-          <table id="tblTarget"></table>
-        </div>
-        <div class="mobile-cards" id="mobileTarget"></div>
       </div>
     </section>
 
@@ -1233,23 +1220,18 @@
           <label>Valor Desinc.</label>
           <input type="number" step="0.25" min="0" id="wDesinc" class="input" value="1" onchange="onChangeConcWeight()" />
         </div>
-        <div class="filter-group" style="max-width:95px;">
-          <label>Valor ATP</label>
-          <input type="number" step="0.25" min="0" id="wAtp" class="input" value="2" onchange="onChangeConcWeight()" />
+        <div class="filter-group" style="max-width:110px;">
+          <label>Valor Act. BDD</label>
+          <input type="number" step="0.25" min="0" id="wActBdd" class="input" value="2" onchange="onChangeConcWeight()" />
         </div>
         <div class="filter-group" style="max-width:95px;">
           <label>Valor Manual</label>
           <input type="number" step="0.25" min="0" id="wManualOtra" class="input" value="1" onchange="onChangeConcWeight()" />
         </div>
-        <div style="display:flex;gap:8px;margin-left:auto;align-self:flex-end;">
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
+          <span class="badge b-cli" style="font-size:11px;padding:6px 10px;">ATP = 0 pts (monitoreo obligatorio)</span>
           <button class="btn btn-sm btn-success" onclick="exportConciliacionXlsx()">⬇ Exportar Conciliación (.xlsx)</button>
         </div>
-      </div>
-
-      <div class="subtab-bar" id="concSubBar" style="margin-bottom:14px;">
-        <button class="subtab-pill active" id="concPillAmbos" onclick="setConcVista('AMBOS')">Ver ambos</button>
-        <button class="subtab-pill" id="concPillCerrados" onclick="setConcVista('CERRADOS')">Solo Cerrados (Conciliación)</button>
-        <button class="subtab-pill" id="concPillAbiertos" onclick="setConcVista('ABIERTOS')">Solo Abiertos + Gráfica</button>
       </div>
 
       <div class="kpi-grid-4" id="concKpiGrid"></div>
@@ -1258,8 +1240,8 @@
         <div class="card" style="margin-bottom:14px;">
           <div class="card-header">
             <div>
-              <span class="card-title">0A. Global de Subactividades por Mes (MM/YYYY · Estatus C + Manuales)</span>
-              <div class="chart-sub">Vista global mensual primero · Cerradas, En Target vs Fuera Target, ATP, Manuales cobrables y Total Subactividades</div>
+              <span class="card-title">0A. Global de Actividades por Mes (MM/YYYY · Estatus C + Manuales)</span>
+              <div class="chart-sub">Vista global mensual primero · Proyectos Cerrados, En Target vs Fuera Target, ATP (monitoreo), Manuales cobrables y Total Actividades</div>
             </div>
           </div>
           <div class="table-wrap"><table id="tblConcMes"></table></div>
@@ -1270,7 +1252,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title" id="concResTitle">0B. Conciliación Provisión · Desglose</span>
-                <div class="chart-sub">Ponderación Core (Estatus C) + ATP por proyecto + Manuales cobrables</div>
+                <div class="chart-sub">Ponderación Core (Estatus C) + Manuales cobrables · clic en fila para filtrar detalle</div>
               </div>
             </div>
             <div class="table-wrap"><table id="tblConcResumen"></table></div>
@@ -1279,7 +1261,7 @@
             <div class="card-header">
               <div>
                 <span class="card-title">Recuento por Actividad</span>
-                <div class="chart-sub">Fases Core cerradas (C) + ATP + Manuales cobrables completadas</div>
+                <div class="chart-sub">Fases Core cerradas (En Target vs Fuera Target + <b style="color:#dc2626;">% FT</b>) · clic para filtrar detalle</div>
               </div>
             </div>
             <div id="concTasksChartWrap" class="chart-wrap" style="height:290px;">
@@ -1291,17 +1273,49 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <span class="card-title" id="concEspTitle">1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales</span>
-              <div class="chart-sub">5 fases Core en Estatus C + ATP + Manuales cobrables completadas</div>
+              <span class="card-title" id="concEspTitle">1. Conciliación por Especialista · Proyectos Cerrados (C) + Manuales</span>
+              <div class="chart-sub">6 fases Core en Estatus C + Manuales cobrables (ATP solo monitoreo) · clic en especialista para filtrar detalle</div>
             </div>
           </div>
           <div class="table-wrap"><table id="tblConcEsp"></table></div>
         </div>
 
         <div class="card" style="margin-top:14px;">
-          <div class="card-header">
-            <span class="card-title" id="concDetTitle">2. Detalle de Proyectos Cerrados Conciliables (Estatus C)</span>
-            <span class="chart-sub" id="concDetSub"></span>
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <span class="card-title" id="concDetTitle">2. Detalle de Proyectos Cerrados Conciliables (Estatus C)</span>
+              <div class="chart-sub" id="concDetSub"></div>
+            </div>
+          </div>
+          <div class="filter-bar" id="concDetFilterBar" style="margin:0 16px 12px;padding:10px 12px;background:var(--bg);border-radius:10px;">
+            <div class="filter-group" style="max-width:220px;">
+              <label>Tarea / Actividad</label>
+              <select id="cdTarea" onchange="onChangeConcDetFilter()"><option value="">Todas</option></select>
+            </div>
+            <div class="filter-group" style="max-width:200px;">
+              <label>Especialista</label>
+              <select id="cdEnc" onchange="onChangeConcDetFilter()"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-group" style="max-width:160px;">
+              <label>Target</label>
+              <select id="cdTgt" onchange="onChangeConcDetFilter()">
+                <option value="">Todos</option>
+                <option value="En Target">En Target</option>
+                <option value="Fuera Target">Fuera Target</option>
+                <option value="(en blanco)">(en blanco)</option>
+              </select>
+            </div>
+            <div class="filter-group" style="max-width:190px;">
+              <label>Estado Proy. SIP+</label>
+              <select id="cdCom" onchange="onChangeConcDetFilter()">
+                <option value="">Todos</option>
+                <option value="FIN">Finalizado Activ. Com.</option>
+                <option value="AB">Tarea C / Proy. Abierto</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;margin-left:auto;">
+              <button class="btn btn-sm" onclick="clearConcDetFilter()">Limpiar filtros detalle</button>
+            </div>
           </div>
           <div class="table-wrap"><table id="tblConcDetalle"></table></div>
         </div>
@@ -1320,43 +1334,6 @@
             <span class="chart-sub">Fases marcadas como "No cobrar en conciliación" (activas/completadas) descontadas de la conciliación</span>
           </div>
           <div class="table-wrap"><table id="tblConcDescuentos"></table></div>
-        </div>
-      </div>
-
-      <div id="concBloqueAbiertos" style="margin-top:18px;">
-        <div class="notice" style="margin-bottom:14px;">
-          <strong>Proyectos Abiertos (Estatus A · Separados de la Conciliación):</strong> no suman en la conciliación mensual. Se muestran con su gráfica comparativa por Target (En Target vs Fuera de Target según SLA de cada fase).
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <span class="card-title">Gráfica de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub" id="concOpenChartSub">5 fases Core + Requiere configurar CPE? (monitoreo) · En Target vs Fuera Target</div>
-              </div>
-            </div>
-            <div id="concOpenChartWrap" class="chart-wrap" style="height:340px;">
-              <canvas id="chartConcAbiertos"></canvas>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <span class="card-title">3. Resumen de Casos Abiertos por Fase (Estatus A)</span>
-                <div class="chart-sub">Solo 5 fases de ejecución Core (amarillo) + Requiere configurar CPE? (monitoreo)</div>
-              </div>
-            </div>
-            <div class="table-wrap"><table id="tblConcAbiertas"></table></div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:14px;">
-          <div class="card-header">
-            <span class="card-title" id="concDetAbTitle">4. Detalle de Proyectos Abiertos Core (Estatus A · Fuera de Conciliación)</span>
-            <span class="chart-sub" id="concDetAbSub"></span>
-          </div>
-          <div class="table-wrap"><table id="tblConcDetAbiertos"></table></div>
         </div>
       </div>
     </section>
@@ -1480,10 +1457,6 @@
     <button class="m-nav-btn" data-tab="cerrados" onclick="setTab('cerrados')">
       <span class="ico">🔒</span><span>Cerrados</span>
       <span class="m-nav-badge" id="mBadgeCerrados" style="background:#15803d;">0</span>
-    </button>
-    <button class="m-nav-btn" data-tab="target" onclick="setTab('target')">
-      <span class="ico">🎯</span><span>Target</span>
-      <span class="m-nav-badge" id="mBadgeTarget" style="background:#dc2626;">0</span>
     </button>
     <button class="m-nav-btn coord-only" data-tab="seguimientos" onclick="setTab('seguimientos')">
       <span class="ico">🔔</span><span>Seguim.</span>
@@ -1931,6 +1904,7 @@ const TAREA_EJECUCION_OFICIAL = 'Ejecucion Provision';
 const TAREA_CONFIG_CPE_OFICIAL = 'Configura CPE';
 const TAREA_CONFIG_ROUTER_OFICIAL = 'Configurar Router CP';
 const TAREA_DESINC_OFICIAL = 'Desinscorporacion de los Recursos Anteriores';
+const TAREA_ACT_BDD_OFICIAL = 'Actualizar BDD, Plantilla Flotante y Diagrama del Servicio';
 const TAREA_CPE_OFICIAL = 'Requiere configurar CPE?';
 const TAREA_ROUTER_CP_OFICIAL = 'Requiere configurar router CP?';
 const TAREA_PROV_OFICIAL = 'Requiere Provision?';
@@ -1942,6 +1916,7 @@ const DEFAULT_PHASE_TARGETS = {
   configCpe: 3,
   routerCp: 2,
   desinc: 2,
+  actBdd: 1,
   def: 2
 };
 
@@ -1985,15 +1960,24 @@ const STATE = {
   },
   abiertosSub: 'TODOS',
   abiertosPer: 'TODO',
+  abDrill: null,
   cerradosSub: 'TODOS',
   cerradosPer: 'MES',
-  targetPer: 'MES',
-  targetSub: 'TODOS',
+  cerDrill: null,
   planRangeMode: 'MES',
   avanzarSub: 'TODOS',
   concPeriodo: 'MES_ACT',
-  concVista: 'AMBOS',
-  concWeights: (() => { try { return JSON.parse(localStorage.getItem('prov_conc_weights_v48') || 'null'); } catch { return null; } })() || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, atp: 2, manualOtra: 1 },
+  concVista: 'CERRADOS',
+  concDetFilter: { tarea: '', enc: '', tgt: '', com: '', label: '' },
+  concWeights: (() => {
+    const defW = { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, actBdd: 2, atp: 0, manualOtra: 1 };
+    try {
+      const saved = JSON.parse(localStorage.getItem('prov_conc_weights_v61') || 'null');
+      return (saved && typeof saved === 'object') ? { ...defW, ...saved, atp: 0 } : defW;
+    } catch {
+      return defW;
+    }
+  })(),
   selectedAbKeys: new Set(),
   provTargetKeys: [],
   provSelectedType: 'NORMAL',
@@ -2347,12 +2331,49 @@ function esFaseDesincRedReing(tarea) {
          e === esqueleto('Desinscorporacion de Recursos de Red');
 }
 
+function esFaseActualizarBDD(tarea) {
+  const e = esqueleto(tarea);
+  return e === esqueleto('Actualizar BDD, Plantilla Flotante y Diagrama del Servicio') ||
+         e === esqueleto('Actualizar BDD, Plantilla Flotante y Diagrama');
+}
+
+const FECHA_CORTE_ESPERA_E = '2026-11-02';
+
+function esFaseChecklist(tarea) {
+  const s = sinAcentos(tarea);
+  return s.includes('levantamiento check list') || s.includes('levantamiento checklist');
+}
+
+function esProyectoCerradoComercial(r) {
+  if (!r) return false;
+  const st = String(r.statusProy || '').trim().toUpperCase();
+  if (st === 'C') return true;
+  if (parseISODate(String(r.fechaCierreIng || '').slice(0, 10))) return true;
+  if (String(r.mesCierreIng || '').trim()) return true;
+  return false;
+}
+
+function esEstatusEsperaSIP(est, stProy) {
+  const e = String(est || '').trim().toUpperCase();
+  const st = String(stProy || '').trim().toUpperCase();
+  return st === 'E' && (e === 'D' || e === 'A');
+}
+
+function esFaseProvisionEspera(tarea) {
+  return esFaseCoreProvision(tarea) ||
+         esFasePreguntaCore(tarea) ||
+         esFaseMonitoreo(tarea) ||
+         esFaseChecklist(tarea) ||
+         esFaseDesincRedReing(tarea);
+}
+
 function esFaseCoreProvision(tarea) {
   return esFaseAnalisisAcceso(tarea) ||
          esFaseEjecucionProvision(tarea) ||
          esFaseConfiguraCPE(tarea) ||
          esFaseConfigurarRouterCP(tarea) ||
-         esFaseDesincRecursos(tarea);
+         esFaseDesincRecursos(tarea) ||
+         esFaseActualizarBDD(tarea);
 }
 
 function esFaseMonitoreo(tarea) {
@@ -2427,12 +2448,12 @@ const ESQ_TIPOS_DESCARTE_V54 = [
   'Requiere configurar router CP', 'Requiere Actividad Planificada con Provision',
   'Actividad Coordinada con Campo', 'Actividad Replanificada Corte Programado',
   'Planificacion Provision Corte Programado', 'Actualiza BDD Corte programado',
-  'Requiere Corte programado', 'Actualizacion de Base de Datos', 'Diagrama del Servicio',
-  'Plantilla Flotante y Diagrama', 'Los Datos estan Completos', 'Requiere Monitoreo',
+  'Requiere Corte programado', 'Actualizacion de Base de Datos',
+  'Los Datos estan Completos', 'Requiere Monitoreo',
   'Provision Monitoreo', 'Monitoreado por Telefonica', 'Configurado Correctamente para su Monitoreo',
   'herramientas de Monitoreo', 'Desincorporacion cliente en BDU', 'Desincorporar datos en BDU',
   'Desincorporar ruta logica', 'Desincorporacion ruta', 'Migracion de Servicios',
-  'Resultado Satisfactorio Provision', 'Provision en Paralelo', 'Levantamiento check list',
+  'Resultado Satisfactorio Provision', 'Provision en Paralelo',
   'Desincorporacion de Recursos de Red'
 ].map(esqueleto);
 
@@ -2506,6 +2527,7 @@ function normalizarTareaOficial(tarea) {
   if (esFaseConfiguraCPE(tarea)) return TAREA_CONFIG_CPE_OFICIAL;
   if (esFaseConfigurarRouterCP(tarea)) return TAREA_CONFIG_ROUTER_OFICIAL;
   if (esFaseDesincRecursos(tarea)) return TAREA_DESINC_OFICIAL;
+  if (esFaseActualizarBDD(tarea)) return TAREA_ACT_BDD_OFICIAL;
   if (esFasePreguntaProvision(tarea)) return TAREA_PROV_OFICIAL;
   if (esFasePreguntaRouterCP(tarea)) return TAREA_ROUTER_CP_OFICIAL;
   if (esFasePreguntaCPE(tarea)) return TAREA_CPE_OFICIAL;
@@ -2579,6 +2601,7 @@ function getTargetDiasFase(tarea, tipo = '') {
     const tp = String(tipo || '').trim();
     return (!tp || esTipoReingenieria(tp)) ? numT(pt.desinc, 2) : 0;
   }
+  if (esFaseActualizarBDD(tarea)) return numT(pt.actBdd, 1);
   return 0;
 }
 
@@ -2650,6 +2673,7 @@ function valorTareaManualConciliacion(tarea) {
   if (esFaseConfiguraCPE(tarea)) return numW(w.configCpe, 3);
   if (esFaseConfigurarRouterCP(tarea)) return numW(w.routerCp, 1);
   if (esFaseDesincRecursos(tarea)) return numW(w.desinc, 1);
+  if (esFaseActualizarBDD(tarea)) return numW(w.actBdd, 2);
   if (esqueleto(tarea) === 'atp') return numW(w.atp, 2);
   return numW(w.manualOtra, 1);
 }
@@ -2781,21 +2805,70 @@ function normalizeRecordV46(raw) {
   rec.idSip = getIdSip(rec);
   rec.observaciones = String(rec.observaciones !== undefined ? rec.observaciones : (rec.obs || '')).trim();
   rec.planCert = String(rec.planCert !== undefined ? rec.planCert : (rec.certPlan || '')).trim();
+  rec.statusProy = String(rec.statusProy || '').trim().toUpperCase();
+  rec.fechaCierreIng = String(rec.fechaCierreIng || '').trim().slice(0, 10);
+  rec.mesCierreIng = String(rec.mesCierreIng || '').trim();
   const isManualRec = esCargaManual(rec);
   const est = String(rec.estatusTarea || '').trim().toUpperCase();
+  const esEspSipE = esEstatusEsperaSIP(est, rec.statusProy);
   if (isManualRec) {
     rec.tipoCierre = 'Carga manual';
-    rec.estatusTarea = 'C';
+    if (rec.bandeja === BAND.AVANZAR && !String(rec.finProy || '').trim() && !String(rec.finFase || rec.fechaCierre || '').trim()) {
+      rec.bandeja = BAND.EN_PROC;
+      rec.estatusTarea = 'A';
+      if (!String(rec.ingreso || '').trim()) rec.ingreso = todayISO();
+    } else if (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS || rec.bandeja === BAND.CERRADO_SIP) {
+      rec.estatusTarea = 'C';
+    } else if (esAbierta(rec)) {
+      rec.estatusTarea = esEspSipE && est === 'D' ? 'D' : 'A';
+    } else {
+      rec.estatusTarea = (est === 'A' || est === 'C' || est === 'D') ? est : 'C';
+    }
   } else if (est === 'A' || est === 'C') {
     rec.estatusTarea = est;
+  } else if (est === 'D' && (rec.statusProy === 'E' || rec.bandeja === BAND.ESPERA)) {
+    rec.estatusTarea = 'D';
   } else if (rec.bandeja === BAND.CERRADO_SIP) {
     rec.estatusTarea = 'C';
   } else if (esAbierta(rec) || rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS) {
-    rec.estatusTarea = 'A';
+    rec.estatusTarea = rec.bandeja === BAND.ESPERA && rec.statusProy === 'E' ? 'D' : 'A';
   } else {
     rec.estatusTarea = '';
   }
-  rec.finProy = rec.estatusTarea === 'A' ? '' : String(rec.finProy || '').trim();
+
+  // V61: STATUS=E (D/A) >= 2026-11-02 en fase de Provisión -> Casos Abiertos (En espera)
+  const fechaRefEsp = String(rec.inicioFase || rec.inicioProy || rec.ingreso || '').slice(0, 10);
+  if (!isManualRec && esEstatusEsperaSIP(rec.estatusTarea, rec.statusProy) &&
+      esFaseProvisionEspera(rec.tarea) && rec.bandeja !== BAND.RESUELTOS && rec.bandeja !== BAND.REVISADOS &&
+      rec.tipoCierre !== 'Avanzada manualmente' &&
+      (!fechaRefEsp || fechaRefEsp >= FECHA_CORTE_ESPERA_E)) {
+    rec.bandeja = BAND.ESPERA;
+    if (!String(rec.motivoEspera || '').trim()) rec.motivoEspera = 'Cliente';
+    rec.tipoCierre = 'En espera SIP+';
+  }
+
+  // V61: Cierre comercial automático SOLO para "Requiere configurar CPE?" (NUNCA para "Requiere Monitoreo?")
+  if (!isManualRec && esFasePreguntaCPE(rec.tarea) && rec.estatusTarea !== 'C' &&
+      !esCpeCotizadoSi(rec.cpe) && esProyectoCerradoComercial(rec) &&
+      (esAbierta(rec) || rec.bandeja === BAND.AVANZAR)) {
+    rec.estatusTarea = 'C';
+    rec.bandeja = BAND.AVANZAR;
+    rec.tipoCierre = 'Cierre comercial (Activación)';
+    rec.finProy = rec.fechaCierreIng || rec.finProy || todayISO();
+    rec.ultSeg = '';
+    rec.proxSeg = '';
+  }
+
+  // V61: Levantamiento check list abierto -> Casos Abiertos (En proceso) salvo Avanzada manualmente
+  if (!isManualRec && esFaseChecklist(rec.tarea) && rec.estatusTarea !== 'C' &&
+      rec.bandeja === BAND.AVANZAR && rec.tipoCierre !== 'Avanzada manualmente') {
+    rec.bandeja = (rec.diasEnEspera !== null && rec.diasEnEspera !== undefined) || esEstatusEsperaSIP(rec.estatusTarea, rec.statusProy)
+      ? BAND.ESPERA : BAND.EN_PROC;
+    rec.tipoCierre = 'Abierta';
+    rec.finProy = '';
+  }
+
+  rec.finProy = (rec.estatusTarea === 'A' || rec.estatusTarea === 'D') ? '' : String(rec.finProy || '').trim();
   rec.finFase = String(rec.finFase !== undefined ? rec.finFase : (rec.fechaCierre || '')).trim();
 
   const hasEnc = Boolean(String(rec.encargado || '').trim());
@@ -2860,7 +2933,8 @@ function normalizeRecordV46(raw) {
 function rescueMetaFields(dst, src, includePhaseDates = false) {
   if (!dst || !src) return;
   const fields = ['idSip', 'proyecto', 'servicio', 'cliente', 'tipo', 'region', 'encargado',
-                  'cpe', 'certOk', 'inicioProy', 'comentarios', 'observaciones', 'planCert', 'motivoEspera'];
+                  'cpe', 'certOk', 'inicioProy', 'comentarios', 'observaciones', 'planCert', 'motivoEspera',
+                  'statusProy', 'fechaCierreIng', 'mesCierreIng'];
   if (includePhaseDates) fields.push('inicioFase', 'finFase');
   fields.forEach(k => {
     if (!String(dst[k] || '').trim() && String(src[k] || '').trim()) {
@@ -2902,14 +2976,26 @@ function dedupOpenQuestionCore(records) {
     }
   });
 
-  // Migración V50/V53/V54: rescatar Desinc., Monitoreo abierto (A) y Requiere Provision? abierta (A) sin Ejecucion Provision.
+  // Migración V50/V53/V54/V60: rescatar Desinc., Actualizar BDD, Monitoreo abierto (A) y Requiere Provision? abierta (A) sin Ejecucion Provision.
   records.forEach(r => {
     if (!r || r.bandeja !== BAND.AVANZAR) return;
+    if (esFaseActualizarBDD(r.tarea)) {
+      if (r.estatusTarea === 'C') {
+        r.bandeja = BAND.CERRADO_SIP;
+        r.tipoCierre = 'Cerrado en SIP+';
+        return;
+      } else if (r.estatusTarea === 'A' && r.tipoCierre !== 'Avanzada manualmente') {
+        r.bandeja = (r.diasEnEspera !== null && r.diasEnEspera !== undefined) ? BAND.ESPERA : BAND.EN_PROC;
+        r.tipoCierre = 'Abierta';
+        r.finProy = '';
+        return;
+      }
+    }
     const pkPre = getProjectKey(r);
-    if (r.estatusTarea === 'A' && r.tipoCierre !== 'Avanzada manualmente' &&
-        (esFaseMonitoreo(r.tarea) || (esFasePreguntaProvision(r.tarea) && (!pkPre || !hasEjecSetPre.has(pkPre))))) {
-      r.bandeja = (r.diasEnEspera !== null && r.diasEnEspera !== undefined) ? BAND.ESPERA : BAND.EN_PROC;
-      r.tipoCierre = 'Abierta';
+    if ((r.estatusTarea === 'A' || r.estatusTarea === 'D') && r.tipoCierre !== 'Avanzada manualmente' &&
+        (esFaseMonitoreo(r.tarea) || esFaseChecklist(r.tarea) || (esFasePreguntaProvision(r.tarea) && (!pkPre || !hasEjecSetPre.has(pkPre))))) {
+      r.bandeja = ((r.diasEnEspera !== null && r.diasEnEspera !== undefined) || esEstatusEsperaSIP(r.estatusTarea, r.statusProy)) ? BAND.ESPERA : BAND.EN_PROC;
+      r.tipoCierre = esEstatusEsperaSIP(r.estatusTarea, r.statusProy) ? 'En espera SIP+' : 'Abierta';
       r.finProy = '';
       return;
     }
@@ -3277,12 +3363,12 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
     if (oldK) STATE.deletedRecordKeys.add(oldK);
   }
   STATE.deletedRecordKeys.delete(normClave(r.clave));
-  if (esFasePreguntaCore(tOld)) {
+    if (esFasePreguntaCore(tOld)) {
     r.estatusTarea = 'A';
     r.finProy = '';
     r.finFase = '';
     r.fechaCierre = '';
-    r.tipoCierre = 'Abierta';
+    r.tipoCierre = esCargaManual(r) ? 'Carga manual' : 'Abierta';
     if (!String(r.inicioFase || '').trim()) r.inicioFase = todayISO();
   }
   if (destBandeja) {
@@ -3707,7 +3793,8 @@ function loadDataset(payload) {
       ejecucion: Number(pt.ejecucion) >= 1 ? Number(pt.ejecucion) : DEFAULT_PHASE_TARGETS.ejecucion,
       configCpe: Number(pt.configCpe) >= 1 ? Number(pt.configCpe) : DEFAULT_PHASE_TARGETS.configCpe,
       routerCp: Number(pt.routerCp) >= 1 ? Number(pt.routerCp) : DEFAULT_PHASE_TARGETS.routerCp,
-      desinc: Number(pt.desinc) >= 1 ? Number(pt.desinc) : DEFAULT_PHASE_TARGETS.desinc
+      desinc: Number(pt.desinc) >= 1 ? Number(pt.desinc) : DEFAULT_PHASE_TARGETS.desinc,
+      actBdd: Number(pt.actBdd) >= 1 ? Number(pt.actBdd) : DEFAULT_PHASE_TARGETS.actBdd
     };
   } else {
     STATE.meta.phaseTargets = { ...DEFAULT_PHASE_TARGETS };
@@ -3720,6 +3807,7 @@ function loadDataset(payload) {
       configCpe: Number(w.configCpe) > 0 ? Number(w.configCpe) : (STATE.concWeights.configCpe || 3),
       routerCp: Number(w.routerCp) > 0 ? Number(w.routerCp) : (STATE.concWeights.routerCp || 1),
       desinc: (w.desinc !== undefined && w.desinc !== null && w.desinc !== '' && Number(w.desinc) >= 0) ? Number(w.desinc) : (STATE.concWeights.desinc !== undefined ? STATE.concWeights.desinc : 1),
+      actBdd: (w.actBdd !== undefined && w.actBdd !== null && w.actBdd !== '' && Number(w.actBdd) >= 0) ? Number(w.actBdd) : (STATE.concWeights.actBdd !== undefined ? STATE.concWeights.actBdd : 2),
       atp: (w.atp !== undefined && w.atp !== null && w.atp !== '' && Number(w.atp) >= 0) ? Number(w.atp) : (STATE.concWeights.atp !== undefined ? STATE.concWeights.atp : 2),
       manualOtra: (w.manualOtra !== undefined && w.manualOtra !== null && w.manualOtra !== '' && Number(w.manualOtra) >= 0) ? Number(w.manualOtra) : (STATE.concWeights.manualOtra !== undefined ? STATE.concWeights.manualOtra : 1)
     };
@@ -3775,14 +3863,17 @@ function populateFilterSelects() {
   fillSel('fServicio', srvs, 'Todos los servicios');
   fillSel('abEnc', esps, 'Todos');
   fillSel('abReg', regs, 'Todas');
+  fillSel('abSrv', srvs, 'Todos');
+  const abFasesSet = new Set();
+  STATE.records.forEach(r => { if (esAbierta(r) && r.tarea) abFasesSet.add(r.tarea); });
+  fillSel('abFase', abFasesSet, 'Todas');
   fillSel('cerEnc', esps, 'Todos');
   fillSel('cerReg', regs, 'Todas');
+  fillSel('cerSrv', srvs, 'Todos');
   fillSel('avzReg', regs, 'Todas');
   fillSel('segEnc', esps, 'Todos');
   fillSel('apEnc', esps, 'Todos');
   fillSel('asigEnc', esps, 'Todos');
-  fillSel('tgtEnc', esps, 'Todos');
-  fillSel('tgtSrv', srvs, 'Todos');
   fillSel('manAsig', esps, 'Todos');
   fillSel('mAsignado', esps, '— Sin asignar —');
   fillSel('manReg', regs, 'Todas');
@@ -3810,7 +3901,6 @@ function populateFilterSelects() {
   const tipoByPkSel = buildProyTipoMap(STATE.records);
   initPeriodControls(STATE.cerradosPer, 'cerFecha', 'cerMes', 'cerAnio', r => esCerrada(r, tipoByPkSel));
   initPeriodControls(STATE.abiertosPer, 'abFecha', 'abMes', 'abAnio', r => esAbierta(r));
-  initPeriodControls(STATE.targetPer, 'tgtFecha', 'tgtMes', 'tgtAnio', r => esCerrada(r, tipoByPkSel) || esAbierta(r));
 }
 
 function setTheme(theme) {
@@ -3840,12 +3930,12 @@ function setRoleMode(mode) {
   document.querySelectorAll('.client-only').forEach(el => {
     el.classList.toggle('hidden', mode !== 'client');
   });
-  ['wAnalisis', 'wEjecucion', 'wConfigCpe', 'wRouterCp', 'wDesinc', 'wAtp', 'wManualOtra'].forEach(id => {
+  ['wAnalisis', 'wEjecucion', 'wConfigCpe', 'wRouterCp', 'wDesinc', 'wActBdd', 'wManualOtra'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = (mode === 'client' || STATE.lockedClient);
   });
   if (mode === 'client') STATE.selectedAbKeys.clear();
-  if (mode === 'client' && !['resumen', 'asignadas', 'abiertos', 'cerrados', 'target', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
+  if (mode === 'client' && !['resumen', 'asignadas', 'abiertos', 'cerrados', 'aprovisionados', 'conciliacion'].includes(STATE.activeTab)) {
     setTab('resumen');
   } else {
     renderAll();
@@ -3864,7 +3954,6 @@ function setTab(tab) {
   if (tab === 'asignadas') renderAsignadasDelDia();
   if (tab === 'abiertos') renderAbiertos();
   if (tab === 'cerrados') renderCerrados();
-  if (tab === 'target') renderTarget();
   if (tab === 'seguimientos') renderSeguimientos();
   if (tab === 'aprovisionados') renderAprovisionados();
   if (tab === 'avanzar') renderAvanzar();
@@ -3978,8 +4067,9 @@ function getFilteredMetrics() {
   });
 
   let aprovHoy = 0, segHoy = 0, perTot = 0, perAprov = 0, perSeg = 0, perSip = 0, histProv = 0;
+  let perFinalizadosCom = 0, perProyAbiertosCom = 0;
   let cerrEnTgt = 0, cerrFuTgt = 0, perConcPts = 0, perAtpCnt = 0, perAtpPts = 0, perManCnt = 0, perManPts = 0, perDescCnt = 0, perDescPts = 0;
-  let abTot = 0, abEnTgt = 0, abRiesgo = 0, abFuTgt = 0, abSinFecha = 0, abFuTtm15 = 0, kEnProc = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
+  let abTot = 0, abEnTgt = 0, abRiesgo = 0, abFuTgt = 0, abSinFecha = 0, abFuTtm15 = 0, kEnProc = 0, kMonRev = 0, kEspCli = 0, kEspCpe = 0, kSoloAvz = 0;
   let provSumPer = 0, provCntPer = 0, perTtm15En = 0, perTtm15Fu = 0, perE2ESum = 0, perE2ECnt = 0;
   const motivosEspera = { 'Cliente': 0, 'TX': 0, 'Contratista': 0, 'FoA': 0, 'Lider GDP': 0 };
   const byEsp = new Map();
@@ -4004,7 +4094,7 @@ function getFilteredMetrics() {
 
   const ensureYM = ym => {
     if (!liveByYM.has(ym)) {
-      liveByYM.set(ym, { aprovNorm: 0, segCpe: 0, atSum: 0, atCnt: 0, e2eSum: 0, e2eCnt: 0, ttm15En: 0, ttm15Fu: 0, closedEn: 0, closedQuem: 0, concPts: 0 });
+      liveByYM.set(ym, { aprovNorm: 0, segCpe: 0, atSum: 0, atCnt: 0, e2eSum: 0, e2eCnt: 0, ttm15En: 0, ttm15Fu: 0, closedEn: 0, closedQuem: 0, concPts: 0, finCom: 0, abCom: 0 });
     }
     return liveByYM.get(ym);
   };
@@ -4023,18 +4113,70 @@ function getFilteredMetrics() {
 
   STATE.records.forEach(r => {
     if (!matchDim(r)) return;
-    if (!esRecursoProvisionOBlanco(r.encargado)) return;
+    const isProvRec = esRecursoProvisionOBlanco(r.encargado);
     const getEspObj = () => ensureEsp(r.encargado);
     const pKey = getProjectKey(r);
+
+    // V61: Cartera Abierta incluye TODAS las fases abiertas de Provisión (incl. STATUS=E, BDD, Monitoreo, Checklist, APA, Req. Prov.?)
+    if (esAbierta(r)) {
+      abTot++;
+      const srvAb = r.servicio || '(Sin servicio)';
+      byServAb.set(srvAb, (byServAb.get(srvAb) || 0) + 1);
+
+      const tNom = r.tarea || '(Sin tarea)';
+      if (!byAbFases.has(tNom)) byAbFases.set(tNom, { tarea: tNom, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0 });
+      const bF = byAbFases.get(tNom);
+
+      const isMonRevRow = (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) && esSoloRevisarYAvanzar(r);
+      if (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) {
+        if (isMonRevRow) {
+          kMonRev++;
+        } else {
+          kEnProc++;
+          if (isProvRec) (getEspObj() || (sinEspUsed = true, sinEspObj)).enProc++;
+        }
+      } else if (r.bandeja === BAND.ESPERA) {
+        kEspCli++;
+        const mot = normalizarMotivoEspera(r.motivoEspera);
+        motivosEspera[mot] = (motivosEspera[mot] || 0) + 1;
+        if (isProvRec) (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
+      } else if (r.bandeja === BAND.ESPERA_CPE) {
+        kEspCpe++;
+        if (isProvRec) (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
+      }
+
+      const sl = calcSlaRow(r);
+      if (r.bandeja === BAND.ESPERA) {
+        bF.enEsp++;
+      } else {
+        if (sl.status === 'FUERA_TARGET') {
+          bF.fuT++; abFuTgt++;
+        } else if (sl.status === 'SIN_FECHA' || sl.status === 'NA') {
+          bF.sinF++; abSinFecha++;
+        } else {
+          bF.enT++; abEnTgt++;
+          if (sl.status === 'RIESGO') abRiesgo++;
+        }
+        const t15 = calcTtm15Row(r);
+        if (t15.status === 'FUERA_TARGET') abFuTtm15++;
+      }
+      bF.tot++;
+    } else if (r.bandeja === BAND.AVANZAR) {
+      kSoloAvz++;
+    }
+
+    if (!isProvRec) return;
 
     if (esCerrada(r, tipoByPk)) {
       histProv++;
       const seg = esSegCPE(r);
+      const isFinCom = esProyectoCerradoComercial(r);
       const fcUnif = getFechaCierreUnificada(r);
       const ymd = String(fcUnif).slice(0, 10);
       const ym = ymd.slice(0, 7);
       const mBucket = ensureYM(ym);
       if (seg) mBucket.segCpe++; else mBucket.aprovNorm++;
+      if (isFinCom) mBucket.finCom++; else mBucket.abCom++;
 
       const dp = calcDiasProvision(r, provOriginMap);
       if (dp !== null) {
@@ -4056,12 +4198,19 @@ function getFilteredMetrics() {
       }
       if (matchPeriod(fcUnif)) {
         perTot++;
+        if (isFinCom) perFinalizadosCom++; else perProyAbiertosCom++;
         if (r.bandeja === BAND.CERRADO_SIP) perSip++;
         else if (seg) perSeg++;
         else perAprov++;
 
         const srv = r.servicio || '(Sin servicio)';
-        byServCerr.set(srv, (byServCerr.get(srv) || 0) + 1);
+        if (!byServCerr.has(srv)) byServCerr.set(srv, { srv, tot: 0, enT: 0, fuT: 0, sinE: 0 });
+        const scObj = byServCerr.get(srv);
+        scObj.tot++;
+        if (closedEnTgtFlag === true) scObj.enT++;
+        else if (closedEnTgtFlag === false) scObj.fuT++;
+        else scObj.sinE++;
+
         if (closedEnTgtFlag !== null) {
           if (closedEnTgtFlag) cerrEnTgt++; else cerrFuTgt++;
         }
@@ -4080,46 +4229,6 @@ function getFilteredMetrics() {
         if (!byDay.has(ymd)) byDay.set(ymd, { norm: 0, seg: 0 });
         if (seg) byDay.get(ymd).seg++; else byDay.get(ymd).norm++;
       }
-    } else if (esAbierta(r)) {
-      abTot++;
-      const srvAb = r.servicio || '(Sin servicio)';
-      byServAb.set(srvAb, (byServAb.get(srvAb) || 0) + 1);
-
-      const tNom = r.tarea || '(Sin tarea)';
-      if (!byAbFases.has(tNom)) byAbFases.set(tNom, { tarea: tNom, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0 });
-      const bF = byAbFases.get(tNom);
-
-      if (r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.EN_PROC) {
-        kEnProc++;
-        (getEspObj() || (sinEspUsed = true, sinEspObj)).enProc++;
-      } else if (r.bandeja === BAND.ESPERA) {
-        kEspCli++;
-        const mot = normalizarMotivoEspera(r.motivoEspera);
-        motivosEspera[mot] = (motivosEspera[mot] || 0) + 1;
-        (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
-      } else if (r.bandeja === BAND.ESPERA_CPE) {
-        kEspCpe++;
-        (getEspObj() || (sinEspUsed = true, sinEspObj)).enEspera++;
-      }
-
-      const sl = calcSlaRow(r);
-      if (r.bandeja === BAND.ESPERA) {
-        bF.enEsp++;
-      } else {
-        if (sl.status === 'FUERA_TARGET') {
-          bF.fuT++; abFuTgt++;
-        } else if (sl.status === 'SIN_FECHA' || sl.status === 'NA') {
-          bF.sinF++; abSinFecha++;
-        } else {
-          bF.enT++; abEnTgt++;
-          if (sl.status === 'RIESGO') abRiesgo++;
-        }
-        const t15 = calcTtm15Row(r);
-        if (t15.status === 'FUERA_TARGET') abFuTtm15++;
-      }
-      bF.tot++;
-    } else if (r.bandeja === BAND.AVANZAR) {
-      kSoloAvz++;
     }
 
     // Conciliación ponderada Core cerradas (C) + ATP único global usando la misma fecha unificada
@@ -4256,6 +4365,9 @@ function getFilteredMetrics() {
     const e2eAvgM = e2eCntM > 0 ? e2eSumM / e2eCntM : null;
     const provAvgM = provCntM > 0 ? provSumM / provCntM : null;
     const provShareM = (e2eAvgM !== null && e2eAvgM > 0 && provAvgM !== null) ? Math.min(1, provAvgM / e2eAvgM) : null;
+    const finComM = lv ? (lv.finCom || 0) : 0;
+    const abComM = lv ? (lv.abCom || 0) : 0;
+    const pctFinComM = (finComM + abComM) > 0 ? finComM / (finComM + abComM) : null;
     return {
       ym, year: ym.slice(0, 4),
       label: getMonthLabel(ym),
@@ -4271,7 +4383,8 @@ function getFilteredMetrics() {
       enEspera: enEsperaM,
       provSum: provSumM, provCnt: provCntM,
       provAvg: provAvgM,
-      provShare: provShareM
+      provShare: provShareM,
+      finCom: finComM, abCom: abComM, pctFinCom: pctFinComM
     };
   });
 
@@ -4303,7 +4416,8 @@ function getFilteredMetrics() {
 
   return {
     per, refYM, aprovHoy, segHoy, perTot, perAprov, perSeg, perSip, histProv,
-    perConcPts, perAtpCnt, perAtpPts, perManCnt, perManPts, perDescCnt, perDescPts,
+    perFinalizadosCom, perProyAbiertosCom,
+    perConcPts, perAtpCnt, perAtpPts: 0, perManCnt, perManPts, perDescCnt, perDescPts,
     cerrEnTgt, cerrFuTgt, efTgtCerr,
     perTtm15En, perTtm15Fu, efTtm15,
     e2eAvgPer: perE2ECnt > 0 ? perE2ESum / perE2ECnt : null, e2eCntPer: perE2ECnt,
@@ -4314,10 +4428,10 @@ function getFilteredMetrics() {
       ? Math.min(1, (provSumPer / provCntPer) / (perE2ESum / perE2ECnt))
       : null,
     abTot, abEnTgt, abRiesgo, abFuTgt, abSinFecha, abFuTtm15, abEsperaTot: kEspCli,
-    kEnProc, kEspCpe, kSoloAvz, motivosEspera,
+    kEnProc, kMonRev, kEspCpe, kSoloAvz, motivosEspera,
     diasHabMes, mesTotChart, ritmoMesChart,
     esps: espsList,
-    servsCerr: [...byServCerr.entries()].sort((a, b) => b[1] - a[1]),
+    servsCerr: [...byServCerr.values()].sort((a, b) => b.tot - a.tot),
     servsAb: [...byServAb.entries()].sort((a, b) => b[1] - a[1]),
     abFases: [...byAbFases.values()].sort((a, b) => b.tot - a.tot || a.tarea.localeCompare(b.tarea)),
     daily: { labels: dailyLabels, norm: dailyNorm, seg: dailySeg, avg: dailyAvg },
@@ -4331,7 +4445,6 @@ function renderAll() {
   if (STATE.activeTab === 'asignadas') renderAsignadasDelDia();
   if (STATE.activeTab === 'abiertos') renderAbiertos();
   if (STATE.activeTab === 'cerrados') renderCerrados();
-  if (STATE.activeTab === 'target') renderTarget();
   if (STATE.activeTab === 'seguimientos') renderSeguimientos();
   if (STATE.activeTab === 'aprovisionados') renderAprovisionados();
   if (STATE.activeTab === 'avanzar') renderAvanzar();
@@ -4348,11 +4461,6 @@ function updateBadges() {
   const avz = STATE.records.filter(r => r.bandeja === BAND.AVANZAR);
   const segs = getSeguimientosList('PEND', '', '');
   const asigDia = getAsignadasDelDiaRaw(aDiaHabilLaboralISO(STATE.asigDate) || todayBusinessISO());
-  const fueraTgtCore = STATE.records.filter(r => {
-    if (r.bandeja === BAND.AVANZAR) return false;
-    const okRec = esCerradaConciliable(r, tipoByPk) || (esAbierta(r) && indiceCoreConciliacionRec(r, tipoByPk) >= 0);
-    return okRec && calcSlaRow(r).status === 'FUERA_TARGET';
-  });
 
   document.getElementById('badgeAbiertos').textContent = abiertos.length;
   document.getElementById('mBadgeAbiertos').textContent = abiertos.length;
@@ -4362,13 +4470,6 @@ function updateBadges() {
   if (mCer) {
     mCer.textContent = cerrados.length;
     mCer.style.display = cerrados.length > 0 ? 'inline-block' : 'none';
-  }
-  const bTgt = document.getElementById('badgeTarget');
-  const mTgt = document.getElementById('mBadgeTarget');
-  if (bTgt) bTgt.textContent = fueraTgtCore.length;
-  if (mTgt) {
-    mTgt.textContent = fueraTgtCore.length;
-    mTgt.style.display = fueraTgtCore.length > 0 ? 'inline-block' : 'none';
   }
   document.getElementById('badgeSeg').textContent = segs.length;
   document.getElementById('mBadgeSeg').textContent = segs.length;
@@ -4415,38 +4516,35 @@ function renderResumen() {
   const perTag = m.per === 'MES_ACTUAL' ? 'Mes' : (m.per === 'HOY' ? 'Hoy' : (m.per === 'ANIO' ? 'Año' : 'Histórico'));
 
   document.getElementById('lblBaseOperativa').textContent =
-    `Período: ${perTag} (${getMonthLabel(m.refYM)}) · Total histórico cerradas: ${m.histProv}`;
+    `Período: ${perTag} (${getMonthLabel(m.refYM)}) · Total histórico proyectos cerrados: ${m.histProv}`;
 
-  // BLOQUE 1 KPIs: Actividades Cerradas, Conciliadas, Target por fase y Promedio Diario Hábil
+  // BLOQUE 1 KPIs: Proyectos Cerrados, Actividades, Target por fase y % Proyectos Finalizados
+  const pctFinCom = m.perTot > 0 ? m.perFinalizadosCom / m.perTot : null;
   const b1 = [
-    kpiHTML('01', `Actividades Cerradas (${perTag})`, m.perTot,
+    kpiHTML('01', `Proyectos Cerrados (${perTag})`, m.perTot,
       `${m.perAprov} Aprov. · ${m.perSeg} Seg. CPE · ${m.perSip} SIP+`, 'var(--navy)'),
-    kpiHTML('02', `Subactividades (${perTag})`, fmtN(m.perConcPts),
-      `Core + ATP (${m.perAtpCnt}) + Man. (${m.perManCnt})${m.perDescCnt > 0 ? ` − Desc. (${m.perDescCnt})` : ''}`, 'var(--blue)'),
-    kpiHTML('03', 'Cerradas En Target', m.cerrEnTgt,
+    kpiHTML('02', `Actividades (${perTag})`, fmtN(m.perConcPts),
+      `Core + Man. (${m.perManCnt})${m.perDescCnt > 0 ? ` − Desc. (${m.perDescCnt})` : ''} · ATP mon.: ${m.perAtpCnt}`, 'var(--blue)'),
+    kpiHTML('03', 'Cerrados En Target', m.cerrEnTgt,
       `Efectividad (fases ejec.): ${pct(m.efTgtCerr)}`, 'var(--emerald)'),
-    kpiHTML('04', 'Cerradas Fuera de Target', m.cerrFuTgt,
+    kpiHTML('04', 'Cerrados Fuera de Target', m.cerrFuTgt,
       `${(m.cerrEnTgt + m.cerrFuTgt) > 0 ? Math.round(m.cerrFuTgt / (m.cerrEnTgt + m.cerrFuTgt) * 100) + '% vencidas en ejecución' : '0 eval.'}`, m.cerrFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
     kpiHTML('05', 'Promedio Diario Hábil', m.promDiaPer.toFixed(1),
       `${m.perTot} cerr. en ${m.diasHabPer} d. háb.`, 'var(--navy)'),
-    kpiHTML('06', '% Global de Proyectos', pct(m.efTtm15),
-      (m.e2eAvgPer !== null || m.provAvg !== null)
-        ? (m.e2eAvgPer !== null && m.provAvg !== null
-            ? `Global: ${m.e2eAvgPer.toFixed(1)}d · Prov.: ${m.provAvg.toFixed(1)}d (${m.provSharePer !== null ? (m.provSharePer * 100).toFixed(1) + '%' : '—'})`
-            : `Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'} vs. Días Prov.: ${m.provAvg !== null ? m.provAvg.toFixed(1)+'d' : '—'}`)
-        : `FECHA_REGISTRO → Fin proyecto (≤15d)`, 'var(--steel)')
+    kpiHTML('06', '% Proyectos Finalizados', pct(pctFinCom),
+      `${m.perFinalizadosCom} Activ. Com. · ${m.perProyAbiertosCom} Proy. Abierto`, pctFinCom !== null && pctFinCom >= 0.6 ? 'var(--emerald)' : 'var(--steel)')
   ];
   document.getElementById('kpiBand1').innerHTML = b1.join('');
 
-  // BLOQUE 2 KPIs: Cartera Abierta Actual (viva y 100% cuadrada)
+  // BLOQUE 2 KPIs: Cartera Abierta Actual (incluye STATUS=E y separa Monitoreo / Revisar)
   const mot = m.motivosEspera || {};
   const b2 = [
-    kpiHTML('07', 'Total Abiertas (Vivo)', m.abTot,
-      `En proc.: ${m.kEnProc} · CPE?: ${m.kEspCpe} · Espera: ${m.abEsperaTot}`, 'var(--navy)'),
-    kpiHTML('08', 'Abiertas En Target', m.abEnTgt,
+    kpiHTML('07', 'Total Abiertos (Vivo)', m.abTot,
+      `Proc:${m.kEnProc} · Mon:${m.kMonRev} · CPE?:${m.kEspCpe} · Esp:${m.abEsperaTot}`, 'var(--navy)'),
+    kpiHTML('08', 'Abiertos En Target', m.abEnTgt,
       `Últ. día: ${m.abRiesgo} · No apl./Sin f.: ${m.abSinFecha}`, 'var(--emerald)'),
-    kpiHTML('09', 'Abiertas Fuera de Target', m.abFuTgt,
-      `Vencidas ejecución · TTM 15d fuera: ${m.abFuTtm15}`, m.abFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
+    kpiHTML('09', 'Abiertos Fuera de Target', m.abFuTgt,
+      `Vencidas ejecución (sin preguntas)`, m.abFuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)'),
     kpiHTML('10', 'Proyectos en Espera', m.abEsperaTot,
       `Cli:${mot['Cliente']||0} · TX:${mot['TX']||0} · Contr:${mot['Contratista']||0} · FoA:${mot['FoA']||0} · GDP:${mot['Lider GDP']||0}`, 'var(--muted)')
   ];
@@ -4462,6 +4560,140 @@ function renderResumen() {
   renderResumenCharts();
   renderClientDailyResumenCard();
   renderResumenTables(m);
+}
+
+// Plugin inline ligero para dibujar etiquetas rojas "% FT" (Fuera de Target) sobre barras
+const fueraTargetPctPlugin = {
+  id: 'fueraTargetPct',
+  afterDatasetsDraw(chart) {
+    const labels = chart.options?.plugins?.fueraTargetPct?.labels;
+    if (!Array.isArray(labels) || !labels.length) return;
+    const isHoriz = chart.options?.indexAxis === 'y';
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = '700 10px Segoe UI, sans-serif';
+    ctx.fillStyle = '#dc2626';
+    const nItems = labels.length;
+    for (let i = 0; i < nItems; i++) {
+      const txt = labels[i];
+      if (!txt) continue;
+      let maxPos = null, anchor = null;
+      chart.data.datasets.forEach((ds, di) => {
+        if (ds.type === 'line') return;
+        const meta = chart.getDatasetMeta(di);
+        const el = meta?.data?.[i];
+        if (!el) return;
+        if (isHoriz) {
+          if (maxPos === null || el.x > maxPos) { maxPos = el.x; anchor = { x: el.x, y: el.y }; }
+        } else {
+          if (maxPos === null || el.y < maxPos) { maxPos = el.y; anchor = { x: el.x, y: el.y }; }
+        }
+      });
+      if (!anchor) continue;
+      if (isHoriz) {
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, Math.min(anchor.x + 6, chart.chartArea.right - 2), anchor.y);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(txt, anchor.x, Math.max(anchor.y - 4, chart.chartArea.top + 10));
+      }
+    }
+    ctx.restore();
+  }
+};
+if (typeof Chart !== 'undefined' && Chart.register) {
+  try { Chart.register(fueraTargetPctPlugin); } catch {}
+}
+
+function drillToCerrados(opts = {}) {
+  STATE.cerDrill = opts.label ? { ...opts } : null;
+  if (opts.ym) {
+    STATE.cerradosPer = 'MES';
+    const mEl = document.getElementById('cerMes');
+    if (mEl) mEl.value = opts.ym;
+  } else if (opts.day) {
+    STATE.cerradosPer = 'DIA';
+    const dEl = document.getElementById('cerFecha');
+    if (dEl) dEl.value = opts.day;
+  } else {
+    const fPer = document.getElementById('fPeriodo')?.value || 'MES_ACTUAL';
+    if (fPer === 'TODO') STATE.cerradosPer = 'TODO';
+    else if (fPer === 'ANIO') STATE.cerradosPer = 'ANIO';
+    else if (fPer === 'HOY') STATE.cerradosPer = 'DIA';
+    else STATE.cerradosPer = 'MES';
+  }
+  STATE.cerradosSub = opts.sub || 'TODOS';
+  const encEl = document.getElementById('cerEnc'); if (encEl) encEl.value = opts.enc || '';
+  const srvEl = document.getElementById('cerSrv'); if (srvEl) srvEl.value = opts.srv || '';
+  const slaEl = document.getElementById('cerSla'); if (slaEl) slaEl.value = opts.tgt || '';
+  const comEl = document.getElementById('cerCom'); if (comEl) comEl.value = opts.com || '';
+  const estEl = document.getElementById('cerEst'); if (estEl) estEl.value = '';
+  const qEl = document.getElementById('cerSearch'); if (qEl) qEl.value = '';
+  setTab('cerrados');
+  setTimeout(() => document.getElementById('tblCerrados')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
+function clearCerDrill() {
+  STATE.cerDrill = null;
+  ['cerEnc', 'cerSrv', 'cerSla', 'cerCom', 'cerEst', 'cerReg', 'cerSearch'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  renderCerrados();
+}
+
+function drillToAbiertos(opts = {}) {
+  STATE.abDrill = opts.label ? { ...opts } : null;
+  STATE.abiertosPer = 'TODO';
+  STATE.abiertosSub = opts.sub || 'TODOS';
+  document.querySelectorAll('#abiertosSubBar .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.sub === STATE.abiertosSub);
+  });
+  const encEl = document.getElementById('abEnc'); if (encEl) encEl.value = opts.enc || '';
+  const srvEl = document.getElementById('abSrv'); if (srvEl) srvEl.value = opts.srv || '';
+  const faseEl = document.getElementById('abFase'); if (faseEl) faseEl.value = opts.fase || '';
+  const slaEl = document.getElementById('abSla'); if (slaEl) slaEl.value = opts.tgt || '';
+  const qEl = document.getElementById('abSearch'); if (qEl) qEl.value = opts.mot || '';
+  setTab('abiertos');
+  setTimeout(() => document.getElementById('tblAbiertos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
+function clearAbDrill() {
+  STATE.abDrill = null;
+  ['abEnc', 'abSrv', 'abFase', 'abSla', 'abReg', 'abSearch'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  setAbiertosSub('TODOS');
+}
+
+function drillToConciliacionDetalle(opts = {}) {
+  STATE.concDetFilter = {
+    tarea: opts.tarea || '',
+    enc: opts.enc || '',
+    tgt: opts.tgt || '',
+    com: opts.com || '',
+    label: opts.label || ''
+  };
+  if (STATE.activeTab !== 'conciliacion') setTab('conciliacion');
+  else renderConciliacion();
+  setTimeout(() => document.getElementById('concDetFilterBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
+function onChangeConcDetFilter() {
+  STATE.concDetFilter = {
+    tarea: document.getElementById('cdTarea')?.value || '',
+    enc: document.getElementById('cdEnc')?.value || '',
+    tgt: document.getElementById('cdTgt')?.value || '',
+    com: document.getElementById('cdCom')?.value || '',
+    label: ''
+  };
+  renderConciliacion();
+}
+
+function clearConcDetFilter() {
+  STATE.concDetFilter = { tarea: '', enc: '', tgt: '', com: '', label: '' };
+  renderConciliacion();
 }
 
 function renderResumenCharts() {
@@ -4485,13 +4717,18 @@ function renderResumenCharts() {
     STATE.charts[id] = new Chart(ctx, cfg);
   };
 
-  const baseOpts = (stacked = false, horizontal = false) => ({
+  const baseOpts = (stacked = false, horizontal = false, onClickFn = null, ftLabels = null) => ({
     responsive: true,
     maintainAspectRatio: false,
     indexAxis: horizontal ? 'y' : 'x',
+    onHover: (evt, els) => {
+      if (onClickFn && evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
+    },
+    onClick: onClickFn || undefined,
     plugins: {
       legend: { position: 'top', labels: { color: txtClr, boxWidth: 12, font: { size: 11, weight: '600' } } },
-      tooltip: { mode: 'index', intersect: false }
+      tooltip: { mode: 'index', intersect: false },
+      fueraTargetPct: ftLabels ? { labels: ftLabels } : { labels: [] }
     },
     scales: {
       x: { stacked, ticks: { color: txtClr, font: { size: 11 } }, grid: { color: horizontal ? gridClr : 'transparent' } },
@@ -4499,17 +4736,31 @@ function renderResumenCharts() {
     }
   });
 
-  // 01. Producción por Especialista (Cerradas vs Conciliadas)
+  // 01. Producción por Especialista (Proyectos Cerrados vs Actividades + % Fuera Target rojo)
+  const espFtLabels = m.esps.map(e => {
+    const ev = e.slaIn + e.slaOut;
+    return ev > 0 && e.slaOut > 0 ? `${Math.round(e.slaOut / ev * 100)}% FT` : '';
+  });
+  const espOpts = baseOpts(false, true, (evt, els) => {
+    if (!els.length) return;
+    const eObj = m.esps[els[0].index];
+    if (!eObj) return;
+    const dsIdx = els[0].datasetIndex;
+    const encFilter = eObj.name.startsWith('(') ? '' : eObj.name;
+    drillToCerrados({ enc: encFilter, tgt: dsIdx === 2 ? 'FUERA_TARGET' : '', label: `Especialista: ${eObj.name}${dsIdx === 2 ? ' · Fuera Target' : ''}` });
+  }, espFtLabels);
+  espOpts.layout = { padding: { right: 48 } };
   makeChart('chEspProd', {
     type: 'bar',
     data: {
       labels: m.esps.map(e => e.name),
       datasets: [
-        { label: 'Cerradas (Conteo)', data: m.esps.map(e => e.cerr), backgroundColor: navy, borderRadius: 4 },
-        { label: 'Subactividades', data: m.esps.map(e => Number(e.concPts.toFixed(2))), backgroundColor: steel, borderRadius: 4 }
+        { label: 'Proyectos Cerrados', data: m.esps.map(e => e.cerr), backgroundColor: navy, borderRadius: 4 },
+        { label: 'Actividades', data: m.esps.map(e => Number(e.concPts.toFixed(2))), backgroundColor: steel, borderRadius: 4 },
+        { label: 'Fuera Target', data: m.esps.map(e => e.slaOut), backgroundColor: crimson, borderRadius: 4 }
       ]
     },
-    options: baseOpts(false, true)
+    options: espOpts
   });
 
   // 02. Producción Diaria Hábil + Promedio
@@ -4523,14 +4774,33 @@ function renderResumenCharts() {
         { label: 'Promedio hábil', data: m.daily.avg, type: 'line', borderColor: amber, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false }
       ]
     },
-    options: baseOpts(true, false)
+    options: baseOpts(true, false, (evt, els) => {
+      if (!els.length) return;
+      const lbl = m.daily.labels[els[0].index];
+      if (!lbl || !lbl.includes('/')) return;
+      const [dd, mm] = lbl.split('/');
+      const yy = m.refYM.slice(0, 4);
+      const dsIdx = els[0].datasetIndex;
+      drillToCerrados({ day: `${yy}-${mm}-${dd}`, sub: dsIdx === 1 ? 'CPE' : (dsIdx === 0 ? 'PROV' : 'TODOS'), label: `Día: ${dd}/${mm}/${yy}` });
+    })
   });
 
   const ms12 = (m.monthlySeries || []).slice(-12);
   const msLabels = ms12.map(x => x.shortLabel);
 
-  // 03. Control Target Mensual REAL (Cerradas En Target vs Fuera de Target + % Efect.)
-  const ttmMesOpts = baseOpts(false, false);
+  // 03. Control Target Mensual REAL (Cerrados En Target vs Fuera Target + % Efect. + % FT rojo)
+  const ttmFtLabels = ms12.map(x => {
+    const ev = x.enTarget + x.fueraTarget;
+    return ev > 0 && x.fueraTarget > 0 ? `${Math.round(x.fueraTarget / ev * 100)}% FT` : '';
+  });
+  const ttmMesOpts = baseOpts(false, false, (evt, els) => {
+    if (!els.length) return;
+    const ms = ms12[els[0].index];
+    if (!ms) return;
+    const dsIdx = els[0].datasetIndex;
+    drillToCerrados({ ym: ms.ym, tgt: dsIdx === 1 ? 'FUERA_TARGET' : (dsIdx === 0 ? 'EN_SLA' : ''), label: `${ms.label}${dsIdx === 1 ? ' · Fuera Target' : (dsIdx === 0 ? ' · En Target' : '')}` });
+  }, ttmFtLabels);
+  ttmMesOpts.layout = { padding: { top: 18 } };
   ttmMesOpts.scales.y1 = {
     position: 'right',
     min: 0,
@@ -4543,81 +4813,142 @@ function renderResumenCharts() {
     data: {
       labels: msLabels,
       datasets: [
-        { label: 'Cerradas En Target', data: ms12.map(x => x.enTarget), backgroundColor: emerald, borderRadius: 4, yAxisID: 'y' },
-        { label: 'Cerradas Fuera Target', data: ms12.map(x => x.fueraTarget), backgroundColor: crimson, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Cerrados En Target', data: ms12.map(x => x.enTarget), backgroundColor: emerald, borderRadius: 4, yAxisID: 'y' },
+        { label: 'Cerrados Fuera Target', data: ms12.map(x => x.fueraTarget), backgroundColor: crimson, borderRadius: 4, yAxisID: 'y' },
         { label: '% Efectividad Target', data: ms12.map(x => x.efTgt !== null ? Number((x.efTgt * 100).toFixed(1)) : null), type: 'line', borderColor: amber, backgroundColor: amber, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
       ]
     },
     options: ttmMesOpts
   });
 
-  // 04. Días en Provisión vs. Global de Proyectos (solo en días hábiles)
-  const provOpts = baseOpts(false, false);
-  provOpts.scales.y.beginAtZero = true;
+  // 04A. Días Hábiles Promedio en Provisión (Mensual · Independiente)
+  const provOpts = baseOpts(false, false, (evt, els) => {
+    if (!els.length) return;
+    const ms = ms12[els[0].index];
+    if (ms) drillToCerrados({ ym: ms.ym, label: `Días en Provisión · ${ms.label}` });
+  });
+  provOpts.plugins.legend.display = false;
   provOpts.scales.y.ticks.precision = 1;
   provOpts.scales.y.ticks.callback = v => `${v}d`;
   provOpts.plugins.tooltip = {
-    callbacks: {
-      label: ctx => {
-        const val = ctx.parsed.y;
-        if (val === null || val === undefined) return `${ctx.dataset.label}: —`;
-        return `${ctx.dataset.label}: ${Number(val).toFixed(1)} d. háb.`;
-      }
-    }
+    callbacks: { label: ctx => `${Number(ctx.parsed.y || 0).toFixed(1)} d. háb.` }
   };
-  makeChart('chE2eMes', {
+  makeChart('chProvDiasMes', {
     type: 'bar',
     data: {
       labels: msLabels,
       datasets: [
-        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 4, yAxisID: 'y' },
-        { label: 'Global Proy. (FECHA_REGISTRO → Fin · d.h.)', data: ms12.map(x => x.e2eAvg !== null ? Number(x.e2eAvg.toFixed(1)) : 0), backgroundColor: navy, borderRadius: 4, yAxisID: 'y' }
+        { label: 'Días en Provisión (d. háb.)', data: ms12.map(x => x.provAvg !== null ? Number(x.provAvg.toFixed(1)) : 0), backgroundColor: steel, borderRadius: 5 }
       ]
     },
     options: provOpts
   });
 
-  // 05. Actividades Atendidas (Cerradas) por Servicio
-  const srvOpts = baseOpts(false, true);
-  srvOpts.plugins.legend.display = false;
+  // 04B. Proyectos Finalizados (Activ. Com.) vs. Tareas Cerradas (Proy. Abierto) + % Finalizados
+  const commOpts = baseOpts(true, false, (evt, els) => {
+    if (!els.length) return;
+    const ms = ms12[els[0].index];
+    if (!ms) return;
+    const dsIdx = els[0].datasetIndex;
+    drillToCerrados({ ym: ms.ym, com: dsIdx === 0 ? 'FIN' : (dsIdx === 1 ? 'AB' : ''), label: `${ms.label}${dsIdx === 0 ? ' · Finalizados Activ. Com.' : (dsIdx === 1 ? ' · Proy. Abierto' : '')}` });
+  });
+  commOpts.scales.y1 = {
+    position: 'right',
+    min: 0,
+    max: 100,
+    ticks: { color: navy, callback: v => `${v}%`, font: { size: 11 } },
+    grid: { drawOnChartArea: false }
+  };
+  makeChart('chCierreVsAreaMes', {
+    type: 'bar',
+    data: {
+      labels: msLabels,
+      datasets: [
+        { label: 'Finalizados (Activ. Com.)', data: ms12.map(x => x.finCom || 0), backgroundColor: emerald, borderRadius: 4, stack: 'c1', yAxisID: 'y' },
+        { label: 'Tarea C / Proy. Abierto', data: ms12.map(x => x.abCom || 0), backgroundColor: amber, borderRadius: 4, stack: 'c1', yAxisID: 'y' },
+        { label: '% Finalizados vs Realizadas', data: ms12.map(x => x.pctFinCom !== null ? Number((x.pctFinCom * 100).toFixed(1)) : null), type: 'line', borderColor: navy, backgroundColor: navy, borderWidth: 2.5, pointRadius: 4, spanGaps: true, yAxisID: 'y1' }
+      ]
+    },
+    options: commOpts
+  });
+
+  // 05. Proyectos Cerrados por Servicio (Apilado En Target / Fuera Target / Sin eval. + % FT rojo)
+  const srvArr = m.servsCerr.length ? m.servsCerr : [{ srv: '(Sin cierres)', tot: 0, enT: 0, fuT: 0, sinE: 0 }];
+  const srvFtLabels = srvArr.map(s => {
+    const ev = s.enT + s.fuT;
+    return ev > 0 && s.fuT > 0 ? `${Math.round(s.fuT / ev * 100)}% FT` : '';
+  });
+  const srvOpts = baseOpts(true, true, (evt, els) => {
+    if (!els.length) return;
+    const sObj = srvArr[els[0].index];
+    if (!sObj || sObj.srv === '(Sin cierres)') return;
+    const dsIdx = els[0].datasetIndex;
+    drillToCerrados({ srv: sObj.srv, tgt: dsIdx === 1 ? 'FUERA_TARGET' : (dsIdx === 0 ? 'EN_SLA' : ''), label: `Servicio: ${sObj.srv}${dsIdx === 1 ? ' · Fuera Target' : (dsIdx === 0 ? ' · En Target' : '')}` });
+  }, srvFtLabels);
+  srvOpts.layout = { padding: { right: 48 } };
   makeChart('chServ', {
     type: 'bar',
     data: {
-      labels: m.servsCerr.length ? m.servsCerr.map(s => s[0]) : ['(Sin cierres)'],
-      datasets: [{ label: 'Cerradas', data: m.servsCerr.length ? m.servsCerr.map(s => s[1]) : [0], backgroundColor: navy, borderRadius: 5 }]
+      labels: srvArr.map(s => s.srv),
+      datasets: [
+        { label: 'En Target', data: srvArr.map(s => s.enT), backgroundColor: emerald, borderRadius: 3 },
+        { label: 'Fuera Target', data: srvArr.map(s => s.fuT), backgroundColor: crimson, borderRadius: 3 },
+        { label: 'Sin eval. Target', data: srvArr.map(s => s.sinE), backgroundColor: slate, borderRadius: 3 }
+      ]
     },
     options: srvOpts
   });
 
-  // 06. Cartera Abierta por Fase / Tarea (con En Espera separado de En Target)
+  // 06. Cartera Abierta por Fase / Tarea (TODAS las fases de Provisión)
+  const abFasesArr = m.abFases.length ? m.abFases : [{ tarea: '(Sin abiertas)', enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0 }];
   makeChart('chAbFases', {
     type: 'bar',
     data: {
-      labels: m.abFases.length ? m.abFases.map(o => o.tarea) : ['(Sin abiertas)'],
+      labels: abFasesArr.map(o => o.tarea),
       datasets: [
-        { label: 'En Target', data: m.abFases.length ? m.abFases.map(o => o.enT) : [0], backgroundColor: emerald, borderRadius: 4 },
-        { label: 'Fuera de Target', data: m.abFases.length ? m.abFases.map(o => o.fuT) : [0], backgroundColor: crimson, borderRadius: 4 },
-        { label: 'En Espera', data: m.abFases.length ? m.abFases.map(o => o.enEsp) : [0], backgroundColor: waitClr, borderRadius: 4 },
-        { label: 'No aplica / Sin fecha', data: m.abFases.length ? m.abFases.map(o => o.sinF) : [0], backgroundColor: slate, borderRadius: 4 }
+        { label: 'En Target', data: abFasesArr.map(o => o.enT), backgroundColor: emerald, borderRadius: 4 },
+        { label: 'Fuera de Target', data: abFasesArr.map(o => o.fuT), backgroundColor: crimson, borderRadius: 4 },
+        { label: 'En Espera', data: abFasesArr.map(o => o.enEsp), backgroundColor: waitClr, borderRadius: 4 },
+        { label: 'No aplica / Sin fecha', data: abFasesArr.map(o => o.sinF), backgroundColor: slate, borderRadius: 4 }
       ]
     },
-    options: baseOpts(true, true)
+    options: baseOpts(true, true, (evt, els) => {
+      if (!els.length) return;
+      const o = abFasesArr[els[0].index];
+      if (!o || o.tarea === '(Sin abiertas)') return;
+      const dsIdx = els[0].datasetIndex;
+      drillToAbiertos({
+        fase: o.tarea,
+        sub: dsIdx === 2 ? 'CLI' : 'TODOS',
+        tgt: dsIdx === 1 ? 'FUERA_TARGET' : (dsIdx === 0 ? 'EN_SLA' : ''),
+        label: `Abiertos · ${o.tarea}`
+      });
+    })
   });
 
   // 07. Cartera Abierta por Servicio
-  const abSrvOpts = baseOpts(false, true);
+  const abSrvArr = m.servsAb.length ? m.servsAb : [['(Sin abiertas)', 0]];
+  const abSrvOpts = baseOpts(false, true, (evt, els) => {
+    if (!els.length) return;
+    const pair = abSrvArr[els[0].index];
+    if (pair && pair[0] !== '(Sin abiertas)') drillToAbiertos({ srv: pair[0], label: `Abiertos · ${pair[0]}` });
+  });
   abSrvOpts.plugins.legend.display = false;
   makeChart('chAbServ', {
     type: 'bar',
     data: {
-      labels: m.servsAb.length ? m.servsAb.map(s => s[0]) : ['(Sin abiertas)'],
-      datasets: [{ label: 'Abiertas', data: m.servsAb.length ? m.servsAb.map(s => s[1]) : [0], backgroundColor: amber, borderRadius: 5 }]
+      labels: abSrvArr.map(s => s[0]),
+      datasets: [{ label: 'Abiertos', data: abSrvArr.map(s => s[1]), backgroundColor: amber, borderRadius: 5 }]
     },
     options: abSrvOpts
   });
 
   // 08. Proyectos en Espera por Motivo
-  const espMotOpts = baseOpts(false, true);
+  const espMotOpts = baseOpts(false, true, (evt, els) => {
+    if (!els.length) return;
+    const mot = MOTIVOS_ESPERA[els[0].index];
+    if (mot) drillToAbiertos({ sub: 'CLI', label: `En espera · ${mot}` });
+  });
   espMotOpts.plugins.legend.display = false;
   makeChart('chAbEspera', {
     type: 'bar',
@@ -4671,7 +5002,7 @@ function renderResumenTables(m) {
     : (tPlan > 0 ? fmtPct(tCerr / tPlan) : '—');
   document.getElementById('tblEsp').innerHTML = `
     <thead><tr>
-      <th>Especialista</th><th class="text-center">Cerradas</th><th class="text-center">Subactividades</th>
+      <th>Especialista</th><th class="text-center">Proy. Cerrados</th><th class="text-center">Actividades</th>
       <th class="text-center">Prom./d.háb.</th><th class="text-center">${isHoyMode ? 'Planif. Hoy' : 'Cerr.+Proc.'}</th><th class="text-center">% Cumplim.</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th><th class="text-center">% Efect.</th>
       <th class="text-center">Días Prov.</th><th class="text-center">En Proceso</th><th class="text-center">En Espera</th>
@@ -4690,23 +5021,21 @@ function renderResumenTables(m) {
       </tr>
     </tbody>`;
 
-  // 2) TABLA RESULTADOS MENSUALES Y SUMATORIA ANUAL
+  // 2) TABLA RESULTADOS MENSUALES Y SUMATORIA ANUAL (V61: sin % Global Proy., con Finaliz. Com. vs Proy. Abierto)
   const rowsHistHTML = [];
   const listM = m.monthlySeries || [];
   let anioPrev = '', nAnios = 0;
-  const zeroAcc = () => ({ cerr: 0, conc: 0, dHab: 0, en: 0, fu: 0, t15En: 0, t15Fu: 0, e2eSum: 0, e2eCnt: 0, esp: 0, provSum: 0, provCnt: 0 });
+  const zeroAcc = () => ({ cerr: 0, conc: 0, dHab: 0, en: 0, fu: 0, finCom: 0, abCom: 0, esp: 0, provSum: 0, provCnt: 0 });
   let yAcc = zeroAcc();
   const gAcc = zeroAcc();
 
   const buildTotalRow = (label, acc, isGrand = false) => {
     const ev = acc.en + acc.fu;
     const efT = ev > 0 ? acc.en / ev : null;
-    const ev15 = acc.t15En + acc.t15Fu;
-    const ef15 = ev15 > 0 ? acc.t15En / ev15 : null;
+    const evFin = acc.finCom + acc.abCom;
+    const efFin = evFin > 0 ? acc.finCom / evFin : null;
     const promD = acc.dHab > 0 ? acc.cerr / acc.dHab : 0;
-    const eAvg = acc.e2eCnt > 0 ? acc.e2eSum / acc.e2eCnt : null;
     const pAvg = acc.provCnt > 0 ? acc.provSum / acc.provCnt : null;
-    const pShare = (eAvg !== null && eAvg > 0 && pAvg !== null) ? Math.min(1, pAvg / eAvg) : null;
     const st = isGrand ? 'style="background:#1b365d;color:#fff;"' : '';
     const tdCls = isGrand ? 'style="color:#fff;"' : '';
     return `<tr class="row-total" ${st}>
@@ -4718,10 +5047,10 @@ function renderResumenTables(m) {
       <td class="text-center" ${tdCls}>${acc.en}</td>
       <td class="text-center" ${tdCls}>${acc.fu}</td>
       <td class="text-center" ${tdCls}>${fmtPct(efT)}</td>
-      <td class="text-center" ${tdCls}>${fmtPct(ef15)}</td>
-      <td class="text-center" ${tdCls}>${fmtDec(eAvg)}</td>
       <td class="text-center" ${tdCls}>${fmtDec(pAvg)}</td>
-      <td class="text-center" ${tdCls}>${fmtPct(pShare)}</td>
+      <td class="text-center" ${tdCls}>${acc.finCom}</td>
+      <td class="text-center" ${tdCls}>${acc.abCom}</td>
+      <td class="text-center" ${tdCls}>${fmtPct(efFin)}</td>
       <td class="text-center" ${tdCls}>${acc.esp}</td>
     </tr>`;
   };
@@ -4736,12 +5065,9 @@ function renderResumenTables(m) {
     const efBadge = ms.efTgt === null
       ? '—'
       : `<span class="badge ${ms.efTgt >= 0.8 ? 'b-ok' : (ms.efTgt >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTgt)}</span>`;
-    const ef15Badge = ms.efTtm15 === null
+    const finBadge = ms.pctFinCom === null
       ? '—'
-      : `<span class="badge ${ms.efTtm15 >= 0.8 ? 'b-ok' : (ms.efTtm15 >= 0.6 ? 'b-proc' : 'b-err')}">${fmtPct(ms.efTtm15)}</span>`;
-    const shareBadge = ms.provShare === null
-      ? '—'
-      : `<span class="badge b-cpe">${fmtPct(ms.provShare)}</span>`;
+      : `<span class="badge ${ms.pctFinCom >= 0.6 ? 'b-ok' : 'b-proc'}">${fmtPct(ms.pctFinCom)}</span>`;
     rowsHistHTML.push(`<tr ${isRef ? 'style="background:rgba(37,99,235,0.06);font-weight:600;"' : ''}>
       <td class="font-bold">${esc(ms.label)}${isRef ? ' <span class="badge b-cpe" style="font-size:10px;">Actual</span>' : ''}</td>
       <td class="text-center font-bold">${ms.totalProd}</td>
@@ -4751,17 +5077,16 @@ function renderResumenTables(m) {
       <td class="text-center">${ms.enTarget}</td>
       <td class="text-center">${ms.fueraTarget > 0 ? `<span class="badge b-err">${ms.fueraTarget}</span>` : 0}</td>
       <td class="text-center">${efBadge}</td>
-      <td class="text-center">${ef15Badge}</td>
-      <td class="text-center font-bold">${fmtDec(ms.e2eAvg)}</td>
       <td class="text-center font-bold">${fmtDec(ms.provAvg)}</td>
-      <td class="text-center">${shareBadge}</td>
+      <td class="text-center font-bold">${ms.finCom || 0}</td>
+      <td class="text-center">${ms.abCom || 0}</td>
+      <td class="text-center">${finBadge}</td>
       <td class="text-center">${ms.enEspera}</td>
     </tr>`);
     [yAcc, gAcc].forEach(acc => {
       acc.cerr += ms.totalProd; acc.conc += ms.concPts; acc.dHab += ms.diasHab;
       acc.en += ms.enTarget; acc.fu += ms.fueraTarget;
-      acc.t15En += (ms.ttm15En || 0); acc.t15Fu += (ms.ttm15Fu || 0);
-      acc.e2eSum += (ms.e2eSum || 0); acc.e2eCnt += (ms.e2eCnt || 0);
+      acc.finCom += (ms.finCom || 0); acc.abCom += (ms.abCom || 0);
       acc.esp = ms.enEspera;
       acc.provSum += ms.provSum; acc.provCnt += ms.provCnt;
     });
@@ -4773,12 +5098,12 @@ function renderResumenTables(m) {
   if (tblR) {
     tblR.innerHTML = `
       <thead><tr>
-        <th>Mes</th><th class="text-center">Cerradas</th><th class="text-center">Subactividades</th>
+        <th>Mes</th><th class="text-center">Proy. Cerrados</th><th class="text-center">Actividades</th>
         <th class="text-center">Días Háb.</th><th class="text-center">Prom./d.háb.</th>
         <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
-        <th class="text-center">% Target</th><th class="text-center">% Global Proy.</th>
-        <th class="text-center">Global Proy. (d)</th><th class="text-center">Días Prov. (d)</th>
-        <th class="text-center">% Peso Prov.</th><th class="text-center">En Espera</th>
+        <th class="text-center">% Target</th><th class="text-center">Días Prov. (d)</th>
+        <th class="text-center">Finaliz. Com.</th><th class="text-center">Proy. Abierto</th>
+        <th class="text-center">% Finaliz.</th><th class="text-center">En Espera</th>
       </tr></thead>
       <tbody>${rowsHistHTML.length ? rowsHistHTML.join('') : '<tr><td colspan="13" class="text-center" style="padding:20px;color:var(--muted);">Sin resultados mensuales registrados aún.</td></tr>'}</tbody>`;
   }
@@ -4790,10 +5115,10 @@ function copyResultadosMensuales() {
   const pct = v => v === null ? '—' : `${(v * 100).toFixed(1)}%`;
   const fmtN = v => Number.isFinite(Number(v)) ? (Number(v) % 1 === 0 ? String(v) : Number(v).toFixed(2)) : '0';
   const lines = [
-    `Resultados Mensuales · Producción, Target (Ejec.) y TTM 15d Global · Corte ${nowStamp()}`,
+    `Resultados Mensuales · Producción, Target (Ejec.) y Finalización · Corte ${nowStamp()}`,
     '',
     ...listM.map(ms =>
-      `• ${ms.label}: Cerradas ${ms.totalProd} | Subactividades ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | % Global Proy.: ${pct(ms.efTtm15)} (Global: ${ms.e2eAvg !== null ? ms.e2eAvg.toFixed(1)+'d' : '—'}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} (Peso: ${pct(ms.provShare)}) | Espera: ${ms.enEspera}`
+      `• ${ms.label}: Proy. Cerrados ${ms.totalProd} | Actividades ${fmtN(ms.concPts)} | Target (Ejec.): ${pct(ms.efTgt)} (${ms.enTarget}/${ms.fueraTarget}) | Días Prov.: ${ms.provAvg !== null ? ms.provAvg.toFixed(1)+'d' : '—'} | Finalizados Com.: ${ms.finCom || 0} / Abierto: ${ms.abCom || 0} (${pct(ms.pctFinCom)}) | Espera: ${ms.enEspera}`
     )
   ].join('\n');
   navigator.clipboard.writeText(lines)
@@ -5468,10 +5793,12 @@ function setAbiertosSub(sub) {
 }
 
 function getAbiertosFiltered() {
-  const q = sinAcentos(document.getElementById('abSearch').value);
-  const enc = document.getElementById('abEnc').value;
-  const reg = document.getElementById('abReg').value;
-  const slaF = document.getElementById('abSla').value;
+  const q = sinAcentos(document.getElementById('abSearch')?.value || '');
+  const enc = document.getElementById('abEnc')?.value || '';
+  const reg = document.getElementById('abReg')?.value || '';
+  const srv = document.getElementById('abSrv')?.value || '';
+  const faseF = document.getElementById('abFase')?.value || '';
+  const slaF = document.getElementById('abSla')?.value || '';
   const per = STATE.abiertosPer || 'TODO';
   const fDia = (document.getElementById('abFecha') && document.getElementById('abFecha').value) || todayISO();
   const fMes = (document.getElementById('abMes') && document.getElementById('abMes').value) || todayISO().slice(0, 7);
@@ -5487,36 +5814,167 @@ function getAbiertosFiltered() {
     return true;
   };
 
+  const isPendSipRec = r => {
+    const estU = String(r.estatusTarea || '').trim().toUpperCase();
+    return estU !== 'C' && (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS);
+  };
+  const isMonRec = r => (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) && esSoloRevisarYAvanzar(r);
+  const isProcRec = r => (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) && !esSoloRevisarYAvanzar(r);
+
   const allAb = STATE.records.filter(r => esAbierta(r) && matchAbPeriod(r));
-  // Update subview counts
+  const allPendSip = STATE.records.filter(r => isPendSipRec(r) && matchAbPeriod(r));
+  // Update subview counts (mutually exclusive)
   document.getElementById('cntAbTodos').textContent = allAb.length;
-  document.getElementById('cntAbProc').textContent = allAb.filter(r => (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) && !esSoloRevisarYAvanzar(r)).length;
-  document.getElementById('cntAbMon').textContent = allAb.filter(r => (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.ESPERA) && esSoloRevisarYAvanzar(r)).length;
+  document.getElementById('cntAbProc').textContent = allAb.filter(isProcRec).length;
+  document.getElementById('cntAbMon').textContent = allAb.filter(isMonRec).length;
   document.getElementById('cntAbCpe').textContent = allAb.filter(r => r.bandeja === BAND.ESPERA_CPE).length;
   document.getElementById('cntAbCli').textContent = allAb.filter(r => r.bandeja === BAND.ESPERA).length;
+  const cntPS = document.getElementById('cntAbPendSip');
+  if (cntPS) cntPS.textContent = allPendSip.length;
 
-  return allAb.filter(r => {
-    if (STATE.abiertosSub === 'PROC' && !((r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) && !esSoloRevisarYAvanzar(r))) return false;
-    if (STATE.abiertosSub === 'MON' && !((r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG || r.bandeja === BAND.ESPERA) && esSoloRevisarYAvanzar(r))) return false;
+  const sourcePool = STATE.abiertosSub === 'PEND_SIP' ? allPendSip : allAb;
+  return sourcePool.filter(r => {
+    if (STATE.abiertosSub === 'PROC' && !isProcRec(r)) return false;
+    if (STATE.abiertosSub === 'MON' && !isMonRec(r)) return false;
     if (STATE.abiertosSub === 'CPE' && r.bandeja !== BAND.ESPERA_CPE) return false;
     if (STATE.abiertosSub === 'CLI' && r.bandeja !== BAND.ESPERA) return false;
     if (enc && r.encargado !== enc) return false;
     if (reg && r.region !== reg) return false;
-    if (slaF && calcSlaRow(r).status !== slaF) return false;
+    if (srv && (r.servicio || '(Sin servicio)') !== srv) return false;
+    if (faseF && r.tarea !== faseF) return false;
+    if (slaF) {
+      const st = calcSlaRow(r).status;
+      if (slaF === 'EN_SLA') { if (st !== 'EN_SLA' && st !== 'RIESGO') return false; }
+      else if (st !== slaF) return false;
+    }
     if (q) {
-      const hay = sinAcentos(`${getIdSip(r)} ${r.proyecto} ${r.cliente} ${r.tarea} ${r.servicio} ${r.tipo} ${r.encargado} ${r.comentarios}`);
+      const hay = sinAcentos(`${getIdSip(r)} ${r.proyecto} ${r.cliente} ${r.tarea} ${r.servicio} ${r.tipo} ${r.encargado} ${r.motivoEspera} ${r.comentarios}`);
       if (!hay.includes(q)) return false;
     }
     return true;
   }).sort((a, b) => prioridadAbiertos(b) - prioridadAbiertos(a));
 }
 
+function renderAbiertosResumenBlock() {
+  const tbl = document.getElementById('tblAbiertosResumen');
+  const cv = document.getElementById('chartAbiertosFases');
+  if (!tbl && !cv) return;
+  const tipoByPk = buildProyTipoMap(STATE.records);
+  const byFase = new Map();
+  STATE.records.forEach(r => {
+    const estU = String(r.estatusTarea || '').trim().toUpperCase();
+    const isPendSip = estU !== 'C' && (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS);
+    if (!esAbierta(r) && !isPendSip) return;
+    const tNom = r.tarea || '(Sin tarea)';
+    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
+    const cat = isPendSip
+      ? 'Pend. cierre SIP+'
+      : (r.bandeja === BAND.ESPERA
+          ? 'En espera (incl. E)'
+          : (idxC >= 0 ? 'Ejecución Core' : (esSoloRevisarYAvanzar(r) ? 'Monitoreo / Revisar' : (esFasePreguntaCPE(tNom) ? 'Monitoreo CPE?' : 'Pregunta / Checklist'))));
+    const key = `${tNom}|${cat}`;
+    if (!byFase.has(key)) byFase.set(key, { tarea: tNom, cat, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0, esCore: idxC >= 0, isPendSip });
+    const o = byFase.get(key);
+    if (r.bandeja === BAND.ESPERA) o.enEsp++;
+    else {
+      const st = calcSlaRow(r).status;
+      if (st === 'FUERA_TARGET') o.fuT++;
+      else if (st === 'NA' || st === 'SIN_FECHA') o.sinF++;
+      else o.enT++;
+    }
+    o.tot++;
+  });
+  const rows = [...byFase.values()].sort((a, b) => (b.esCore ? 1 : 0) - (a.esCore ? 1 : 0) || b.tot - a.tot || a.tarea.localeCompare(b.tarea));
+  const tOp = [0, 0, 0, 0, 0];
+  if (tbl) {
+    tbl.innerHTML = `
+      <thead><tr>
+        <th>Fase / Tarea</th><th>Categoría</th>
+        <th class="text-center">En Tgt</th><th class="text-center">Fuera</th>
+        <th class="text-center">Espera</th><th class="text-center">No apl.</th>
+        <th class="text-center">Total</th>
+      </tr></thead>
+      <tbody>
+        ${rows.length === 0 ? '<tr><td colspan="7" class="text-center" style="padding:16px;color:var(--muted);">Sin casos abiertos.</td></tr>' :
+        rows.map(o => {
+          tOp[0] += o.enT; tOp[1] += o.fuT; tOp[2] += o.enEsp; tOp[3] += o.sinF; tOp[4] += o.tot;
+          const subTarget = o.isPendSip ? 'PEND_SIP' : (o.cat === 'En espera (incl. E)' ? 'CLI' : (o.cat === 'Monitoreo / Revisar' ? 'MON' : 'TODOS'));
+          return `<tr style="cursor:pointer;" title="Clic para filtrar tabla" onclick="drillToAbiertos({ fase: '${escJS(o.tarea)}', sub: '${subTarget}', label: '${escJS(o.tarea)} (${escJS(o.cat)})' })">
+            <td style="${o.esCore ? 'font-weight:700;' : ''}">${o.esCore ? '★ ' : ''}${esc(o.tarea)}</td>
+            <td style="font-size:11px;color:var(--muted);">${esc(o.cat)}</td>
+            <td class="text-center">${o.enT || ''}</td>
+            <td class="text-center" style="${o.fuT > 0 ? 'color:#dc2626;font-weight:700;' : ''}">${o.fuT || ''}</td>
+            <td class="text-center">${o.enEsp || ''}</td>
+            <td class="text-center">${o.sinF || ''}</td>
+            <td class="text-center font-bold">${o.tot}</td>
+          </tr>`;
+        }).join('')}
+        <tr class="row-total"><td>Total</td><td></td><td class="text-center">${tOp[0]}</td><td class="text-center">${tOp[1]}</td><td class="text-center">${tOp[2]}</td><td class="text-center">${tOp[3]}</td><td class="text-center">${tOp[4]}</td></tr>
+      </tbody>`;
+  }
+  const subEl = document.getElementById('abOpenChartSub');
+  if (subEl) subEl.textContent = `Total: ${tOp[4]} · En Target: ${tOp[0]} · Fuera: ${tOp[1]} · En espera: ${tOp[2]} · No apl.: ${tOp[3]}`;
+  if (STATE.charts['chartAbiertosFases']) {
+    STATE.charts['chartAbiertosFases'].destroy();
+    delete STATE.charts['chartAbiertosFases'];
+  }
+  if (cv && rows.length > 0 && typeof Chart !== 'undefined') {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const txtClr = dark ? '#cbd5e1' : '#334155';
+    const gridClr = dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
+    const wrap = document.getElementById('abOpenChartWrap');
+    if (wrap) wrap.style.height = `${Math.max(240, Math.min(420, rows.length * 24 + 60))}px`;
+    STATE.charts['chartAbiertosFases'] = new Chart(cv, {
+      type: 'bar',
+      data: {
+        labels: rows.map(o => `${o.esCore ? '★ ' : ''}${o.tarea}`),
+        datasets: [
+          { label: 'En Target', data: rows.map(o => o.enT), backgroundColor: dark ? '#22c55e' : '#15803d', borderRadius: 3 },
+          { label: 'Fuera Target', data: rows.map(o => o.fuT), backgroundColor: '#dc2626', borderRadius: 3 },
+          { label: 'En Espera', data: rows.map(o => o.enEsp), backgroundColor: dark ? '#94a3b8' : '#64748b', borderRadius: 3 },
+          { label: 'No aplica / Sin f.', data: rows.map(o => o.sinF), backgroundColor: dark ? '#475569' : '#cbd5e1', borderRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        onHover: (evt, els) => { if (evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+        onClick: (evt, els) => {
+          if (!els.length) return;
+          const o = rows[els[0].index];
+          if (!o) return;
+          const dsIdx = els[0].datasetIndex;
+          drillToAbiertos({
+            fase: o.tarea,
+            sub: o.isPendSip ? 'PEND_SIP' : (dsIdx === 2 ? 'CLI' : (o.cat === 'Monitoreo / Revisar' ? 'MON' : 'TODOS')),
+            tgt: dsIdx === 1 ? 'FUERA_TARGET' : (dsIdx === 0 ? 'EN_SLA' : ''),
+            label: `${o.tarea}`
+          });
+        },
+        plugins: { legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 10.5, weight: '600' } } } },
+        scales: {
+          x: { stacked: true, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 10.5 } }, grid: { color: gridClr } },
+          y: { stacked: true, ticks: { color: txtClr, font: { size: 10.5 } }, grid: { color: 'transparent' } }
+        }
+      }
+    });
+  }
+}
+
 function renderAbiertos() {
   syncAbiertosPeriodControls();
+  renderAbiertosResumenBlock();
+  const drillBanner = document.getElementById('abDrillBanner');
+  if (drillBanner) {
+    const hasDrill = Boolean(STATE.abDrill && STATE.abDrill.label);
+    drillBanner.classList.toggle('hidden', !hasDrill);
+    if (hasDrill) document.getElementById('abDrillText').innerHTML = `Filtro activo desde gráfica: <b>${esc(STATE.abDrill.label)}</b>`;
+  }
   const list = getAbiertosFiltered();
   const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
   const showEsperaDias = STATE.abiertosSub === 'CLI';
-  const subNames = { TODOS: 'Todos', PROC: 'En proceso', MON: 'Monitoreo / Revisar', CPE: 'Requiere seg. CPE?', CLI: 'En espera' };
+  const subNames = { TODOS: 'Todos', PROC: 'En proceso', MON: 'Monitoreo / Revisar', CPE: 'Requiere seg. CPE?', CLI: 'En espera', PEND_SIP: 'Pend. cierre SIP+' };
   document.getElementById('abTitle').textContent = `Casos Abiertos · ${subNames[STATE.abiertosSub] || 'Todos'} (${list.length})`;
 
   const updateBatchBar = () => {
@@ -5550,9 +6008,16 @@ function renderAbiertos() {
   };
 
   const allAbChecked = isCoord && list.length > 0 && list.every(r => STATE.selectedAbKeys.has(r.clave));
-  const colSpanEmpty = 8 + (isCoord ? 2 : 0) + (showEsperaDias ? 1 : 0);
+  const colSpanEmpty = 9 + (isCoord ? 2 : 0) + (showEsperaDias ? 1 : 0);
 
-  // DESKTOP TABLE (Planificación V54: Target solo fases de ejecución + TTM 15d global + Cian revisar/avanzar)
+  const situacionSipLabel = r => {
+    if (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS) return `<span class="badge b-proc">Pend. cierre SIP+</span>`;
+    if (esEstatusEsperaSIP(r.estatusTarea, r.statusProy)) return `<span class="badge b-cli">En espera SIP+ (${esc(r.statusProy)}/${esc(r.estatusTarea)})</span>`;
+    if (r.bandeja !== BAND.ESPERA_CPE && esSoloRevisarYAvanzar(r)) return `<span class="badge b-rev-avz">Monitoreo / Solo avanzar</span>`;
+    return `<span style="font-size:11.5px;color:var(--muted);">Abierto en gestión</span>`;
+  };
+
+  // DESKTOP TABLE (V61: fusionado con Situación en SIP+ + botones Monitoreo / Provisionar / Aplica Seg. CPE)
   document.getElementById('tblAbiertos').innerHTML = `
     <thead><tr>
       ${isCoord ? `<th style="width:30px;"><input type="checkbox" ${allAbChecked ? 'checked' : ''} onchange="toggleSelectAllAb(this.checked)" /></th>` : ''}
@@ -5563,6 +6028,7 @@ function renderAbiertos() {
       <th>Especialista</th>
       <th class="text-center">Target (Fase)</th>
       <th class="text-center">TTM 15d (Proy.)</th>
+      <th class="text-center">Situación en SIP+</th>
       ${showEsperaDias ? '<th class="text-center">dias_en_espera</th>' : ''}
       <th>Comentarios</th>
       ${isCoord ? '<th class="text-right">Acciones</th>' : ''}
@@ -5574,13 +6040,15 @@ function renderAbiertos() {
         const t15 = calcTtm15Row(r);
         const isLav = r.bandeja === BAND.ESPERA_CPE && grupoCert(r) === 1;
         const motRev = r.bandeja !== BAND.ESPERA_CPE ? motivoSoloRevisarYAvanzar(r) : '';
-        const revTag = motRev ? `<span class="badge b-rev-avz" style="font-size:10px;" title="${esc(motRev)}">🔍 Revisar / Avanzar</span>` : '';
+        const isMonRow = (r.bandeja === BAND.EN_PROC || r.bandeja === BAND.POR_ASIG) && Boolean(motRev);
+        const revTag = motRev ? `<span class="badge b-rev-avz" style="font-size:10px;" title="${esc(motRev)}">🔍 Monitoreo / Revisar</span>` : '';
         const checked = STATE.selectedAbKeys.has(r.clave) ? 'checked' : '';
         const cpeTag = esFaseCPE(r.tarea) ? `<span class="badge b-cpe" style="font-size:10px;">CPE</span>` : '';
-        const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : 'A';
+        const canD = r.bandeja === BAND.ESPERA || r.statusProy === 'E';
+        const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C' || r.estatusTarea === 'D') ? r.estatusTarea : 'A';
         const estTag = isCoord
-          ? `<select class="select" style="height:22px;padding:0 5px;font-size:11px;font-weight:700;width:auto;min-width:44px;vertical-align:middle;" title="Alternar Estatus_Tarea (A/C)" onchange="onChangeEstatusTarea('${escJS(r.clave)}', this.value)"><option value="A"${estCur === 'A' ? ' selected' : ''}>A</option><option value="C"${estCur === 'C' ? ' selected' : ''}>C</option></select>`
-          : `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
+          ? `<select class="select" style="height:22px;padding:0 5px;font-size:11px;font-weight:700;width:auto;min-width:44px;vertical-align:middle;" title="Alternar Estatus_Tarea" onchange="onChangeEstatusTarea('${escJS(r.clave)}', this.value)"><option value="A"${estCur === 'A' ? ' selected' : ''}>A</option><option value="C"${estCur === 'C' ? ' selected' : ''}>C</option>${canD || estCur === 'D' ? `<option value="D"${estCur === 'D' ? ' selected' : ''}>D</option>` : ''}</select>`
+          : `<span class="badge ${estCur === 'C' ? 'b-ok' : (estCur === 'D' ? 'b-cli' : 'b-proc')}" style="font-size:10px;">${esc(estCur)}</span>`;
         const idS = getIdSip(r);
         const urlS = getSipUrl(r);
         const dEspVal = (r.diasEnEspera !== null && r.diasEnEspera !== undefined && r.diasEnEspera !== '') ? `${r.diasEnEspera} d` : '—';
@@ -5613,19 +6081,23 @@ function renderAbiertos() {
           <td>${encCell}</td>
           <td class="text-center">${slaBadge(sla)}</td>
           <td class="text-center">${slaBadge(t15)}</td>
+          <td class="text-center">${situacionSipLabel(r)}</td>
           ${showEsperaDias ? `<td class="text-center font-bold" style="font-size:11.5px;color:var(--navy);">${esc(dEspVal)}</td>` : ''}
           <td style="max-width:220px;font-size:11.5px;color:var(--text-2);">
             ${r.comentarios ? esc(r.comentarios) : '<span style="color:var(--muted);">—</span>'}
             ${isCoord ? ` <button class="btn btn-sm" style="padding:1px 6px;font-size:11px;" onclick="editarComentarioRapido('${escJS(r.clave)}')" title="Comentarios (casado con Excel)">💬</button>` : ''}
           </td>
           ${isCoord ? `<td class="text-right" style="white-space:nowrap;">
-            ${r.bandeja === BAND.ESPERA_CPE
-              ? `<button class="btn btn-sm btn-accent" onclick="marcarCertificadoSi('${escJS(r.clave)}')" title="Certificación exitosa -> Configura CPE / Router CP en En proceso">Cert. Sí</button>`
-              : ''}
-            <button class="btn btn-sm btn-primary" onclick="aplicaSegCPE('${escJS(r.clave)}')" title="Asignar CPE cotizado = Sí (avanza Pregunta CPE/Router CP)">Aplica Seg. CPE</button>
-            <button class="btn btn-sm btn-success" onclick="openProvisionModalSingle('${escJS(r.clave)}')" title="Marcar como Provisionado">✓ Provisionar</button>
-            <button class="btn btn-sm" onclick="enviarAAvanzarFase('${escJS(r.clave)}')" title="Mover a Avanzar fase">⏭</button>
-            <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos (solo ID y Tarea fijos)">✎</button>
+            ${isMonRow
+              ? `<button class="btn btn-sm btn-primary" onclick="enviarAAvanzarFase('${escJS(r.clave)}')" title="Avanzar fase de monitoreo">⏭ Avanzar fase</button>
+                 <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos">✎</button>`
+              : `${r.bandeja === BAND.ESPERA_CPE
+                  ? `<button class="btn btn-sm btn-accent" onclick="marcarCertificadoSi('${escJS(r.clave)}')" title="Certificación exitosa -> Configura CPE / Router CP en En proceso">Cert. Sí</button>`
+                  : ''}
+                <button class="btn btn-sm btn-primary" onclick="aplicaSegCPE('${escJS(r.clave)}')" title="Asignar CPE cotizado = Sí (avanza Pregunta CPE/Router CP)">Aplica Seg. CPE</button>
+                <button class="btn btn-sm btn-success" onclick="openProvisionModalSingle('${escJS(r.clave)}')" title="Marcar como Provisionado">✓ Provisionar</button>
+                <button class="btn btn-sm" onclick="enviarAAvanzarFase('${escJS(r.clave)}')" title="Mover a Avanzar fase">⏭</button>
+                <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')" title="Editar campos (solo ID y Tarea fijos)">✎</button>`}
           </td>` : ''}
         </tr>`;
       }).join('')}
@@ -5654,13 +6126,16 @@ function renderAbiertos() {
           <div><span>Especialista</span>${esc(r.encargado || 'Sin asignar')}</div>
           <div><span>Target (Fase)</span>${slaBadge(sla)}</div>
           <div><span>TTM 15d (Proy.)</span>${slaBadge(t15)}</div>
+          <div><span>Situación SIP+</span>${situacionSipLabel(r)}</div>
           <div><span>Inicio Fase</span>${fmtDDMMYYYY(r.inicioFase)}</div>
           ${showEsperaDias ? `<div><span>dias_en_espera</span>${esc(dEspVal)}</div>` : ''}
         </div>
         ${r.comentarios ? `<div style="font-size:11.5px;color:var(--navy);"><b>Comentarios:</b> ${esc(r.comentarios)}</div>` : ''}
         ${isCoord ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-          <button class="btn btn-sm btn-success" style="flex:1;" onclick="openProvisionModalSingle('${escJS(r.clave)}')">✓ Provisionar</button>
-          <button class="btn btn-sm btn-primary" onclick="aplicaSegCPE('${escJS(r.clave)}')">Aplica Seg. CPE</button>
+          ${motRev
+            ? `<button class="btn btn-sm btn-primary" style="flex:1;" onclick="enviarAAvanzarFase('${escJS(r.clave)}')">⏭ Avanzar fase</button>`
+            : `<button class="btn btn-sm btn-success" style="flex:1;" onclick="openProvisionModalSingle('${escJS(r.clave)}')">✓ Provisionar</button>
+               <button class="btn btn-sm btn-primary" onclick="aplicaSegCPE('${escJS(r.clave)}')">Aplica Seg. CPE</button>`}
           <button class="btn btn-sm" onclick="editarComentarioRapido('${escJS(r.clave)}')">💬</button>
           ${r.bandeja === BAND.ESPERA_CPE ? `<button class="btn btn-sm btn-accent" onclick="marcarCertificadoSi('${escJS(r.clave)}')">Cert. Sí</button>` : ''}
           <button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')">✎</button>
@@ -5740,11 +6215,11 @@ async function onChangeEstatusTarea(clave, nuevoEstatus) {
   const r = STATE.records.find(x => x.clave === clave);
   if (!r) return;
   const est = String(nuevoEstatus || '').trim().toUpperCase();
-  if (est !== 'A' && est !== 'C') return;
+  if (est !== 'A' && est !== 'C' && !(est === 'D' && (r.bandeja === BAND.ESPERA || r.statusProy === 'E'))) return;
   if (r.estatusTarea === est) return;
   const editStamp = nowStamp();
   r.estatusTarea = est;
-  if (est === 'A') {
+  if (est === 'A' || est === 'D') {
     r.finProy = '';
     r.fechaCierre = getFechaCierreEfectiva(r);
   }
@@ -5797,7 +6272,12 @@ async function enviarAAvanzarFase(clave) {
   const ant = r.bandeja;
   if (esAbierta(r) && esFaseAnalisisAcceso(r.tarea) && !esSoloRevisarYAvanzar(r)) {
     r.bandeja = BAND.RESUELTOS;
-    if (!r.estatusTarea) r.estatusTarea = 'A';
+    if (esCargaManual(r)) {
+      r.estatusTarea = 'C';
+      if (!r.finProy) r.finProy = todayISO();
+    } else if (!r.estatusTarea) {
+      r.estatusTarea = 'A';
+    }
     r.finFase = editStamp;
     r.fechaCierre = getFechaCierreEfectiva(r);
     r.segCpe = '';
@@ -5863,7 +6343,12 @@ async function enviarLoteAAvanzar() {
     const ant = r.bandeja;
     if (esAbierta(r) && esFaseAnalisisAcceso(r.tarea) && !esSoloRevisarYAvanzar(r)) {
       r.bandeja = BAND.RESUELTOS;
-      if (!r.estatusTarea) r.estatusTarea = 'A';
+      if (esCargaManual(r)) {
+        r.estatusTarea = 'C';
+        if (!r.finProy) r.finProy = todayISO();
+      } else if (!r.estatusTarea) {
+        r.estatusTarea = 'A';
+      }
       r.finFase = editStamp;
       r.fechaCierre = getFechaCierreEfectiva(r);
       r.segCpe = '';
@@ -6013,6 +6498,8 @@ function getCerradosFiltered() {
   const q = sinAcentos(document.getElementById('cerSearch')?.value || '');
   const enc = document.getElementById('cerEnc')?.value || '';
   const reg = document.getElementById('cerReg')?.value || '';
+  const srv = document.getElementById('cerSrv')?.value || '';
+  const comF = document.getElementById('cerCom')?.value || '';
   const slaF = document.getElementById('cerSla')?.value || '';
   const estF = document.getElementById('cerEst')?.value || '';
   const tipoByPk = buildProyTipoMap(STATE.records);
@@ -6041,7 +6528,14 @@ function getCerradosFiltered() {
     if (STATE.cerradosSub === 'SIP' && r.bandeja !== BAND.CERRADO_SIP) return false;
     if (enc && r.encargado !== enc) return false;
     if (reg && r.region !== reg) return false;
-    if (slaF && calcSlaRow(r).status !== slaF) return false;
+    if (srv && (r.servicio || '(Sin servicio)') !== srv) return false;
+    if (comF === 'FIN' && !esProyectoCerradoComercial(r)) return false;
+    if (comF === 'AB' && esProyectoCerradoComercial(r)) return false;
+    if (slaF) {
+      const st = calcSlaRow(r).status;
+      if (slaF === 'EN_SLA') { if (st !== 'EN_SLA' && st !== 'RIESGO') return false; }
+      else if (st !== slaF) return false;
+    }
     const estCur = String(r.estatusTarea || '').trim().toUpperCase() || (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
     if (estF && estCur !== estF) return false;
     if (q) {
@@ -6057,6 +6551,12 @@ function getCerradosFiltered() {
 function renderCerrados() {
   const tbl = document.getElementById('tblCerrados');
   if (!tbl) return;
+  const drillBanner = document.getElementById('cerDrillBanner');
+  if (drillBanner) {
+    const hasDrill = Boolean(STATE.cerDrill && STATE.cerDrill.label);
+    drillBanner.classList.toggle('hidden', !hasDrill);
+    if (hasDrill) document.getElementById('cerDrillText').innerHTML = `Filtro activo desde gráfica: <b>${esc(STATE.cerDrill.label)}</b>`;
+  }
   const { list, perInfo } = getCerradosFiltered();
   const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
   const subNames = { TODOS: 'Todos', PROV: 'Aprovisionamiento', CPE: 'Seguridad CPE', SIP: 'Cerrado en SIP+' };
@@ -6112,6 +6612,9 @@ function renderCerrados() {
         const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
         const estBadge = `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
         const revTag = r.bandeja === BAND.REVISADOS ? `<span class="badge b-ok" style="font-size:10px;margin-left:4px;">Revisado</span>` : '';
+        const comTag = esProyectoCerradoComercial(r)
+          ? `<div style="margin-top:2px;"><span class="badge b-ok" style="font-size:9.5px;">Finalizado Activ. Com.</span></div>`
+          : `<div style="margin-top:2px;"><span class="badge b-cli" style="font-size:9.5px;">Proy. Abierto</span></div>`;
         return `<tr class="${isCoord && r.bandeja === BAND.REVISADOS ? 'row-reviewed' : ''}">
           <td class="text-center" style="white-space:nowrap;"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
           <td>
@@ -6123,7 +6626,7 @@ function renderCerrados() {
             <div class="font-bold">${esc(r.tarea)} ${estBadge}</div>
             <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}${r.inicioFase ? ` · Ini fase: ${fmtDDMMYYYY(r.inicioFase)}` : ''}</div>
           </td>
-          <td>${tipoBadge(r)}</td>
+          <td>${tipoBadge(r)}${comTag}</td>
           <td>${r.encargado ? esc(r.encargado) : `<span style="color:var(--muted);">—</span>`}</td>
           <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(r.inicioProy)}</td>
           <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(fcEff)}</td>
@@ -6168,226 +6671,7 @@ function renderCerrados() {
     }).join('');
 }
 
-// =============================================================================
-// 6C. VENTANA TARGET Y FUERA DE TARGET (COORDINADOR & CLIENTE)
-// =============================================================================
-function setTargetPer(per) {
-  STATE.targetPer = per || 'MES';
-  document.querySelectorAll('#targetPerBar .pill').forEach(p => {
-    p.classList.toggle('active', p.dataset.tper === STATE.targetPer);
-  });
-  renderTarget();
-}
-
-function setTargetSub(sub) {
-  STATE.targetSub = sub || 'TODOS';
-  document.querySelectorAll('#targetSubBar .pill').forEach(p => {
-    p.classList.toggle('active', p.dataset.tsub === STATE.targetSub);
-  });
-  renderTarget();
-}
-
-function syncTargetPeriodControls() {
-  const per = STATE.targetPer || 'MES';
-  const fechaEl = document.getElementById('tgtFecha');
-  const mesEl = document.getElementById('tgtMes');
-  const anioEl = document.getElementById('tgtAnio');
-  const hoy = todayISO();
-  const curYM = getReferenceMonthYM();
-  if (fechaEl && !fechaEl.value) fechaEl.value = hoy;
-  if (mesEl && !mesEl.value) mesEl.value = curYM;
-  if (anioEl && !anioEl.value) {
-    const yNow = curYM.slice(0, 4);
-    if (![...anioEl.options].some(o => o.value === yNow)) {
-      anioEl.insertAdjacentHTML('beforeend', `<option value="${esc(yNow)}">${esc(yNow)}</option>`);
-    }
-    anioEl.value = yNow;
-  }
-  if (fechaEl) fechaEl.classList.toggle('hidden', per !== 'DIA');
-  if (mesEl) mesEl.classList.toggle('hidden', per !== 'MES');
-  if (anioEl) anioEl.classList.toggle('hidden', per !== 'ANIO');
-  const refD = parseISODate(hoy) || new Date();
-  const dow = (refD.getDay() + 6) % 7;
-  const semIni = toISO(new Date(refD.getFullYear(), refD.getMonth(), refD.getDate() - dow));
-  const semFin = toISO(new Date(refD.getFullYear(), refD.getMonth(), refD.getDate() - dow + 4));
-  return {
-    per,
-    dia: fechaEl ? fechaEl.value : hoy,
-    semIni,
-    semFin,
-    mes: mesEl ? mesEl.value : curYM,
-    anio: anioEl ? anioEl.value : curYM.slice(0, 4)
-  };
-}
-
-function getTargetFiltered() {
-  const tbl = document.getElementById('tblTarget');
-  if (!tbl) return { list: [], perInfo: { per: 'MES' }, baseList: [] };
-  const perInfo = syncTargetPeriodControls();
-  const estF = document.getElementById('tgtEst')?.value || '';
-  const enc = document.getElementById('tgtEnc')?.value || '';
-  const srv = document.getElementById('tgtSrv')?.value || '';
-  const faseF = document.getElementById('tgtFase')?.value || '';
-  const q = sinAcentos(document.getElementById('tgtSearch')?.value || '');
-  const tipoByPk = buildProyTipoMap(STATE.records);
-
-  const matchTgtPer = (r, isDone) => {
-    if (perInfo.per === 'TODO') return true;
-    const fRef = isDone
-      ? String(getFechaCierreUnificada(r) || getFechaCierreEfectiva(r) || '').slice(0, 10)
-      : String(getFechaInicioFaseTarget(r) || r.inicioProy || '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fRef)) return false;
-    if (perInfo.per === 'DIA') return fRef === perInfo.dia;
-    if (perInfo.per === 'SEM') return fRef >= perInfo.semIni && fRef <= perInfo.semFin;
-    if (perInfo.per === 'MES') return fRef.slice(0, 7) === perInfo.mes;
-    if (perInfo.per === 'ANIO') return fRef.slice(0, 4) === perInfo.anio;
-    return true;
-  };
-
-  const baseList = [];
-  STATE.records.forEach(r => {
-    if (!r || r.bandeja === BAND.AVANZAR) return;
-    if (!esRecursoProvisionOBlanco(r.encargado)) return;
-    const cerrOk = esCerradaConciliable(r, tipoByPk);
-    const openCoreOk = !cerrOk && esAbierta(r) && indiceCoreConciliacionRec(r, tipoByPk) >= 0;
-    if (!cerrOk && !openCoreOk) return;
-    if (estF === 'ABIERTAS' && cerrOk) return;
-    if (estF === 'CERRADAS' && !cerrOk) return;
-    if (!matchTgtPer(r, cerrOk)) return;
-    if (enc && r.encargado !== enc) return;
-    if (srv && r.servicio !== srv) return;
-    if (faseF && esqueleto(normalizarTareaOficial(r.tarea)) !== esqueleto(faseF)) return;
-    if (q) {
-      const hay = sinAcentos(`${getIdSip(r)} ${r.proyecto} ${r.cliente} ${r.tarea} ${r.servicio} ${r.encargado} ${r.region}`);
-      if (!hay.includes(q)) return;
-    }
-    const sla = calcSlaRow(r);
-    const t15 = calcTtm15Row(r);
-    const isFuera = sla.status === 'FUERA_TARGET';
-    const isEnTgt = sla.status === 'EN_SLA' || sla.status === 'RIESGO';
-    baseList.push({ r, cerrOk, sla, t15, isFuera, isEnTgt });
-  });
-
-  const cAll = document.getElementById('tSubTodos');
-  const cEn = document.getElementById('tSubEnSla');
-  const cFu = document.getElementById('tSubFuera');
-  if (cAll) cAll.textContent = baseList.length;
-  if (cEn) cEn.textContent = baseList.filter(x => x.isEnTgt).length;
-  if (cFu) cFu.textContent = baseList.filter(x => x.isFuera).length;
-
-  const list = baseList.filter(x => {
-    if (STATE.targetSub === 'EN_SLA') return x.isEnTgt;
-    if (STATE.targetSub === 'FUERA_TARGET') return x.isFuera;
-    return true;
-  }).sort((a, b) => {
-    if (a.isFuera !== b.isFuera) return a.isFuera ? -1 : 1;
-    return (b.sla.netos || 0) - (a.sla.netos || 0) || getProjectLabel(a.r).localeCompare(getProjectLabel(b.r));
-  });
-
-  return { list, baseList, perInfo };
-}
-
-function renderTarget() {
-  const tbl = document.getElementById('tblTarget');
-  if (!tbl) return;
-  const { list, baseList, perInfo } = getTargetFiltered();
-  const isCoord = (STATE.roleMode === 'coordinator' && !STATE.lockedClient);
-  const tot = baseList.length;
-  const enTgt = baseList.filter(x => x.isEnTgt).length;
-  const fuTgt = baseList.filter(x => x.isFuera).length;
-  const evalCnt = enTgt + fuTgt;
-  const efPct = evalCnt > 0 ? `${(enTgt / evalCnt * 100).toFixed(1)}%` : '—';
-  const abFu = baseList.filter(x => !x.cerrOk && x.isFuera).length;
-  const ceFu = baseList.filter(x => x.cerrOk && x.isFuera).length;
-
-  document.getElementById('tgtKpiGrid').innerHTML = [
-    kpiHTML('T1', 'Actividades Core Evaluadas', tot, `En Target: ${enTgt} · Fuera de Target: ${fuTgt}`, 'var(--navy)'),
-    kpiHTML('T2', 'En Target (SLA Fase)', enTgt, `Efectividad Target: ${efPct}`, 'var(--emerald)'),
-    kpiHTML('T3', 'Fuera de Target', fuTgt, `Abiertas vencidas: ${abFu} · Cerradas fuera: ${ceFu}`, fuTgt > 0 ? 'var(--crimson)' : 'var(--emerald)')
-  ].join('');
-
-  let perLbl = 'Todo el historial';
-  if (perInfo.per === 'DIA') perLbl = `Día ${fmtDDMMYYYY(perInfo.dia)}`;
-  else if (perInfo.per === 'SEM') perLbl = `Semana ${fmtDDMMYYYY(perInfo.semIni).slice(0, 5)} – ${fmtDDMMYYYY(perInfo.semFin).slice(0, 5)}`;
-  else if (perInfo.per === 'MES') perLbl = getMonthLabel(perInfo.mes);
-  else if (perInfo.per === 'ANIO') perLbl = `Año ${perInfo.anio}`;
-  document.getElementById('tgtTitle').textContent = `Control Target por Fase · ${perLbl} (${list.length})`;
-  document.getElementById('tgtSummary').textContent = `${enTgt} En Target · ${fuTgt} Fuera de Target · Efectividad: ${efPct}`;
-
-  const tgtBadge = x => {
-    if (x.sla.status === 'PAUSADO') return `<span class="badge b-cli">${esc(x.sla.text || 'En espera')}</span>`;
-    if (!x.sla.text) return `<span style="color:var(--muted);font-size:11px;">Sin fecha</span>`;
-    if (x.isFuera) return `<span class="badge b-burn">${esc(x.sla.text)}</span>`;
-    return `<span class="badge b-ok">${esc(x.sla.text)}</span>`;
-  };
-
-  tbl.innerHTML = `
-    <thead><tr>
-      <th style="width:86px;" class="text-center">ID</th>
-      <th>Proyecto / Cliente</th>
-      <th>Fase Core / Servicio</th>
-      <th>Especialista</th>
-      <th class="text-center">Estado</th>
-      <th class="text-center">Inicio Fase</th>
-      <th class="text-center">Cierre</th>
-      <th class="text-center">Límite</th>
-      <th class="text-center">Target Fase</th>
-      <th class="text-center">TTM 15d</th>
-      ${isCoord ? '<th class="text-right">Editar</th>' : ''}
-    </tr></thead>
-    <tbody>
-      ${list.length === 0
-        ? `<tr><td colspan="${isCoord ? 11 : 10}" class="text-center" style="padding:28px;color:var(--muted);">No hay fases Core para este período y filtros.</td></tr>`
-        : list.map(x => {
-            const r = x.r;
-            const idS = getIdSip(r);
-            const urlS = getSipUrl(r);
-            const lim = getTargetDiasFase(r.tarea, r.tipo);
-            const fc = x.cerrOk ? getFechaCierreUnificada(r) : '';
-            const estBadge = x.cerrOk
-              ? `<span class="badge b-ok">Cerrada (C)</span>`
-              : `<span class="badge b-proc">Abierta · ${esc(r.bandeja)}</span>`;
-            const t15B = x.t15.status === 'FUERA_TARGET'
-              ? `<span class="badge b-err">${esc(x.t15.text)}</span>`
-              : (x.t15.text ? `<span class="badge b-avz">${esc(x.t15.text)}</span>` : '—');
-            return `<tr>
-              <td class="text-center"><a class="link-sip" href="${urlS}" target="_blank">${esc(idS || '—')}</a></td>
-              <td>
-                <a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a>
-                <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.region || '—')}</div>
-              </td>
-              <td>
-                <div class="font-bold">${esc(r.tarea)}</div>
-                <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}</div>
-              </td>
-              <td>${esc(r.encargado || '(en blanco)')}</td>
-              <td class="text-center">${estBadge}</td>
-              <td class="text-center">${fmtDDMMYYYY(getFechaInicioFaseTarget(r))}</td>
-              <td class="text-center">${fc ? fmtDDMMYYYY(fc) : '—'}</td>
-              <td class="text-center">${lim > 0 ? lim + 'd' : '—'}</td>
-              <td class="text-center">${tgtBadge(x)}</td>
-              <td class="text-center">${t15B}</td>
-              ${isCoord ? `<td class="text-right"><button class="btn btn-sm" onclick="openEditRecord('${escJS(r.clave)}')">✎</button></td>` : ''}
-            </tr>`;
-          }).join('')}
-    </tbody>`;
-
-  document.getElementById('mobileTarget').innerHTML = list.length === 0
-    ? `<div style="text-align:center;padding:24px;color:var(--muted);">Sin fases Core para este período y filtros.</div>`
-    : list.map(x => {
-        const r = x.r;
-        const idS = getIdSip(r);
-        const urlS = getSipUrl(r);
-        return `<div class="m-card">
-          <div class="m-card-row">
-            <div>${idS ? `<span class="badge b-cpe" style="font-size:10px;margin-right:5px;">ID ${esc(idS)}</span>` : ''}<a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></div>
-            ${tgtBadge(x)}
-          </div>
-          <div class="font-bold" style="font-size:12.5px;">${esc(r.tarea)}</div>
-          <div style="font-size:11.5px;color:var(--muted);">${esc(r.encargado || '(en blanco)')} · ${esc(r.cliente || '—')} · ${esc(r.servicio || '—')}</div>
-        </div>`;
-      }).join('');
-}
+// V61: Pestaña Target eliminada (indicadores integrados en Dashboard, Abiertos, Cerrados y Conciliación).
 
 // =============================================================================
 // 7. PROVISIONING MODAL (NORMAL vs SEGURIDAD CPE vs NRP)
@@ -6528,7 +6812,13 @@ async function confirmProvision() {
       }
       if (esFaseCoreProvision(target.tarea) && sinAcentos(target.cpe) !== 'no' && !esSoloRevisarYAvanzar(target)) {
         target.bandeja = BAND.RESUELTOS;
-        if (!target.estatusTarea) target.estatusTarea = 'A';
+        if (esCargaManual(target) || esCargaManual(r)) {
+          target.tipoCierre = 'Carga manual';
+          target.estatusTarea = 'C';
+          if (!target.finProy) target.finProy = todayISO();
+        } else if (!target.estatusTarea) {
+          target.estatusTarea = 'A';
+        }
         target.finFase = stamp;
         target.fechaCierre = stamp;
         target.revisado = 'No';
@@ -7282,6 +7572,7 @@ function indiceCoreConciliacion(tarea) {
   if (esFaseConfiguraCPE(tarea)) return 2;
   if (esFaseConfigurarRouterCP(tarea)) return 3;
   if (esFaseDesincRecursos(tarea)) return 4;
+  if (esFaseActualizarBDD(tarea)) return 5;
   return -1;
 }
 
@@ -7301,7 +7592,7 @@ function buildProyTipoMap(records) {
 function indiceCoreConciliacionRec(r, tipoByPk) {
   if (!r) return -1;
   const idx = indiceCoreConciliacion(r.tarea);
-  if (idx >= 0 && idx <= 3) return idx;
+  if (idx >= 0 && idx !== 4) return idx;
   const pk = getProjectKey(r);
   const hasTipoMap = Boolean(tipoByPk && typeof tipoByPk.get === 'function');
   const tipoEff = esTipoReingenieria(r.tipo) ? String(r.tipo || '').trim() : ((pk && hasTipoMap && tipoByPk.get(pk)) || String(r.tipo || '').trim());
@@ -7315,12 +7606,11 @@ function indiceCoreConciliacionRec(r, tipoByPk) {
 function getConcWeightsArr() {
   const w = STATE.concWeights || {};
   const val = (x, def) => (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x)) && Number(x) >= 0) ? Number(x) : def;
-  return [val(w.analisis, 1), val(w.ejecucion, 3), val(w.configCpe, 3), val(w.routerCp, 1), val(w.desinc, 1)];
+  return [val(w.analisis, 1), val(w.ejecucion, 3), val(w.configCpe, 3), val(w.routerCp, 1), val(w.desinc, 1), val(w.actBdd, 2)];
 }
 
 function getConcAtpWeight() {
-  const w = STATE.concWeights || {};
-  return (w.atp !== undefined && w.atp !== null && w.atp !== '' && Number.isFinite(Number(w.atp)) && Number(w.atp) >= 0) ? Number(w.atp) : 2;
+  return 0; // V61: ATP se mantiene solo como monitoreo obligatorio (0 pts en Conciliación)
 }
 
 function getConcManualOtraWeight() {
@@ -7352,10 +7642,11 @@ function onChangeConcWeight() {
     configCpe: readNum('wConfigCpe', 3),
     routerCp: readNum('wRouterCp', 1),
     desinc: readNum('wDesinc', 1),
-    atp: readNum('wAtp', 2),
+    actBdd: readNum('wActBdd', 2),
+    atp: 0,
     manualOtra: readNum('wManualOtra', 1)
   };
-  try { localStorage.setItem('prov_conc_weights_v48', JSON.stringify(STATE.concWeights)); } catch {}
+  try { localStorage.setItem('prov_conc_weights_v61', JSON.stringify(STATE.concWeights)); } catch {}
   STATE.meta.concWeights = { ...STATE.concWeights };
   renderConciliacion();
 }
@@ -7401,8 +7692,8 @@ function estadoTiempoConciliacion(r, esCerrada) {
 }
 
 function prioridadFilaATP(idxC, tieneEnc) {
-  const base = idxC === 1 ? 5 : (idxC === 2 ? 4 : (idxC === 3 ? 3 : (idxC === 0 ? 2 : (idxC === 4 ? 1 : 0))));
-  return base * 10 + (tieneEnc ? 1 : 0);
+  const base = idxC === 1 ? 50 : (idxC === 2 ? 40 : (idxC === 3 ? 30 : (idxC === 0 ? 20 : (idxC === 5 ? 15 : (idxC === 4 ? 10 : 0)))));
+  return base + (tieneEnc ? 1 : 0);
 }
 
 function computeConciliacionData() {
@@ -7425,15 +7716,15 @@ function computeConciliacionData() {
   const tipoByPk = buildProyTipoMap(STATE.records);
   (STATE.meta.especialistas || []).forEach(sp => {
     const k = String(sp || '').trim();
-    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
+    if (k && !dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
   });
   const ensureEspC = name => {
     const k = String(name || '').trim() || '(en blanco)';
-    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
+    if (!dEsp.has(k)) dEsp.set(k, { name: k, cols: [0, 0, 0, 0, 0, 0], totC: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, ptsFases: 0, pts: 0 });
     return dEsp.get(k);
   };
 
-  // Pasada 1: elegir exactamente 1 fila ganadora global por proyecto único con ATP = Sí entre las 5 fases Core cerradas conciliables (C)
+  // Pasada 1: elegir exactamente 1 fila ganadora global por proyecto único con ATP = Sí entre las 6 fases Core cerradas conciliables (C)
   const atpWinGlobal = new Map();
   STATE.records.forEach(r => {
     if (esCerradaConciliable(r, tipoByPk) && tieneAtpEfectivo(r)) {
@@ -7446,7 +7737,9 @@ function computeConciliacionData() {
     }
   });
 
-  const coreCnt = [0, 0, 0, 0, 0];
+  const coreCnt = [0, 0, 0, 0, 0, 0];
+  const coreEnT = [0, 0, 0, 0, 0, 0];
+  const coreFuT = [0, 0, 0, 0, 0, 0];
   let totAtpProy = 0, totManCnt = 0, totManPts = 0, totDescCnt = 0, totDescPts = 0, totEnTgt = 0, totFueraTgt = 0, totSinTgt = 0;
   const dMes = new Map();
   const dOpen = new Map();
@@ -7474,7 +7767,7 @@ function computeConciliacionData() {
       const valFase = wCore[idxC];
 
       if (ym) {
-        if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
+        if (!dMes.has(ym)) dMes.set(ym, { ym, cols: [0, 0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
         const m = dMes.get(ym);
         m.cols[idxC]++;
         if (estT === 'En Target') m.enT++;
@@ -7492,8 +7785,8 @@ function computeConciliacionData() {
 
         coreCnt[idxC]++;
         if (esWinAtp) totAtpProy++;
-        if (estT === 'En Target') totEnTgt++;
-        else if (estT === 'Fuera Target') totFueraTgt++;
+        if (estT === 'En Target') { totEnTgt++; coreEnT[idxC]++; }
+        else if (estT === 'Fuera Target') { totFueraTgt++; coreFuT[idxC]++; }
         else totSinTgt++;
 
         const e = ensureEspC(enc);
@@ -7506,7 +7799,8 @@ function computeConciliacionData() {
           ? 'Carga manual'
           : ((!String(r.tipo || '').trim() || !String(r.encargado || '').trim()) ? 'Sin cruce BANDEJA' : 'Validado');
         if (auditoria === 'Sin cruce BANDEJA') sinCruceCount++;
-        detCerrados.push({ r, estU, ym, fcCierre, estT, valFase, esWinAtp, valAtp, atpTxt, auditoria, pts: valFase + valAtp });
+        const esFinCom = esProyectoCerradoComercial(r);
+        detCerrados.push({ r, estU, ym, fcCierre, estT, valFase, esWinAtp, valAtp: 0, atpTxt, auditoria, esFinCom, pts: valFase });
       }
     } else if (estU !== 'C') {
       if (r.bandeja !== BAND.AVANZAR && (idxC >= 0 || esFasePreguntaCPE(r.tarea) || esFaseMonitoreo(r.tarea) || esFasePreguntaProvision(r.tarea))) {
@@ -7542,7 +7836,7 @@ function computeConciliacionData() {
     const ymM = String(m.fecha || '').slice(0, 7);
     if (ymM && /^\d{4}-\d{2}$/.test(ymM)) {
       allMesSet.add(ymM);
-      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
+      if (!dMes.has(ymM)) dMes.set(ymM, { ym: ymM, cols: [0, 0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
       const mb = dMes.get(ymM);
       mb.manCnt++;
       mb.manPts += m.pts;
@@ -7570,7 +7864,7 @@ function computeConciliacionData() {
       const ymD = String(m.ymEfectivo || '').slice(0, 7);
       if (ymD && /^\d{4}-\d{2}$/.test(ymD)) {
         allMesSet.add(ymD);
-        if (!dMes.has(ymD)) dMes.set(ymD, { ym: ymD, cols: [0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
+        if (!dMes.has(ymD)) dMes.set(ymD, { ym: ymD, cols: [0, 0, 0, 0, 0, 0], enT: 0, fuT: 0, enB: 0, tot: 0, atp: 0, manCnt: 0, manPts: 0, descCnt: 0, descPts: 0, pts: 0 });
         const mb = dMes.get(ymD);
         mb.descCnt++;
         mb.descPts += m.pts;
@@ -7603,14 +7897,14 @@ function computeConciliacionData() {
   const openList = [...dOpen.values()].sort((a, b) =>
     (b.esCore ? 1 : 0) - (a.esCore ? 1 : 0) || b.tot - a.tot || a.tarea.localeCompare(b.tarea)
   );
-  const totCoreCnt = coreCnt[0] + coreCnt[1] + coreCnt[2] + coreCnt[3] + coreCnt[4];
-  const totCorePts = coreCnt[0] * wCore[0] + coreCnt[1] * wCore[1] + coreCnt[2] * wCore[2] + coreCnt[3] * wCore[3] + coreCnt[4] * wCore[4];
-  const totAtpPts = totAtpProy * wAtp;
-  const totGeneral = totCorePts + totAtpPts + totManPts - totDescPts;
+  const totCoreCnt = coreCnt[0] + coreCnt[1] + coreCnt[2] + coreCnt[3] + coreCnt[4] + coreCnt[5];
+  const totCorePts = coreCnt[0] * wCore[0] + coreCnt[1] * wCore[1] + coreCnt[2] * wCore[2] + coreCnt[3] * wCore[3] + coreCnt[4] * wCore[4] + coreCnt[5] * wCore[5];
+  const totAtpPts = 0; // V61: ATP monitoreo obligatorio (0 pts en conciliación)
+  const totGeneral = totCorePts + totManPts - totDescPts;
 
   return {
-    targetYM: mode, lblPer, curYM, prevYM, wCore, wAtp, wManDef,
-    coreCnt, totCoreCnt, totCorePts, totAtpProy, totAtpPts, totManCnt, totManPts, totDescCnt, totDescPts, totGeneral,
+    targetYM: mode, lblPer, curYM, prevYM, wCore, wAtp: 0, wManDef,
+    coreCnt, coreEnT, coreFuT, totCoreCnt, totCorePts, totAtpProy, totAtpPts, totManCnt, totManPts, totDescCnt, totDescPts, totGeneral,
     totEnTgt, totFueraTgt, totSinTgt, allMesSet, espList, mesList, manTaskList, openList,
     detCerrados, detManuales, detDescuentos, detAbiertos, pendSipCount, sinCruceCount
   };
@@ -7629,15 +7923,8 @@ function renderConciliacion() {
   if (document.getElementById('wConfigCpe')) document.getElementById('wConfigCpe').value = w[2];
   if (document.getElementById('wRouterCp')) document.getElementById('wRouterCp').value = w[3];
   if (document.getElementById('wDesinc')) document.getElementById('wDesinc').value = w[4];
-  if (document.getElementById('wAtp')) document.getElementById('wAtp').value = wAtp;
+  if (document.getElementById('wActBdd')) document.getElementById('wActBdd').value = w[5];
   if (document.getElementById('wManualOtra')) document.getElementById('wManualOtra').value = wManDef;
-
-  const vista = (STATE.concVista === 'CERRADOS' || STATE.concVista === 'ABIERTOS') ? STATE.concVista : 'AMBOS';
-  document.getElementById('concPillAmbos')?.classList.toggle('active', vista === 'AMBOS');
-  document.getElementById('concPillCerrados')?.classList.toggle('active', vista === 'CERRADOS');
-  document.getElementById('concPillAbiertos')?.classList.toggle('active', vista === 'ABIERTOS');
-  document.getElementById('concBloqueCerrados')?.classList.toggle('hidden', vista === 'ABIERTOS');
-  document.getElementById('concBloqueAbiertos')?.classList.toggle('hidden', vista === 'CERRADOS');
 
   const c = computeConciliacionData();
   const selPer = document.getElementById('concPeriodo');
@@ -7654,32 +7941,31 @@ function renderConciliacion() {
     selPer.value = curVal;
   }
 
-  const totAbCore = c.openList.filter(o => o.esCore).reduce((s, o) => s + o.tot, 0);
   const efTgtPct = (c.totEnTgt + c.totFueraTgt) > 0 ? `${Math.round(c.totEnTgt / (c.totEnTgt + c.totFueraTgt) * 100)}%` : '—';
   const kpiEl = document.getElementById('concKpiGrid');
   if (kpiEl) {
     kpiEl.innerHTML = `
-      <div class="kpi-card navy"><div class="kpi-label">CERRADAS CORE (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} subactividades Core</div></div>
-      <div class="kpi-card"><div class="kpi-label">TOTAL SUBACTIVIDADES</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + ATP (${c.totAtpProy}) + Man. (${c.totManCnt})${c.totDescCnt > 0 ? ` − Desc. (${c.totDescCnt} = -${fmtN(c.totDescPts)} subact.)` : ''}</div></div>
-      <div class="kpi-card emerald"><div class="kpi-label">CERRADAS TARGET (POR FASE)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
-      <div class="kpi-card slate"><div class="kpi-label">MANUALES + ATP − DESC.</div><div class="kpi-value">${c.totAtpProy + c.totManCnt}${c.totDescCnt > 0 ? ` / -${c.totDescCnt}` : ''}</div><div class="kpi-sub">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)} subact. netas · Abiertas Core: ${totAbCore}</div></div>`;
+      <div class="kpi-card navy"><div class="kpi-label">PROYECTOS CERRADOS (C) · ${esc(c.lblPer)}</div><div class="kpi-value">${c.totCoreCnt}</div><div class="kpi-sub">${fmtN(c.totCorePts)} actividades Core</div></div>
+      <div class="kpi-card"><div class="kpi-label">TOTAL ACTIVIDADES</div><div class="kpi-value">${fmtN(c.totGeneral)}</div><div class="kpi-sub">Core + Man. (${c.totManCnt})${c.totDescCnt > 0 ? ` − Desc. (${c.totDescCnt} = -${fmtN(c.totDescPts)} act.)` : ''}</div></div>
+      <div class="kpi-card emerald"><div class="kpi-label">CERRADOS TARGET (POR FASE)</div><div class="kpi-value">${c.totEnTgt} / ${c.totFueraTgt}</div><div class="kpi-sub">Efectividad Target: ${efTgtPct}</div></div>
+      <div class="kpi-card slate"><div class="kpi-label">MANUALES − DESC. (ATP MON.)</div><div class="kpi-value">${c.totManCnt}${c.totDescCnt > 0 ? ` / -${c.totDescCnt}` : ''}</div><div class="kpi-sub">${fmtN(c.totManPts - c.totDescPts)} act. netas · ATP mon.: ${c.totAtpProy} (0 pts)</div></div>`;
   }
 
   // 0A. GLOBAL POR MES PRIMERO
-  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const tMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   document.getElementById('tblConcMes').innerHTML = `
     <thead><tr>
-      <th>Mes Cierre</th><th class="text-center">Cerradas</th><th class="text-center">Analisis</th><th class="text-center">Ejecucion</th>
-      <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th><th class="text-center">Desinc. Rec.</th>
+      <th>Mes Cierre</th><th class="text-center">Proy. Cerrados</th><th class="text-center">Analisis</th><th class="text-center">Ejecucion</th>
+      <th class="text-center">Config. CPE</th><th class="text-center">Router CP</th><th class="text-center">Desinc. Rec.</th><th class="text-center">Act. BDD</th>
       <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
       <th class="text-center">(en blanco)</th><th class="text-center">% En Target</th>
-      <th class="text-center">ATP</th><th class="text-center">Manuales</th><th class="text-center">Descuentos (-)</th><th class="text-center">Subactividades</th>
+      <th class="text-center">ATP (Mon.)</th><th class="text-center">Manuales</th><th class="text-center">Descuentos (-)</th><th class="text-center">Actividades</th>
     </tr></thead>
     <tbody>
-      ${c.mesList.length === 0 ? '<tr><td colspan="15" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
+      ${c.mesList.length === 0 ? '<tr><td colspan="16" class="text-center" style="padding:20px;color:var(--muted);">Sin cierres conciliables aún.</td></tr>' :
       c.mesList.map(m => {
         m.cols.forEach((v, idx) => { tMes[idx] += v; });
-        tMes[5] += m.enT; tMes[6] += m.fuT; tMes[7] += m.enB; tMes[8] += m.tot; tMes[9] += m.atp; tMes[10] += m.manCnt; tMes[11] += (m.descCnt || 0); tMes[12] += (m.descPts || 0); tMes[13] += m.pts;
+        tMes[6] += m.enT; tMes[7] += m.fuT; tMes[8] += m.enB; tMes[9] += m.tot; tMes[10] += m.atp; tMes[11] += m.manCnt; tMes[12] += (m.descCnt || 0); tMes[13] += (m.descPts || 0); tMes[14] += m.pts;
         const mmY = `${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`;
         const pct = (m.enT + m.fuT) > 0 ? `${Math.round(m.enT / (m.enT + m.fuT) * 100)}%` : '—';
         return `<tr>
@@ -7687,7 +7973,7 @@ function renderConciliacion() {
           <td class="text-center font-bold">${m.tot}</td>
           <td class="text-center">${m.cols[0] || ''}</td><td class="text-center">${m.cols[1] || ''}</td>
           <td class="text-center">${m.cols[2] || ''}</td><td class="text-center">${m.cols[3] || ''}</td>
-          <td class="text-center">${m.cols[4] || ''}</td>
+          <td class="text-center">${m.cols[4] || ''}</td><td class="text-center">${m.cols[5] || ''}</td>
           <td class="text-center">${m.enT || ''}</td><td class="text-center">${m.fuT || ''}</td>
           <td class="text-center">${m.enB || ''}</td><td class="text-center font-bold">${pct}</td>
           <td class="text-center font-bold">${m.atp || ''}</td>
@@ -7698,16 +7984,16 @@ function renderConciliacion() {
       }).join('')}
       <tr class="row-total">
         <td>Total general</td>
-        <td class="text-center">${tMes[8]}</td>
+        <td class="text-center">${tMes[9]}</td>
         <td class="text-center">${tMes[0]}</td><td class="text-center">${tMes[1]}</td>
         <td class="text-center">${tMes[2]}</td><td class="text-center">${tMes[3]}</td>
-        <td class="text-center">${tMes[4]}</td>
-        <td class="text-center">${tMes[5]}</td><td class="text-center">${tMes[6]}</td>
-        <td class="text-center">${tMes[7]}</td>
-        <td class="text-center">${(tMes[5] + tMes[6]) > 0 ? `${Math.round(tMes[5] / (tMes[5] + tMes[6]) * 100)}%` : '—'}</td>
-        <td class="text-center">${tMes[9]}</td><td class="text-center">${tMes[10]}</td>
-        <td class="text-center" style="${tMes[11] > 0 ? 'color:#b91c1c;' : ''}">${tMes[11] > 0 ? `-${tMes[11]} (-${fmtN(tMes[12])} pts)` : 0}</td>
-        <td class="text-center">${fmtN(tMes[13])}</td>
+        <td class="text-center">${tMes[4]}</td><td class="text-center">${tMes[5]}</td>
+        <td class="text-center">${tMes[6]}</td><td class="text-center">${tMes[7]}</td>
+        <td class="text-center">${tMes[8]}</td>
+        <td class="text-center">${(tMes[6] + tMes[7]) > 0 ? `${Math.round(tMes[6] / (tMes[6] + tMes[7]) * 100)}%` : '—'}</td>
+        <td class="text-center">${tMes[10]}</td><td class="text-center">${tMes[11]}</td>
+        <td class="text-center" style="${tMes[12] > 0 ? 'color:#b91c1c;' : ''}">${tMes[12] > 0 ? `-${tMes[12]} (-${fmtN(tMes[13])} pts)` : 0}</td>
+        <td class="text-center">${fmtN(tMes[14])}</td>
       </tr>
     </tbody>`;
 
@@ -7721,17 +8007,18 @@ function renderConciliacion() {
       [TAREA_ANALISIS_OFICIAL, c.coreCnt[0], c.wCore[0]],
       [TAREA_CONFIG_CPE_OFICIAL, c.coreCnt[2], c.wCore[2]],
       [TAREA_CONFIG_ROUTER_OFICIAL, c.coreCnt[3], c.wCore[3]],
-      [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4]]
+      [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4]],
+      [TAREA_ACT_BDD_OFICIAL, c.coreCnt[5], c.wCore[5]]
     ];
     tblRes.innerHTML = `
       <thead><tr>
         <th>NOMBRE_TAREA</th>
         <th class="text-center">Recuento</th>
         <th class="text-center">Ponderación</th>
-        <th class="text-center">Subactividades</th>
+        <th class="text-center">Actividades</th>
       </tr></thead>
       <tbody>
-        ${resRows.map(([nom, cnt, wt]) => `<tr>
+        ${resRows.map(([nom, cnt, wt]) => `<tr style="cursor:pointer;" title="Clic para filtrar detalle por ${esc(nom)}" onclick="drillToConciliacionDetalle({ tarea: '${escJS(nom)}', label: '${escJS(nom)}' })">
           <td class="font-bold">${esc(nom)}</td>
           <td class="text-center">${cnt}</td>
           <td class="text-center">${fmtN(wt)}</td>
@@ -7744,13 +8031,13 @@ function renderConciliacion() {
           <td class="text-center">${fmtN(c.totCorePts)}</td>
         </tr>
         <tr>
-          <td colspan="4" style="background:var(--navy);color:#fff;font-weight:700;text-align:center;font-size:11.5px;letter-spacing:0.3px;">Actividades Manuales (ATP + Cobro manual)</td>
+          <td colspan="4" style="background:var(--navy);color:#fff;font-weight:700;text-align:center;font-size:11.5px;letter-spacing:0.3px;">Actividades Manuales (Cobro manual · Descuentos)</td>
         </tr>
         <tr>
-          <td class="font-bold">ATP (1 por proyecto único cerrado)</td>
+          <td class="font-bold" style="color:var(--muted);">ATP (Solo monitoreo · 0 pts)</td>
           <td class="text-center">${c.totAtpProy}</td>
-          <td class="text-center">${fmtN(c.wAtp)}</td>
-          <td class="text-center font-bold">${fmtN(c.totAtpPts)}</td>
+          <td class="text-center">0</td>
+          <td class="text-center">0</td>
         </tr>
         ${c.manTaskList.length === 0
           ? `<tr><td class="font-bold">Manuales (Cobro manual · Completadas)</td><td class="text-center">0</td><td class="text-center">${fmtN(c.wManDef)}</td><td class="text-center">0</td></tr>`
@@ -7767,14 +8054,14 @@ function renderConciliacion() {
           <td class="text-center font-bold">${c.totDescPts > 0 ? `-${fmtN(c.totDescPts)}` : 0}</td>
         </tr>
         <tr class="row-total">
-          <td>Subtotal Manuales + ATP − Descuentos</td>
-          <td class="text-center">${c.totAtpProy + c.totManCnt - c.totDescCnt}</td>
+          <td>Subtotal Manuales − Descuentos</td>
+          <td class="text-center">${c.totManCnt - c.totDescCnt}</td>
           <td class="text-center"></td>
-          <td class="text-center">${fmtN(c.totAtpPts + c.totManPts - c.totDescPts)}</td>
+          <td class="text-center">${fmtN(c.totManPts - c.totDescPts)}</td>
         </tr>
         <tr class="row-total">
           <td></td><td></td>
-          <td class="text-center">Total Subactividades</td>
+          <td class="text-center">Total Actividades</td>
           <td class="text-center">${fmtN(c.totGeneral)}</td>
         </tr>
       </tbody>`;
@@ -7784,40 +8071,62 @@ function renderConciliacion() {
     STATE.charts['chartConcTareas'].destroy();
     delete STATE.charts['chartConcTareas'];
   }
-  if (vista !== 'ABIERTOS') {
-    const cvCore = document.getElementById('chartConcTareas');
-    if (cvCore && typeof Chart !== 'undefined') {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const txtClr = dark ? '#cbd5e1' : '#334155';
-      const gridClr = dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
-      STATE.charts['chartConcTareas'] = new Chart(cvCore, {
-        type: 'bar',
-        data: {
-          labels: ['Manuales', 'ATP', TAREA_DESINC_OFICIAL, TAREA_CONFIG_ROUTER_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL],
-          datasets: [{
-            label: 'Recuento',
-            data: [c.totManCnt, c.totAtpProy, c.coreCnt[4], c.coreCnt[3], c.coreCnt[2], c.coreCnt[0], c.coreCnt[1]],
-            backgroundColor: dark ? '#3b82f6' : '#2563eb',
-            borderRadius: 5
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          indexAxis: 'y',
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: gridClr } },
-            y: { ticks: { color: txtClr, font: { size: 11, weight: '600' } }, grid: { color: 'transparent' } }
+  const cvCore = document.getElementById('chartConcTareas');
+  if (cvCore && typeof Chart !== 'undefined') {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const txtClr = dark ? '#cbd5e1' : '#334155';
+    const gridClr = dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
+    const orderIdx = [4, 5, 3, 2, 0, 1];
+    const orderNames = [TAREA_DESINC_OFICIAL, TAREA_ACT_BDD_OFICIAL, TAREA_CONFIG_ROUTER_OFICIAL, TAREA_CONFIG_CPE_OFICIAL, TAREA_ANALISIS_OFICIAL, TAREA_EJECUCION_OFICIAL];
+    const ctLabels = ['Manuales', ...orderNames];
+    const ctEn = [c.totManCnt, ...orderIdx.map(ix => c.coreEnT[ix])];
+    const ctFu = [0, ...orderIdx.map(ix => c.coreFuT[ix])];
+    const ctOt = [0, ...orderIdx.map(ix => Math.max(0, c.coreCnt[ix] - c.coreEnT[ix] - c.coreFuT[ix]))];
+    const ctFtLabels = ctLabels.map((_, i) => {
+      const ev = ctEn[i] + ctFu[i];
+      return ev > 0 && ctFu[i] > 0 ? `${Math.round(ctFu[i] / ev * 100)}% FT` : '';
+    });
+    STATE.charts['chartConcTareas'] = new Chart(cvCore, {
+      type: 'bar',
+      data: {
+        labels: ctLabels,
+        datasets: [
+          { label: 'En Target', data: ctEn, backgroundColor: dark ? '#22c55e' : '#15803d', borderRadius: 3 },
+          { label: 'Fuera Target', data: ctFu, backgroundColor: '#dc2626', borderRadius: 3 },
+          { label: 'Sin eval.', data: ctOt, backgroundColor: dark ? '#64748b' : '#94a3b8', borderRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        layout: { padding: { right: 48 } },
+        onHover: (evt, els) => { if (evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+        onClick: (evt, els) => {
+          if (!els.length) return;
+          const lbl = ctLabels[els[0].index];
+          if (lbl === 'Manuales') {
+            document.getElementById('cardConcManuales')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
           }
+          const dsIdx = els[0].datasetIndex;
+          drillToConciliacionDetalle({ tarea: lbl, tgt: dsIdx === 1 ? 'Fuera Target' : (dsIdx === 0 ? 'En Target' : ''), label: lbl });
+        },
+        plugins: {
+          legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 10.5, weight: '600' } } },
+          fueraTargetPct: { labels: ctFtLabels }
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: gridClr } },
+          y: { stacked: true, ticks: { color: txtClr, font: { size: 11, weight: '600' } }, grid: { color: 'transparent' } }
         }
-      });
-    }
+      }
+    });
   }
 
   // 1. CONCILIACIÓN POR ESPECIALISTA
-  document.getElementById('concEspTitle').textContent = `1. Conciliación por Especialista · Cerrados (C) + ATP + Manuales − Descuentos · ${c.lblPer}`;
-  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  document.getElementById('concEspTitle').textContent = `1. Conciliación por Especialista · Proyectos Cerrados (C) + Manuales − Descuentos · ${c.lblPer}`;
+  const tEsp = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   tblEsp.innerHTML = `
     <thead><tr>
       <th>Especialista</th>
@@ -7826,24 +8135,26 @@ function renderConciliacion() {
       <th class="text-center">Configura CPE</th>
       <th class="text-center">Router CP</th>
       <th class="text-center">Desinc. Rec.</th>
-      <th class="text-center">Total Core (C)</th>
-      <th class="text-center">ATP (Proy.)</th>
+      <th class="text-center">Act. BDD</th>
+      <th class="text-center">Proy. Cerrados</th>
+      <th class="text-center">ATP (Mon.)</th>
       <th class="text-center">Manuales</th>
       <th class="text-center">Descuentos (-)</th>
-      <th class="text-center">Subactividades</th>
+      <th class="text-center">Actividades</th>
     </tr></thead>
     <tbody>
-      ${c.espList.length === 0 ? '<tr><td colspan="11" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
+      ${c.espList.length === 0 ? '<tr><td colspan="12" class="text-center" style="padding:20px;color:var(--muted);">Sin actividades conciliables en este período.</td></tr>' :
       c.espList.map(e => {
         e.cols.forEach((v, idx) => { tEsp[idx] += v; });
-        tEsp[5] += e.totC; tEsp[6] += e.atp; tEsp[7] += e.manCnt; tEsp[8] += (e.descCnt || 0); tEsp[9] += e.pts;
-        return `<tr>
+        tEsp[6] += e.totC; tEsp[7] += e.atp; tEsp[8] += e.manCnt; tEsp[9] += (e.descCnt || 0); tEsp[10] += e.pts;
+        return `<tr style="cursor:pointer;" title="Clic para filtrar detalle por ${esc(e.name)}" onclick="drillToConciliacionDetalle({ enc: '${escJS(e.name)}', label: '${escJS(e.name)}' })">
           <td class="font-bold">${esc(e.name)}</td>
           <td class="text-center">${e.cols[0] || ''}</td>
           <td class="text-center">${e.cols[1] || ''}</td>
           <td class="text-center">${e.cols[2] || ''}</td>
           <td class="text-center">${e.cols[3] || ''}</td>
           <td class="text-center">${e.cols[4] || ''}</td>
+          <td class="text-center">${e.cols[5] || ''}</td>
           <td class="text-center font-bold">${e.totC}</td>
           <td class="text-center font-bold">${e.atp || ''}</td>
           <td class="text-center font-bold">${e.manCnt || ''}</td>
@@ -7855,36 +8166,62 @@ function renderConciliacion() {
         <td>Total general</td>
         <td class="text-center">${tEsp[0]}</td><td class="text-center">${tEsp[1]}</td>
         <td class="text-center">${tEsp[2]}</td><td class="text-center">${tEsp[3]}</td>
-        <td class="text-center">${tEsp[4]}</td>
-        <td class="text-center">${tEsp[5]}</td>
+        <td class="text-center">${tEsp[4]}</td><td class="text-center">${tEsp[5]}</td>
         <td class="text-center">${tEsp[6]}</td>
         <td class="text-center">${tEsp[7]}</td>
-        <td class="text-center" style="${tEsp[8] > 0 ? 'color:#b91c1c;' : ''}">${tEsp[8] > 0 ? `-${tEsp[8]}` : 0}</td>
-        <td class="text-center">${fmtN(tEsp[9])}</td>
+        <td class="text-center">${tEsp[8]}</td>
+        <td class="text-center" style="${tEsp[9] > 0 ? 'color:#b91c1c;' : ''}">${tEsp[9] > 0 ? `-${tEsp[9]}` : 0}</td>
+        <td class="text-center">${fmtN(tEsp[10])}</td>
       </tr>
     </tbody>`;
 
-  // 2. DETALLE CERRADOS CONCILIABLES
-  document.getElementById('concDetTitle').textContent = `2. Detalle de Proyectos Cerrados Conciliables · ${c.lblPer} (${c.detCerrados.length})`;
-  document.getElementById('concDetSub').textContent = `${c.totCoreCnt} fase(s) Core + ${c.totAtpProy} ATP + ${c.totManCnt} Manuales` +
+  // 2. DETALLE CERRADOS CONCILIABLES (FILTRABLE)
+  const cdf = STATE.concDetFilter || { tarea: '', enc: '', tgt: '', com: '' };
+  const cdTareaEl = document.getElementById('cdTarea');
+  if (cdTareaEl) {
+    const tareasSet = [...new Set(c.detCerrados.map(d => d.r.tarea).filter(Boolean))].sort();
+    cdTareaEl.innerHTML = `<option value="">Todas</option>` + tareasSet.map(t => `<option value="${esc(t)}"${cdf.tarea === t ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  }
+  const cdEncEl = document.getElementById('cdEnc');
+  if (cdEncEl) {
+    const encSet = [...new Set(c.detCerrados.map(d => d.r.encargado || '(en blanco)'))].sort();
+    cdEncEl.innerHTML = `<option value="">Todos</option>` + encSet.map(en => `<option value="${esc(en)}"${cdf.enc === en ? ' selected' : ''}>${esc(en)}</option>`).join('');
+  }
+  if (document.getElementById('cdTgt')) document.getElementById('cdTgt').value = cdf.tgt || '';
+  if (document.getElementById('cdCom')) document.getElementById('cdCom').value = cdf.com || '';
+
+  const detFiltered = c.detCerrados.filter(d => {
+    if (cdf.tarea && d.r.tarea !== cdf.tarea) return false;
+    if (cdf.enc && (d.r.encargado || '(en blanco)') !== cdf.enc) return false;
+    if (cdf.tgt && d.estT !== cdf.tgt) return false;
+    if (cdf.com === 'FIN' && !d.esFinCom) return false;
+    if (cdf.com === 'AB' && d.esFinCom) return false;
+    return true;
+  });
+
+  document.getElementById('concDetTitle').textContent = `2. Detalle de Proyectos Cerrados Conciliables · ${c.lblPer} (${detFiltered.length}${detFiltered.length !== c.detCerrados.length ? ` de ${c.detCerrados.length}` : ''})`;
+  document.getElementById('concDetSub').textContent = `${c.totCoreCnt} proyecto(s) cerrado(s) Core + ${c.totManCnt} Manuales (ATP monitoreo: ${c.totAtpProy})` +
     (c.sinCruceCount > 0 ? ` · ⚠ ${c.sinCruceCount} sin cruce BANDEJA/Tipo` : '');
   document.getElementById('tblConcDetalle').innerHTML = `
     <thead><tr>
       <th class="text-center">ID</th><th>Proyecto</th><th>Tarea</th>
-      <th>Especialista</th><th>Bandeja</th><th class="text-center">Inicio Fase/Proy.</th>
+      <th>Especialista</th><th>Bandeja</th><th class="text-center">Estado Proy. SIP+</th><th class="text-center">Inicio Fase/Proy.</th>
       <th class="text-center">Fin Proy./Fase</th><th class="text-center">Mes Cierre</th>
-      <th class="text-center">Estado Target</th><th class="text-center">ATP</th>
-      <th class="text-center">Valor Fase</th><th class="text-center">Valor ATP</th><th class="text-center">Subactividades</th><th class="text-center">Auditoría</th>
+      <th class="text-center">Estado Target</th><th class="text-center">ATP (Mon.)</th>
+      <th class="text-center">Valor Fase</th><th class="text-center">Actividades</th><th class="text-center">Auditoría</th>
     </tr></thead>
     <tbody>
-      ${c.detCerrados.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos cerrados conciliables en este período.</td></tr>' :
-      c.detCerrados.map(d => {
+      ${detFiltered.length === 0 ? '<tr><td colspan="14" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos cerrados conciliables con estos filtros.</td></tr>' :
+      detFiltered.map(d => {
         const r = d.r;
         const urlS = getSipUrl(r);
         const mmY = d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '';
         const atpTag = d.esWinAtp
           ? `<span class="badge b-ok">Sí</span>`
           : (d.atpTxt === 'Sí (en proy.)' ? `<span style="color:var(--muted);font-size:11px;font-style:italic;">Sí (en proy.)</span>` : `No`);
+        const comTag = d.esFinCom
+          ? `<span class="badge b-ok" style="font-size:10px;">Finalizado Activ. Com.</span>`
+          : `<span class="badge b-cli" style="font-size:10px;">Tarea C / Proy. Abierto</span>`;
         const audTag = d.auditoria === 'Carga manual'
           ? `<span class="badge b-cpe">Carga manual</span>`
           : (d.auditoria === 'Sin cruce BANDEJA'
@@ -7896,13 +8233,13 @@ function renderConciliacion() {
           <td class="font-bold">${esc(r.tarea)}</td>
           <td>${esc(r.encargado || '(en blanco)')}</td>
           <td>${esc(r.bandeja)}</td>
+          <td class="text-center">${comTag}</td>
           <td class="text-center">${fmtDDMMYYYY(getFechaInicioFaseTarget(r))}</td>
           <td class="text-center">${fmtDDMMYYYY(getFechaCierreUnificada(r))}</td>
           <td class="text-center">${esc(mmY)}</td>
           <td class="text-center" style="${d.estT === 'Fuera Target' ? 'color:#dc2626;font-weight:700;' : (d.estT === 'En Target' ? 'color:#15803d;font-weight:600;' : '')}">${esc(d.estT)}</td>
           <td class="text-center">${atpTag}</td>
           <td class="text-center">${fmtN(d.valFase)}</td>
-          <td class="text-center">${fmtN(d.valAtp)}</td>
           <td class="text-center font-bold">${fmtN(d.pts)}</td>
           <td class="text-center">${audTag}</td>
         </tr>`;
@@ -7961,143 +8298,44 @@ function renderConciliacion() {
     }
   }
 
-  // 3. BLOQUE B ABIERTOS
-  const tOp = [0, 0, 0, 0];
-  document.getElementById('tblConcAbiertas').innerHTML = `
-    <thead><tr>
-      <th>Nombre de Tarea</th><th>Categoría</th>
-      <th class="text-center">En Target</th><th class="text-center">Fuera Target</th>
-      <th class="text-center">(en blanco)</th><th class="text-center">Total general</th>
-    </tr></thead>
-    <tbody>
-      ${c.openList.length === 0 ? '<tr><td colspan="6" class="text-center" style="padding:20px;color:var(--muted);">Sin tareas abiertas (A).</td></tr>' :
-      c.openList.map(o => {
-        tOp[0] += o.enT; tOp[1] += o.fuT; tOp[2] += o.enB; tOp[3] += o.tot;
-        const styleCore = o.esCore ? 'background:#fff200;color:#111827;font-weight:700;' : '';
-        return `<tr>
-          <td style="${styleCore}">${esc(o.tarea)}</td>
-          <td>${esc(o.cat)}</td>
-          <td class="text-center">${o.enT || ''}</td>
-          <td class="text-center">${o.fuT || ''}</td>
-          <td class="text-center">${o.enB || ''}</td>
-          <td class="text-center font-bold">${o.tot}</td>
-        </tr>`;
-      }).join('')}
-      <tr class="row-total">
-        <td>Total general</td><td></td>
-        <td class="text-center">${tOp[0]}</td><td class="text-center">${tOp[1]}</td>
-        <td class="text-center">${tOp[2]}</td><td class="text-center">${tOp[3]}</td>
-      </tr>
-    </tbody>`;
-
-  const chartSubEl = document.getElementById('concOpenChartSub');
-  if (chartSubEl) {
-    chartSubEl.textContent = `Total abierto: ${tOp[3]} · En Target: ${tOp[0]} · Fuera Target: ${tOp[1]} · Core: ${totAbCore}`;
-  }
-  if (STATE.charts['chartConcAbiertos']) {
-    STATE.charts['chartConcAbiertos'].destroy();
-    delete STATE.charts['chartConcAbiertos'];
-  }
-  if (vista !== 'CERRADOS') {
-    const wrapEl = document.getElementById('concOpenChartWrap');
-    const canvasEl = document.getElementById('chartConcAbiertos');
-    if (wrapEl) {
-      wrapEl.style.height = `${Math.max(260, Math.min(540, c.openList.length * 30 + 70))}px`;
-    }
-    if (canvasEl && c.openList.length > 0 && typeof Chart !== 'undefined') {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const txtClr = dark ? '#cbd5e1' : '#334155';
-      const gridClr = dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
-      STATE.charts['chartConcAbiertos'] = new Chart(canvasEl, {
-        type: 'bar',
-        data: {
-          labels: c.openList.map(o => `${o.esCore ? '★ ' : ''}${o.tarea}`),
-          datasets: [
-            { label: 'En Target', data: c.openList.map(o => o.enT), backgroundColor: dark ? '#22c55e' : '#15803d', borderRadius: 4 },
-            { label: 'Fuera Target', data: c.openList.map(o => o.fuT), backgroundColor: '#dc2626', borderRadius: 4 },
-            { label: '(en blanco)', data: c.openList.map(o => o.enB), backgroundColor: dark ? '#64748b' : '#94a3b8', borderRadius: 4 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          indexAxis: 'y',
-          plugins: {
-            legend: { position: 'top', labels: { color: txtClr, boxWidth: 12, font: { size: 11, weight: '600' } } },
-            tooltip: { mode: 'index', intersect: false }
-          },
-          scales: {
-            x: { stacked: true, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: gridClr } },
-            y: { stacked: true, ticks: { color: txtClr, font: { size: 11 } }, grid: { color: 'transparent' } }
-          }
-        }
-      });
-    }
-  }
-
-  document.getElementById('concDetAbTitle').textContent = `4. Detalle de Proyectos Abiertos Core (${c.detAbiertos.length})`;
-  document.getElementById('concDetAbSub').textContent = `${c.pendSipCount} aprovisionado(s) en Excel aún con Estatus A en SIP+`;
-  document.getElementById('tblConcDetAbiertos').innerHTML = `
-    <thead><tr>
-      <th class="text-center">ID</th><th>Proyecto</th><th>Tarea</th><th class="text-center">Estatus</th>
-      <th>Especialista</th><th>Bandeja</th><th>Situación SIP+</th>
-      <th class="text-center">Inicio Fase</th><th class="text-center">Target</th><th class="text-center">Estado Target</th>
-    </tr></thead>
-    <tbody>
-      ${c.detAbiertos.length === 0 ? '<tr><td colspan="10" class="text-center" style="padding:20px;color:var(--muted);">Sin proyectos abiertos Core.</td></tr>' :
-      c.detAbiertos.map(d => {
-        const r = d.r;
-        const urlS = getSipUrl(r);
-        return `<tr>
-          <td class="text-center"><a class="link-sip" href="${urlS}" target="_blank">${esc(getIdSip(r) || '—')}</a></td>
-          <td><a class="link-sip" href="${urlS}" target="_blank">${esc(getProjectLabel(r))}</a></td>
-          <td class="font-bold">${esc(r.tarea)}</td>
-          <td class="text-center"><span class="badge b-proc">A</span></td>
-          <td>${esc(r.encargado || '(en blanco)')}</td>
-          <td>${esc(r.bandeja)}</td>
-          <td>${d.esPendSip ? `<span class="badge b-proc">${esc(d.situacionSip)}</span>` : esc(d.situacionSip)}</td>
-          <td class="text-center">${fmtDDMMYYYY(r.inicioFase)}</td>
-          <td class="text-center">${esc(calcSlaRow(r).text || '')}</td>
-          <td class="text-center" style="${d.estT === 'Fuera Target' ? 'color:#dc2626;font-weight:700;' : ''}">${esc(d.estT)}</td>
-        </tr>`;
-      }).join('')}
-    </tbody>`;
+  // V61: El bloque de Proyectos Abiertos se movió a "Casos Abiertos".
 }
 
 function exportConciliacionXlsx() {
   const c = computeConciliacionData();
   const wb = XLSX.utils.book_new();
 
-  const rMes = [['Mes Cierre', 'Cerradas', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'En Target', 'Fuera Target', '(en blanco)', 'ATP', 'Manuales', 'Descuentos (-)', 'Subactividades']];
-  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.enT, m.fuT, m.enB, m.atp, m.manCnt, m.descCnt ? -m.descCnt : 0, Number(m.pts.toFixed(2))]));
+  const rMes = [['Mes Cierre', 'Proyectos Cerrados', 'Analisis', 'Ejecucion', 'Config. CPE', 'Router CP', 'Desinc. Rec.', 'Act. BDD', 'En Target', 'Fuera Target', '(en blanco)', 'ATP (Mon.)', 'Manuales', 'Descuentos (-)', 'Actividades']];
+  c.mesList.forEach(m => rMes.push([`${m.ym.slice(5, 7)}/${m.ym.slice(0, 4)}`, m.tot, m.cols[0], m.cols[1], m.cols[2], m.cols[3], m.cols[4], m.cols[5], m.enT, m.fuT, m.enB, m.atp, m.manCnt, m.descCnt ? -m.descCnt : 0, Number(m.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rMes), 'Global_Mensual');
 
   const rRes = [
     ['Conciliación Provisión', c.lblPer, '', ''],
-    ['NOMBRE_TAREA', 'Recuento de NOMBRE_TAREA', 'Ponderación', 'Subactividades'],
+    ['NOMBRE_TAREA', 'Recuento', 'Ponderación', 'Actividades'],
     [TAREA_EJECUCION_OFICIAL, c.coreCnt[1], c.wCore[1], Number((c.coreCnt[1] * c.wCore[1]).toFixed(2))],
     [TAREA_ANALISIS_OFICIAL, c.coreCnt[0], c.wCore[0], Number((c.coreCnt[0] * c.wCore[0]).toFixed(2))],
     [TAREA_CONFIG_CPE_OFICIAL, c.coreCnt[2], c.wCore[2], Number((c.coreCnt[2] * c.wCore[2]).toFixed(2))],
     [TAREA_CONFIG_ROUTER_OFICIAL, c.coreCnt[3], c.wCore[3], Number((c.coreCnt[3] * c.wCore[3]).toFixed(2))],
     [TAREA_DESINC_OFICIAL, c.coreCnt[4], c.wCore[4], Number((c.coreCnt[4] * c.wCore[4]).toFixed(2))],
+    [TAREA_ACT_BDD_OFICIAL, c.coreCnt[5], c.wCore[5], Number((c.coreCnt[5] * c.wCore[5]).toFixed(2))],
     ['Subtotal Provisión', c.totCoreCnt, '', Number(c.totCorePts.toFixed(2))],
     [],
-    ['Actividades Manuales (ATP + Cobro manual - Descuentos)', '', '', ''],
-    ['ATP', c.totAtpProy, c.wAtp, Number(c.totAtpPts.toFixed(2))],
+    ['Actividades Manuales (Cobro manual - Descuentos · ATP solo monitoreo)', '', '', ''],
+    ['ATP (Monitoreo · 0 pts)', c.totAtpProy, 0, 0],
     ...c.manTaskList.map(mt => [`Manual · ${mt.tarea}`, mt.cnt, Number((mt.cnt > 0 ? mt.pts / mt.cnt : c.wManDef).toFixed(2)), Number(mt.pts.toFixed(2))]),
     ['Descuento · No cobrar en conciliación', c.totDescCnt > 0 ? -c.totDescCnt : 0, c.totDescCnt > 0 ? Number((-c.totDescPts / c.totDescCnt).toFixed(2)) : c.wManDef, c.totDescPts > 0 ? Number((-c.totDescPts).toFixed(2)) : 0],
-    ['', '', 'Total Subactividades', Number(c.totGeneral.toFixed(2))]
+    ['', '', 'Total Actividades', Number(c.totGeneral.toFixed(2))]
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rRes), 'Conciliacion_Provision');
 
-  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Total Core (C)', 'ATP (Proy.)', 'Manuales', 'Descuentos (-)', 'Subactividades']];
-  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.totC, e.atp, e.manCnt, e.descCnt ? -e.descCnt : 0, Number(e.pts.toFixed(2))]));
+  const rEsp = [['Especialista', 'Analisis Provision Acceso', 'Ejecucion Provision', 'Configura CPE', 'Configurar Router CP', 'Desinc. Rec. Ant.', 'Act. BDD Plantilla Flotante', 'Proy. Cerrados', 'ATP (Mon.)', 'Manuales', 'Descuentos (-)', 'Actividades']];
+  c.espList.forEach(e => rEsp.push([e.name, e.cols[0], e.cols[1], e.cols[2], e.cols[3], e.cols[4], e.cols[5], e.totC, e.atp, e.manCnt, e.descCnt ? -e.descCnt : 0, Number(e.pts.toFixed(2))]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rEsp), 'Cerrados_Especialista');
 
-  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP', 'Valor Fase', 'Valor ATP', 'Subactividades', 'Auditoría']];
+  const rDetC = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Estado Proy. SIP+', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Inicio proyecto', 'Fin proyecto/fase', 'Mes Cierre', 'Estado Target', 'ATP (Mon.)', 'Valor Fase', 'Actividades', 'Auditoría']];
   c.detCerrados.forEach(d => {
     const r = d.r;
-    rDetC.push([getIdSip(r), r.proyecto, r.tarea, 'C', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, r.inicioProy, getFechaCierreEfectiva(r), d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '', d.estT, d.atpTxt, d.valFase, d.valAtp, Number(d.pts.toFixed(2)), d.auditoria || 'Validado']);
+    rDetC.push([getIdSip(r), r.proyecto, r.tarea, 'C', d.esFinCom ? 'Finalizado Activ. Com.' : 'Tarea C / Proy. Abierto', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, r.inicioProy, getFechaCierreEfectiva(r), d.ym ? `${d.ym.slice(5, 7)}/${d.ym.slice(0, 4)}` : '', d.estT, d.atpTxt, d.valFase, Number(d.pts.toFixed(2)), d.auditoria || 'Validado']);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDetC), 'Detalle_Cerrados');
 
@@ -8111,17 +8349,6 @@ function exportConciliacionXlsx() {
     c.detDescuentos.forEach(m => rDesc.push([m.proyecto, m.tarea, m.encEfectivo || m.asignado, m.fechaEfectiva || m.fecha, m.estado, m.clienteEff || m.cliente, m.estadoDesc || '', m.aplicaDesc ? -m.pts : 0, m.comentarios]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDesc), 'Descuentos_No_Cobrar');
   }
-
-  const rOp = [['Nombre de Tarea', 'Categoría', 'En Target', 'Fuera Target', '(en blanco)', 'Total general']];
-  c.openList.forEach(o => rOp.push([o.tarea, o.cat, o.enT, o.fuT, o.enB, o.tot]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rOp), 'Abiertos_Resumen');
-
-  const rDetA = [['ID', 'Proyecto', 'Tarea', 'Estatus_Tarea', 'Especialista', 'Cliente', 'Servicio', 'Región', 'Bandeja', 'Situación SIP+', 'Inicio fase', 'Target', 'Estado Target']];
-  c.detAbiertos.forEach(d => {
-    const r = d.r;
-    rDetA.push([getIdSip(r), r.proyecto, r.tarea, 'A', r.encargado || '(en blanco)', r.cliente, r.servicio, r.region, r.bandeja, d.situacionSip, r.inicioFase, calcSlaRow(r).text || '', d.estT]);
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rDetA), 'Detalle_Abiertos');
 
   const fname = `Conciliacion_Provision_${todayISO()}.xlsx`;
   XLSX.writeFile(wb, fname);
@@ -8467,18 +8694,19 @@ function copyExecutiveSummary() {
   const fmtN = v => Number.isFinite(Number(v)) ? (Number(v) % 1 === 0 ? String(v) : Number(v).toFixed(2)) : '0';
   const mot = m.motivosEspera || {};
   const espLine = m.esps.filter(e => e.cerr + e.enProc > 0)
-    .map(e => `${e.name}: ${e.cerr} cerr. (${fmtN(e.concPts)} conc.)`).join(' | ');
+    .map(e => `${e.name}: ${e.cerr} proy. cerr. (${fmtN(e.concPts)} act.)`).join(' | ');
+  const pctFin = m.perTot > 0 ? `${(m.perFinalizadosCom / m.perTot * 100).toFixed(1)}% (${m.perFinalizadosCom} Activ. Com. / ${m.perProyAbiertosCom} Proy. Abierto)` : '—';
   const lines = [
     `Resumen Ejecutivo · Provisión (Corte ${nowStamp()})`,
     '',
-    `• Producción hoy: ${m.aprovHoy} cerradas (${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE)`,
-    `• Cerradas período (${getMonthLabel(m.refYM)}): ${m.perTot} cerradas (Prom.: ${m.promDiaPer.toFixed(1)}/d. háb.) | Subactividades: ${fmtN(m.perConcPts)} (ATP: ${m.perAtpCnt} · Manuales: ${m.perManCnt})`,
+    `• Producción hoy: ${m.aprovHoy} proyectos cerrados (${m.aprovHoy - m.segHoy} Aprov. · ${m.segHoy} Seg. CPE)`,
+    `• Proyectos Cerrados (${getMonthLabel(m.refYM)}): ${m.perTot} (Prom.: ${m.promDiaPer.toFixed(1)}/d. háb.) | Actividades: ${fmtN(m.perConcPts)} (Manuales: ${m.perManCnt} · ATP mon.: ${m.perAtpCnt})`,
+    `• % Proyectos Finalizados (Activ. Com.): ${pctFin}`,
     m.cumplPct !== null ? `• % Cumplimiento (Realizadas vs Planificadas): ${(m.cumplPct * 100).toFixed(1)}% (${m.cumplNum}/${m.cumplDen})` : '',
-    m.efTgtCerr !== null ? `• Efectividad Target Cerradas (solo ejecución): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
-    m.efTtm15 !== null ? `• % Global de Proyectos (FECHA_REGISTRO -> Fin proyecto · 15d): ${(m.efTtm15 * 100).toFixed(1)}% (${m.perTtm15En} En tiempo | ${m.perTtm15Fu} Fuera · Prom. Global: ${m.e2eAvgPer !== null ? m.e2eAvgPer.toFixed(1)+'d' : '—'})` : '',
-    m.provAvg !== null ? `• Días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)${m.provSharePer !== null ? ` | Peso Provisión: ${(m.provSharePer * 100).toFixed(1)}%` : ''}` : '',
+    m.efTgtCerr !== null ? `• Efectividad Target Cerrados (solo ejecución): ${(m.efTgtCerr * 100).toFixed(1)}% (${m.cerrEnTgt} En Target | ${m.cerrFuTgt} Fuera de Target)` : '',
+    m.provAvg !== null ? `• Días en Provisión (1ra fase/pregunta -> cierre): ${m.provAvg.toFixed(1)} días hábiles (${m.provCnt} cierres)` : '',
     espLine ? `• Por especialista: ${espLine}` : '',
-    `• Actividades Abiertas (${m.abTot}): En proceso: ${m.kEnProc} | Req. seg. CPE?: ${m.kEspCpe} | En Target (ejec.): ${m.abEnTgt} | Fuera Target (ejec.): ${m.abFuTgt} | Fuera TTM 15d: ${m.abFuTtm15}`,
+    `• Proyectos Abiertos (${m.abTot}): Proc: ${m.kEnProc} | Monitoreo/Revisar: ${m.kMonRev} | Req. seg. CPE?: ${m.kEspCpe} | En Target (ejec.): ${m.abEnTgt} | Fuera Target (ejec.): ${m.abFuTgt}`,
     `• Proyectos en Espera (${m.abEsperaTot}): Cli:${mot['Cliente']||0} | TX:${mot['TX']||0} | Contr:${mot['Contratista']||0} | FoA:${mot['FoA']||0} | Lider GDP:${mot['Lider GDP']||0}`
   ].filter(Boolean).join('\n');
 
@@ -8533,6 +8761,10 @@ function buildHeaderIndexMap(headerRow) {
     else if (k === 'seg. cpe configurada') map.segCpe = c;
     else if (k === 'fecha revision' || k === 'fecha auditoria') map.fechaRev = c;
     else if (k === 'fecha act. espera' || k === 'fecha_espera_act') map.fechaEsperaAct = c;
+    else if (k === 'status proyecto' || k === 'status_proyecto' || k === 'status') map.statusProy = c;
+    else if (k === 'fecha cierre ing' || k === 'fecha_cierre_ing') map.fechaCierreIng = c;
+    else if (k === 'mes cierre ing' || k === 'mes_cierre_ing') map.mesCierreIng = c;
+    else if (k === 'en espera por' || k === 'en_espera_por') { if (!map.motivoEspera) map.motivoEspera = c; }
   });
   return map;
 }
@@ -8543,7 +8775,7 @@ function extractMetaFromConfigSheet(wb) {
   const mat = XLSX.utils.sheet_to_json(wsCfg, { header: 1, defval: '' });
   const esps = [], fers = [];
   const tMap = { ...DEFAULT_PHASE_TARGETS };
-  const wMap = { ...(STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, atp: 2, manualOtra: 1 }) };
+  const wMap = { ...(STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, actBdd: 2, atp: 2, manualOtra: 1 }) };
   let hasWeights = false;
   let diasSeg = 2, urlBase = '';
   let inFeriados = false;
@@ -8566,6 +8798,7 @@ function extractMetaFromConfigSheet(wb) {
       else if (tNom.includes('configura cpe')) tMap.configCpe = Math.floor(tVal);
       else if (tNom.includes('configurar router cp')) tMap.routerCp = Math.floor(tVal);
       else if (tNom.includes('desinc')) tMap.desinc = Math.floor(tVal);
+      else if (esFaseActualizarBDD(r[23])) tMap.actBdd = Math.floor(tVal);
     }
     const wRaw = r[24];
     const wVal = (wRaw !== '' && wRaw !== undefined && wRaw !== null) ? Number(wRaw) : NaN;
@@ -8575,6 +8808,7 @@ function extractMetaFromConfigSheet(wb) {
       else if (tNom.includes('configura cpe')) { wMap.configCpe = wVal; hasWeights = true; }
       else if (tNom.includes('configurar router cp')) { wMap.routerCp = wVal; hasWeights = true; }
       else if (tNom.includes('desinc')) { wMap.desinc = wVal; hasWeights = true; }
+      else if (esFaseActualizarBDD(r[23])) { wMap.actBdd = wVal; hasWeights = true; }
       else if (tNom === 'atp' || tNom.includes('atp')) { wMap.atp = wVal; hasWeights = true; }
       else if (tNom.includes('manual')) { wMap.manualOtra = wVal; hasWeights = true; }
     }
@@ -8587,9 +8821,10 @@ function extractMetaFromConfigSheet(wb) {
     ['Target_ConfigCpe', tMap.configCpe],
     ['Target_RouterCp', tMap.routerCp],
     ['Target_Desinc', tMap.desinc],
+    ['Target_ActBdd', tMap.actBdd],
     ['Dias_Seguimiento', diasSeg],
     ['URL_Base_SIP', urlBase],
-    ['Version_Excel', 'V57']
+    ['Version_Excel', 'V60']
   ];
   if (hasWeights) {
     params.push(
@@ -8598,6 +8833,7 @@ function extractMetaFromConfigSheet(wb) {
       ['Peso_ConfigCpe', wMap.configCpe],
       ['Peso_RouterCp', wMap.routerCp],
       ['Peso_Desinc', wMap.desinc],
+      ['Peso_ActBdd', wMap.actBdd],
       ['Peso_ATP', wMap.atp],
       ['Peso_ManualOtra', wMap.manualOtra]
     );
@@ -8728,7 +8964,10 @@ function parseRowsMatrix(bdMatrix, logMatrix, metaMatrix, sourceName, manualMatr
     if (band === 'Auditados') band = BAND.REVISADOS;
     let tarea = normalizarTareaOficial(String(get(row, 'tarea') || '').trim());
     const estT = String(get(row, 'estatusTarea') || '').trim().toUpperCase();
-    const finProyVal = estT === 'A' ? '' : excelSerialToISO(get(row, 'finProy'), false);
+    const statusProyVal = String(get(row, 'statusProy') || '').trim().toUpperCase();
+    const fechaCierreIngVal = excelSerialToISO(get(row, 'fechaCierreIng'), false);
+    const mesCierreIngVal = String(get(row, 'mesCierreIng') || '').trim();
+    const finProyVal = (estT === 'A' || estT === 'D') ? '' : excelSerialToISO(get(row, 'finProy'), false);
     const finFaseVal = excelSerialToISO(get(row, 'finFase'), true);
     records.push(normalizeRecordV46({
       rowIdx: i + 1,
@@ -8737,6 +8976,9 @@ function parseRowsMatrix(bdMatrix, logMatrix, metaMatrix, sourceName, manualMatr
       proyecto: proy,
       tarea,
       estatusTarea: estT,
+      statusProy: statusProyVal,
+      fechaCierreIng: fechaCierreIngVal,
+      mesCierreIng: mesCierreIngVal,
       servicio: String(get(row, 'servicio') || '').trim(),
       cliente: String(get(row, 'cliente') || '').trim(),
       tipo: String(get(row, 'tipo') || '').trim(),
@@ -8789,7 +9031,7 @@ function parseRowsMatrix(bdMatrix, logMatrix, metaMatrix, sourceName, manualMatr
   const meta = { ...SEED_DATA.meta, phaseTargets: { ...DEFAULT_PHASE_TARGETS }, sourceName, fechaCorte: nowStamp() };
   if (metaMatrix && metaMatrix.length > 1) {
     const esps = [], fers = [];
-    const cw = { ...(STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, atp: 2, manualOtra: 1 }) };
+    const cw = { ...(STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, actBdd: 2, atp: 2, manualOtra: 1 }) };
     let hasPeso = false;
     for (let i = 1; i < metaMatrix.length; i++) {
       const r = metaMatrix[i] || [];
@@ -8800,11 +9042,13 @@ function parseRowsMatrix(bdMatrix, logMatrix, metaMatrix, sourceName, manualMatr
       if (r[2] === 'Target_ConfigCpe' && Number(r[3]) >= 1) meta.phaseTargets.configCpe = Number(r[3]);
       if (r[2] === 'Target_RouterCp' && Number(r[3]) >= 1) meta.phaseTargets.routerCp = Number(r[3]);
       if (r[2] === 'Target_Desinc' && Number(r[3]) >= 1) meta.phaseTargets.desinc = Number(r[3]);
+      if (r[2] === 'Target_ActBdd' && Number(r[3]) >= 1) meta.phaseTargets.actBdd = Number(r[3]);
       if (r[2] === 'Peso_Analisis' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.analisis = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_Ejecucion' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.ejecucion = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_ConfigCpe' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.configCpe = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_RouterCp' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.routerCp = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_Desinc' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.desinc = Number(r[3]); hasPeso = true; }
+      if (r[2] === 'Peso_ActBdd' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.actBdd = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_ATP' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.atp = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Peso_ManualOtra' && r[3] !== '' && Number.isFinite(Number(r[3]))) { cw.manualOtra = Number(r[3]); hasPeso = true; }
       if (r[2] === 'Dias_Seguimiento' && r[3]) meta.diasSeg = Number(r[3]);
@@ -8920,7 +9164,7 @@ function buildExportWorkbook() {
     'CPE cotizado', 'Certificado', 'Revisado', 'ATP', 'Motivo espera',
     'Observaciones', 'Control bandeja', 'Ingreso a bandeja', 'Último seguimiento',
     'Fecha de carga', 'Última actualización', 'Planificada certificación', 'Seg. CPE configurada', 'Fecha revisión',
-    'Fecha act. espera',
+    'Fecha act. espera', 'Status proyecto', 'Fecha cierre ing', 'Mes cierre ing',
     'Mes_Cierre', 'Dias_Hab_Netos_TTM', 'Estado_TTM_15d', 'Dias_Espera_Hab', 'Dias_E2E_Real'
   ];
   const ttmLabelMap = { EN_SLA: 'En tiempo (<12d)', RIESGO: 'En tiempo · Riesgo (12–14d)', FUERA_TARGET: 'Fuera de tiempo (>=15d)', PAUSADO: 'En espera', SIN_FECHA: 'Sin fecha', NA: 'No aplica' };
@@ -8946,6 +9190,7 @@ function buildExportWorkbook() {
       r.observaciones, r.bandeja, isoToExcelCell(r.ingreso, false), isoToExcelCell(r.ultSeg, false),
       isoToExcelCell(r.carga, true), isoToExcelCell(r.actualiz, true), isoToExcelCell(r.planCert, false),
       isoToExcelCell(r.segCpe, true), isoToExcelCell(r.fechaRev, true), isoToExcelCell(r.fechaEsperaAct, false),
+      r.statusProy || '', isoToExcelCell(r.fechaCierreIng, false), r.mesCierreIng || '',
       mesCierre ? { t: 's', v: mesCierre, z: '@' } : '', ttm.netos !== null ? ttm.netos : '', ttmStateLbl, dEsp,
       e2eMap.has(pKey) ? e2eMap.get(pKey) : ''
     ]);
@@ -8964,7 +9209,7 @@ function buildExportWorkbook() {
   const esps = STATE.meta.especialistas || [];
   const fers = STATE.meta.feriados || [];
   const pt = (STATE.meta && STATE.meta.phaseTargets) ? STATE.meta.phaseTargets : DEFAULT_PHASE_TARGETS;
-  const cw = STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, atp: 2, manualOtra: 1 };
+  const cw = STATE.concWeights || { analisis: 1, ejecucion: 3, configCpe: 3, routerCp: 1, desinc: 1, actBdd: 2, atp: 2, manualOtra: 1 };
   const params = [
     ['TTM_Dias_Habiles', STATE.meta.ttmDias || STATE.meta.slaDias || 15],
     ['Target_Analisis', pt.analisis],
@@ -8972,17 +9217,19 @@ function buildExportWorkbook() {
     ['Target_ConfigCpe', pt.configCpe],
     ['Target_RouterCp', pt.routerCp],
     ['Target_Desinc', pt.desinc],
+    ['Target_ActBdd', pt.actBdd ?? 1],
     ['Peso_Analisis', cw.analisis],
     ['Peso_Ejecucion', cw.ejecucion],
     ['Peso_ConfigCpe', cw.configCpe],
     ['Peso_RouterCp', cw.routerCp],
     ['Peso_Desinc', cw.desinc],
+    ['Peso_ActBdd', cw.actBdd ?? 2],
     ['Peso_ATP', cw.atp],
     ['Peso_ManualOtra', cw.manualOtra],
     ['Dias_Seguimiento', STATE.meta.diasSeg || 2],
     ['URL_Base_SIP', STATE.meta.urlBase || ''],
     ['Fecha_Corte', nowStamp().slice(0, 16)],
-    ['Version_Excel', 'V57-Web']
+    ['Version_Excel', 'V61-Web']
   ];
   const maxR = Math.max(esps.length, params.length, fers.length);
   for (let i = 0; i < maxR; i++) {
@@ -9248,6 +9495,15 @@ function mergeExternalIntoMemory(incoming, opts = {}) {
   STATE.events = mergedEvents;
   if (incoming.meta) {
     STATE.meta = { ...SEED_DATA.meta, ...STATE.meta, ...incoming.meta, sourceName: sourceLabel };
+    const ptIn = (STATE.meta.phaseTargets && typeof STATE.meta.phaseTargets === 'object') ? STATE.meta.phaseTargets : {};
+    STATE.meta.phaseTargets = {
+      analisis: Number(ptIn.analisis) >= 1 ? Number(ptIn.analisis) : DEFAULT_PHASE_TARGETS.analisis,
+      ejecucion: Number(ptIn.ejecucion) >= 1 ? Number(ptIn.ejecucion) : DEFAULT_PHASE_TARGETS.ejecucion,
+      configCpe: Number(ptIn.configCpe) >= 1 ? Number(ptIn.configCpe) : DEFAULT_PHASE_TARGETS.configCpe,
+      routerCp: Number(ptIn.routerCp) >= 1 ? Number(ptIn.routerCp) : DEFAULT_PHASE_TARGETS.routerCp,
+      desinc: Number(ptIn.desinc) >= 1 ? Number(ptIn.desinc) : DEFAULT_PHASE_TARGETS.desinc,
+      actBdd: Number(ptIn.actBdd) >= 1 ? Number(ptIn.actBdd) : DEFAULT_PHASE_TARGETS.actBdd
+    };
     if (incoming.meta.concWeights && typeof incoming.meta.concWeights === 'object') {
       const w = incoming.meta.concWeights;
       STATE.concWeights = {
@@ -9256,6 +9512,7 @@ function mergeExternalIntoMemory(incoming, opts = {}) {
         configCpe: (w.configCpe !== undefined && w.configCpe !== null && w.configCpe !== '' && Number(w.configCpe) >= 0) ? Number(w.configCpe) : (STATE.concWeights.configCpe || 3),
         routerCp: (w.routerCp !== undefined && w.routerCp !== null && w.routerCp !== '' && Number(w.routerCp) >= 0) ? Number(w.routerCp) : (STATE.concWeights.routerCp || 1),
         desinc: (w.desinc !== undefined && w.desinc !== null && w.desinc !== '' && Number(w.desinc) >= 0) ? Number(w.desinc) : (STATE.concWeights.desinc ?? 1),
+        actBdd: (w.actBdd !== undefined && w.actBdd !== null && w.actBdd !== '' && Number(w.actBdd) >= 0) ? Number(w.actBdd) : (STATE.concWeights.actBdd ?? 2),
         atp: (w.atp !== undefined && w.atp !== null && w.atp !== '' && Number(w.atp) >= 0) ? Number(w.atp) : (STATE.concWeights.atp ?? 2),
         manualOtra: (w.manualOtra !== undefined && w.manualOtra !== null && w.manualOtra !== '' && Number(w.manualOtra) >= 0) ? Number(w.manualOtra) : (STATE.concWeights.manualOtra ?? 1)
       };
@@ -9387,7 +9644,7 @@ function buildCloudPayload() {
       sourceName: 'En vivo · Nube compartida'
     },
     publishedAt: stamp,
-    version: 'V59-Live'
+    version: 'V61-Live'
   };
 }
 
