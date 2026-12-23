@@ -901,27 +901,16 @@
         <button class="pill" data-sub="PEND_SIP" onclick="setAbiertosSub('PEND_SIP')">⏳ Pend. cierre SIP+ <span class="cnt" id="cntAbPendSip">0</span></button>
       </div>
 
-      <!-- BLOQUE RESUMEN FUSIONADO DE CONCILIACIÓN EN CASOS ABIERTOS (V61) -->
-      <div class="grid-2" id="abResumenBloque" style="margin-bottom:14px;">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <span class="card-title">Gráfica de Casos Abiertos por Fase</span>
-              <div class="chart-sub" id="abOpenChartSub">Todas las fases abiertas de Provisión · clic para filtrar tabla</div>
-            </div>
-          </div>
-          <div id="abOpenChartWrap" class="chart-wrap" style="height:280px;">
-            <canvas id="chartAbiertosFases"></canvas>
+      <!-- GRÁFICA UNIFICADA DE CASOS ABIERTOS POR FASE (V61.1) -->
+      <div class="card" id="abResumenBloque" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Gráfica de Casos Abiertos por Fase</span>
+            <div class="chart-sub" id="abOpenChartSub">Todas las fases abiertas (incl. En Espera en gris) · Haz clic sobre el nombre de una fase para filtrar</div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <span class="card-title">Resumen de Casos Abiertos por Fase / Tarea</span>
-              <div class="chart-sub">Haz clic en cualquier fila para filtrar el detalle inferior (incl. STATUS=E y Pend. cierre SIP+)</div>
-            </div>
-          </div>
-          <div class="table-wrap" style="max-height:280px;overflow:auto;"><table id="tblAbiertosResumen"></table></div>
+        <div id="abOpenChartWrap" class="chart-wrap" style="height:300px;">
+          <canvas id="chartAbiertosFases"></canvas>
         </div>
       </div>
 
@@ -4651,6 +4640,7 @@ function drillToAbiertos(opts = {}) {
     p.classList.toggle('active', p.dataset.sub === STATE.abiertosSub);
   });
   const encEl = document.getElementById('abEnc'); if (encEl) encEl.value = opts.enc || '';
+  const regEl = document.getElementById('abReg'); if (regEl) regEl.value = opts.reg || '';
   const srvEl = document.getElementById('abSrv'); if (srvEl) srvEl.value = opts.srv || '';
   const faseEl = document.getElementById('abFase'); if (faseEl) faseEl.value = opts.fase || '';
   const slaEl = document.getElementById('abSla'); if (slaEl) slaEl.value = opts.tgt || '';
@@ -5856,75 +5846,135 @@ function getAbiertosFiltered() {
 }
 
 function renderAbiertosResumenBlock() {
-  const tbl = document.getElementById('tblAbiertosResumen');
   const cv = document.getElementById('chartAbiertosFases');
-  if (!tbl && !cv) return;
+  if (!cv) return;
+  if (typeof cv._v61LinkCleanup === 'function') {
+    cv._v61LinkCleanup();
+    cv._v61LinkCleanup = null;
+  }
+  const per = STATE.abiertosPer || 'TODO';
+  const fDia = (document.getElementById('abFecha') && document.getElementById('abFecha').value) || todayISO();
+  const fMes = (document.getElementById('abMes') && document.getElementById('abMes').value) || todayISO().slice(0, 7);
+  const fAnio = (document.getElementById('abAnio') && document.getElementById('abAnio').value) || todayISO().slice(0, 4);
+  const matchAbPer = r => {
+    if (per === 'TODO') return true;
+    const base = String(r.inicioFase || r.ingreso || r.carga || r.inicioProy || '').slice(0, 10);
+    if (!base) return false;
+    if (per === 'DIA') return base === fDia;
+    if (per === 'MES') return base.slice(0, 7) === fMes;
+    if (per === 'ANIO') return base.slice(0, 4) === fAnio;
+    return true;
+  };
+
   const tipoByPk = buildProyTipoMap(STATE.records);
   const byFase = new Map();
+  let tEn = 0, tFu = 0, tEsp = 0, tSin = 0, tTot = 0;
   STATE.records.forEach(r => {
-    const estU = String(r.estatusTarea || '').trim().toUpperCase();
-    const isPendSip = estU !== 'C' && (r.bandeja === BAND.RESUELTOS || r.bandeja === BAND.REVISADOS);
-    if (!esAbierta(r) && !isPendSip) return;
+    if (!esAbierta(r) || !matchAbPer(r)) return;
     const tNom = r.tarea || '(Sin tarea)';
-    const idxC = indiceCoreConciliacionRec(r, tipoByPk);
-    const cat = isPendSip
-      ? 'Pend. cierre SIP+'
-      : (r.bandeja === BAND.ESPERA
-          ? 'En espera (incl. E)'
-          : (idxC >= 0 ? 'Ejecución Core' : (esSoloRevisarYAvanzar(r) ? 'Monitoreo / Revisar' : (esFasePreguntaCPE(tNom) ? 'Monitoreo CPE?' : 'Pregunta / Checklist'))));
-    const key = `${tNom}|${cat}`;
-    if (!byFase.has(key)) byFase.set(key, { tarea: tNom, cat, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0, esCore: idxC >= 0, isPendSip });
-    const o = byFase.get(key);
-    if (r.bandeja === BAND.ESPERA) o.enEsp++;
-    else {
+    if (!byFase.has(tNom)) {
+      byFase.set(tNom, { tarea: tNom, enT: 0, fuT: 0, enEsp: 0, sinF: 0, tot: 0, esCore: false });
+    }
+    const o = byFase.get(tNom);
+    if (indiceCoreConciliacionRec(r, tipoByPk) >= 0) o.esCore = true;
+    if (r.bandeja === BAND.ESPERA) {
+      o.enEsp++;
+      tEsp++;
+    } else {
       const st = calcSlaRow(r).status;
-      if (st === 'FUERA_TARGET') o.fuT++;
-      else if (st === 'NA' || st === 'SIN_FECHA') o.sinF++;
-      else o.enT++;
+      if (st === 'FUERA_TARGET') { o.fuT++; tFu++; }
+      else if (st === 'NA' || st === 'SIN_FECHA') { o.sinF++; tSin++; }
+      else { o.enT++; tEn++; }
     }
     o.tot++;
+    tTot++;
   });
-  const rows = [...byFase.values()].sort((a, b) => (b.esCore ? 1 : 0) - (a.esCore ? 1 : 0) || b.tot - a.tot || a.tarea.localeCompare(b.tarea));
-  const tOp = [0, 0, 0, 0, 0];
-  if (tbl) {
-    tbl.innerHTML = `
-      <thead><tr>
-        <th>Fase / Tarea</th><th>Categoría</th>
-        <th class="text-center">En Tgt</th><th class="text-center">Fuera</th>
-        <th class="text-center">Espera</th><th class="text-center">No apl.</th>
-        <th class="text-center">Total</th>
-      </tr></thead>
-      <tbody>
-        ${rows.length === 0 ? '<tr><td colspan="7" class="text-center" style="padding:16px;color:var(--muted);">Sin casos abiertos.</td></tr>' :
-        rows.map(o => {
-          tOp[0] += o.enT; tOp[1] += o.fuT; tOp[2] += o.enEsp; tOp[3] += o.sinF; tOp[4] += o.tot;
-          const subTarget = o.isPendSip ? 'PEND_SIP' : (o.cat === 'En espera (incl. E)' ? 'CLI' : (o.cat === 'Monitoreo / Revisar' ? 'MON' : 'TODOS'));
-          return `<tr style="cursor:pointer;" title="Clic para filtrar tabla" onclick="drillToAbiertos({ fase: '${escJS(o.tarea)}', sub: '${subTarget}', label: '${escJS(o.tarea)} (${escJS(o.cat)})' })">
-            <td style="${o.esCore ? 'font-weight:700;' : ''}">${o.esCore ? '★ ' : ''}${esc(o.tarea)}</td>
-            <td style="font-size:11px;color:var(--muted);">${esc(o.cat)}</td>
-            <td class="text-center">${o.enT || ''}</td>
-            <td class="text-center" style="${o.fuT > 0 ? 'color:#dc2626;font-weight:700;' : ''}">${o.fuT || ''}</td>
-            <td class="text-center">${o.enEsp || ''}</td>
-            <td class="text-center">${o.sinF || ''}</td>
-            <td class="text-center font-bold">${o.tot}</td>
-          </tr>`;
-        }).join('')}
-        <tr class="row-total"><td>Total</td><td></td><td class="text-center">${tOp[0]}</td><td class="text-center">${tOp[1]}</td><td class="text-center">${tOp[2]}</td><td class="text-center">${tOp[3]}</td><td class="text-center">${tOp[4]}</td></tr>
-      </tbody>`;
-  }
+  const rows = [...byFase.values()].sort((a, b) =>
+    (b.esCore ? 1 : 0) - (a.esCore ? 1 : 0) || b.tot - a.tot || a.tarea.localeCompare(b.tarea)
+  );
+
   const subEl = document.getElementById('abOpenChartSub');
-  if (subEl) subEl.textContent = `Total: ${tOp[4]} · En Target: ${tOp[0]} · Fuera: ${tOp[1]} · En espera: ${tOp[2]} · No apl.: ${tOp[3]}`;
+  if (subEl) {
+    subEl.textContent = `Total: ${tTot} · En Target: ${tEn} · Fuera Target: ${tFu} · En Espera: ${tEsp} · No apl./Sin f.: ${tSin} · Clic en el nombre de la fase o en una barra para filtrar`;
+  }
   if (STATE.charts['chartAbiertosFases']) {
     STATE.charts['chartAbiertosFases'].destroy();
     delete STATE.charts['chartAbiertosFases'];
   }
-  if (cv && rows.length > 0 && typeof Chart !== 'undefined') {
+  if (rows.length > 0 && typeof Chart !== 'undefined') {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     const txtClr = dark ? '#cbd5e1' : '#334155';
     const gridClr = dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
+    const linkClr = dark ? '#60a5fa' : '#1d4ed8';
+    const linkHoverClr = dark ? '#93c5fd' : '#1e40af';
     const wrap = document.getElementById('abOpenChartWrap');
-    if (wrap) wrap.style.height = `${Math.max(240, Math.min(420, rows.length * 24 + 60))}px`;
-    STATE.charts['chartAbiertosFases'] = new Chart(cv, {
+    if (wrap) wrap.style.height = `${Math.max(220, Math.min(480, rows.length * 32 + 70))}px`;
+
+    const abFaseHyperlinkPlugin = {
+      id: 'abFaseHyperlink',
+      afterDraw(chart) {
+        const yScale = chart.scales && chart.scales.y;
+        const chartArea = chart.chartArea;
+        if (!yScale || !chartArea) return;
+        const ctx = chart.ctx;
+        const tickPad = (yScale.options && yScale.options.ticks && Number.isFinite(yScale.options.ticks.padding))
+          ? yScale.options.ticks.padding : 8;
+        ctx.save();
+        ctx.font = '600 12px Segoe UI, sans-serif';
+        const boxes = [];
+        for (let i = 0; i < rows.length; i++) {
+          const y = yScale.getPixelForTick(i);
+          const lbl = String(chart.data.labels[i] || '');
+          const tw = ctx.measureText(lbl).width;
+          const rightX = Math.min(yScale.right - tickPad, chartArea.left - 4);
+          const x1 = Math.max(4, rightX - tw - 2);
+          const x2 = rightX + 2;
+          const isHover = chart.$hoverTickIdx === i;
+          ctx.beginPath();
+          ctx.strokeStyle = isHover ? linkHoverClr : linkClr;
+          ctx.lineWidth = isHover ? 1.5 : 0.9;
+          ctx.globalAlpha = isHover ? 1 : 0.55;
+          ctx.moveTo(Math.max(4, rightX - tw), y + 7);
+          ctx.lineTo(rightX, y + 7);
+          ctx.stroke();
+          boxes.push({ idx: i, tarea: rows[i].tarea, x1, x2, y1: y - 12, y2: y + 12 });
+        }
+        chart.$yTickBoxes = boxes;
+
+        // Etiqueta resumen al final de cada barra: total + % FT en rojo cuando aplique
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < rows.length; i++) {
+          const o = rows[i];
+          let maxX = chartArea.left;
+          let yBar = yScale.getPixelForTick(i);
+          chart.data.datasets.forEach((ds, di) => {
+            const meta = chart.getDatasetMeta(di);
+            const el = meta && meta.data && meta.data[i];
+            if (el && Number.isFinite(el.x)) {
+              if (el.x > maxX) maxX = el.x;
+              if (Number.isFinite(el.y)) yBar = el.y;
+            }
+          });
+          const totStr = String(o.tot);
+          let curX = Math.min(maxX + 6, chartArea.right + 8);
+          ctx.font = '700 11px Segoe UI, sans-serif';
+          ctx.fillStyle = txtClr;
+          ctx.fillText(totStr, curX, yBar);
+          if (o.fuT > 0 && (o.enT + o.fuT) > 0) {
+            curX += ctx.measureText(totStr).width;
+            const ftPct = Math.round(o.fuT / (o.enT + o.fuT) * 100);
+            ctx.font = '700 10.5px Segoe UI, sans-serif';
+            ctx.fillStyle = '#dc2626';
+            ctx.fillText(` · ${ftPct}% FT`, curX, yBar);
+          }
+        }
+        ctx.restore();
+      }
+    };
+
+    const chart = new Chart(cv, {
       type: 'bar',
       data: {
         labels: rows.map(o => `${o.esCore ? '★ ' : ''}${o.tarea}`),
@@ -5939,26 +5989,92 @@ function renderAbiertosResumenBlock() {
         responsive: true,
         maintainAspectRatio: false,
         indexAxis: 'y',
-        onHover: (evt, els) => { if (evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+        layout: { padding: { right: 82 } },
         onClick: (evt, els) => {
-          if (!els.length) return;
+          if (!els || !els.length) return;
           const o = rows[els[0].index];
           if (!o) return;
           const dsIdx = els[0].datasetIndex;
-          drillToAbiertos({
-            fase: o.tarea,
-            sub: o.isPendSip ? 'PEND_SIP' : (dsIdx === 2 ? 'CLI' : (o.cat === 'Monitoreo / Revisar' ? 'MON' : 'TODOS')),
-            tgt: dsIdx === 1 ? 'FUERA_TARGET' : (dsIdx === 0 ? 'EN_SLA' : ''),
-            label: `${o.tarea}`
-          });
+          if (dsIdx === 2) {
+            drillToAbiertos({ fase: o.tarea, sub: 'CLI', label: `${o.tarea} · En Espera` });
+          } else if (dsIdx === 1) {
+            drillToAbiertos({ fase: o.tarea, sub: 'TODOS', tgt: 'FUERA_TARGET', label: `${o.tarea} · Fuera Target` });
+          } else if (dsIdx === 0) {
+            drillToAbiertos({ fase: o.tarea, sub: 'TODOS', tgt: 'EN_SLA', label: `${o.tarea} · En Target` });
+          } else {
+            drillToAbiertos({ fase: o.tarea, sub: 'TODOS', label: o.tarea });
+          }
         },
-        plugins: { legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 10.5, weight: '600' } } } },
+        plugins: {
+          legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 11, weight: '600' } } },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            callbacks: {
+              footer: items => {
+                if (!items || !items.length) return '';
+                const o = rows[items[0].dataIndex];
+                return o ? `Total fase: ${o.tot}` : '';
+              }
+            }
+          }
+        },
         scales: {
-          x: { stacked: true, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 10.5 } }, grid: { color: gridClr } },
-          y: { stacked: true, ticks: { color: txtClr, font: { size: 10.5 } }, grid: { color: 'transparent' } }
+          x: { stacked: true, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: gridClr } },
+          y: {
+            stacked: true,
+            ticks: {
+              color: ctx => (ctx && ctx.chart && ctx.chart.$hoverTickIdx === ctx.index) ? linkHoverClr : linkClr,
+              font: { size: 12, weight: '600', family: 'Segoe UI, sans-serif' },
+              padding: 8
+            },
+            grid: { color: 'transparent' }
+          }
         }
-      }
+      },
+      plugins: [abFaseHyperlinkPlugin]
     });
+    chart.$hoverTickIdx = -1;
+    chart.$yTickBoxes = [];
+    STATE.charts['chartAbiertosFases'] = chart;
+
+    const getHit = evt => {
+      const rect = cv.getBoundingClientRect();
+      const mx = evt.clientX - rect.left;
+      const my = evt.clientY - rect.top;
+      const boxes = chart.$yTickBoxes || [];
+      return boxes.find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) || null;
+    };
+    const onMove = evt => {
+      const hit = getHit(evt);
+      const barHit = !hit && chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, false).length > 0;
+      cv.style.cursor = (hit || barHit) ? 'pointer' : 'default';
+      const nextIdx = hit ? hit.idx : -1;
+      if (nextIdx !== chart.$hoverTickIdx) {
+        chart.$hoverTickIdx = nextIdx;
+        chart.draw();
+      }
+    };
+    const onLeave = () => {
+      cv.style.cursor = 'default';
+      if (chart.$hoverTickIdx !== -1) {
+        chart.$hoverTickIdx = -1;
+        chart.draw();
+      }
+    };
+    const onClick = evt => {
+      const hit = getHit(evt);
+      if (!hit) return;
+      drillToAbiertos({ fase: hit.tarea, sub: 'TODOS', label: hit.tarea });
+    };
+    cv.addEventListener('mousemove', onMove);
+    cv.addEventListener('mouseleave', onLeave);
+    cv.addEventListener('click', onClick);
+    cv._v61LinkCleanup = () => {
+      cv.removeEventListener('mousemove', onMove);
+      cv.removeEventListener('mouseleave', onLeave);
+      cv.removeEventListener('click', onClick);
+    };
   }
 }
 
