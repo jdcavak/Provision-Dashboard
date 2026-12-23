@@ -2597,7 +2597,6 @@ function getTargetDiasFase(tarea, tipo = '') {
 function getFechaInicioFaseTarget(r) {
   if (!r) return '';
   if (parseISODate(r.inicioFase)) return r.inicioFase;
-  if (parseISODate(r.inicioProy)) return r.inicioProy;
   return '';
 }
 
@@ -3102,7 +3101,7 @@ function dedupOpenQuestionCore(records) {
       const coreRec = coreKey ? corePairMap.get(coreKey) : null;
       if (coreRec) {
         const prevCoreK = normClave(coreRec.clave);
-        rescueMetaFields(coreRec, r, true);
+        rescueMetaFields(coreRec, r, false);
         const prefC = String(coreRec.proyecto || '').trim().toUpperCase();
         if (prefC && coreRec.clave && !coreRec.clave.toUpperCase().startsWith(prefC + '|')) {
           coreRec.clave = `${prefC}|${esqueleto(coreRec.tarea)}`;
@@ -3317,7 +3316,7 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
   );
   if (exist) {
     const prevExistK = normClave(exist.clave);
-    rescueMetaFields(exist, r, true);
+    rescueMetaFields(exist, r, false);
     if (r.encargado && !String(exist.encargado || '').trim()) exist.encargado = r.encargado;
     if (r.cpe) exist.cpe = r.cpe;
     const pExist = String(exist.proyecto || '').trim().toUpperCase();
@@ -3352,13 +3351,15 @@ function avanzarTareaRecord(r, nuevaTarea, nota, destBandeja, editStamp) {
     if (oldK) STATE.deletedRecordKeys.add(oldK);
   }
   STATE.deletedRecordKeys.delete(normClave(r.clave));
-    if (esFasePreguntaCore(tOld)) {
+  if (esFasePreguntaCore(tOld)) {
     r.estatusTarea = 'A';
     r.finProy = '';
     r.finFase = '';
     r.fechaCierre = '';
     r.tipoCierre = esCargaManual(r) ? 'Carga manual' : 'Abierta';
-    if (!String(r.inicioFase || '').trim()) r.inicioFase = todayISO();
+    r.inicioFase = todayISO();
+  } else if (!esFaseCoreProvision(tOld) && esFaseCoreProvision(tDest)) {
+    r.inicioFase = todayISO();
   }
   if (destBandeja) {
     if (r.bandeja === BAND.ESPERA_CPE) {
