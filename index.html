@@ -1721,6 +1721,7 @@
               <option value="">Automático (según bandeja)</option>
               <option value="Carga manual">Carga manual (Estatus C protegido)</option>
               <option value="Avanzada manualmente">Avanzada manualmente</option>
+              <option value="Certificación (1920)">Certificación (1920) · Excluida Concil.</option>
             </select>
           </div>
         </div>
@@ -1894,6 +1895,7 @@ const TAREA_CONFIG_CPE_OFICIAL = 'Configura CPE';
 const TAREA_CONFIG_ROUTER_OFICIAL = 'Configurar Router CP';
 const TAREA_DESINC_OFICIAL = 'Desinscorporacion de los Recursos Anteriores';
 const TAREA_ACT_BDD_OFICIAL = 'Actualizar BDD, Plantilla Flotante y Diagrama del Servicio';
+const TIPO_CIERRE_CERT_1920 = 'Certificación (1920)';
 const TAREA_CPE_OFICIAL = 'Requiere configurar CPE?';
 const TAREA_ROUTER_CP_OFICIAL = 'Requiere configurar router CP?';
 const TAREA_PROV_OFICIAL = 'Requiere Provision?';
@@ -2600,6 +2602,17 @@ function getFechaInicioFaseTarget(r) {
   return '';
 }
 
+function getFechaFinFaseTarget(r) {
+  if (!r) return '';
+  const estU = String(r.estatusTarea || '').trim().toUpperCase();
+  if (estU === 'C' || r.bandeja === BAND.CERRADO_SIP) {
+    if (parseISODate(r.finProy)) return r.finProy;
+    const fc = getFechaCierreEfectiva(r);
+    if (parseISODate(fc)) return fc;
+  }
+  return '';
+}
+
 const FECHA_INICIO_ATP = '2026-12-01';
 
 function aplicaAtpPorFecha(r) {
@@ -2775,6 +2788,10 @@ function esCargaManual(r) {
   return Boolean(r && sinAcentos(r.tipoCierre || '').includes('carga manual'));
 }
 
+function esExcluidaCertificacion1920(r) {
+  return Boolean(r && sinAcentos(r.tipoCierre || '').includes('certificacion (1920)'));
+}
+
 function normalizeRecordV46(raw) {
   const rec = { ...raw };
   if (rec.bandeja === 'NO REQUIERE PROVISIÓN' || rec.bandeja === 'Solo avanzar fase') {
@@ -2866,7 +2883,7 @@ function normalizeRecordV46(raw) {
     rec.segCpe = '';
     rec.revisado = 'No';
     rec.fechaRev = '';
-    rec.bandeja = esFaseCoreProvision(rec.tarea) ? BAND.CERRADO_SIP : BAND.AVANZAR;
+    rec.bandeja = (esFaseCoreProvision(rec.tarea) && !(esFaseActualizarBDD(rec.tarea) && esExcluidaCertificacion1920(rec))) ? BAND.CERRADO_SIP : BAND.AVANZAR;
   } else if (!isManualRec && (rec.bandeja === BAND.RESUELTOS || rec.bandeja === BAND.REVISADOS)) {
     if (!esFaseCoreProvision(rec.tarea)) {
       const tExec = faseCoreDePregunta(rec.tarea);
@@ -2891,7 +2908,7 @@ function normalizeRecordV46(raw) {
         rec.fechaRev = '';
       }
     }
-  } else if (!isManualRec && rec.bandeja === BAND.CERRADO_SIP && !(esFaseCoreProvision(rec.tarea) || (esFaseDesincRedReing(rec.tarea) && (!String(rec.tipo || '').trim() || esTipoReingenieria(rec.tipo))))) {
+  } else if (!isManualRec && rec.bandeja === BAND.CERRADO_SIP && (!(esFaseCoreProvision(rec.tarea) || (esFaseDesincRedReing(rec.tarea) && (!String(rec.tipo || '').trim() || esTipoReingenieria(rec.tipo)))) || (esFaseActualizarBDD(rec.tarea) && esExcluidaCertificacion1920(rec)))) {
     rec.bandeja = BAND.AVANZAR;
   } else if (!isManualRec && esAbierta(rec) && rec.estatusTarea === 'C' && esFaseMonitoreo(rec.tarea)) {
     rec.bandeja = BAND.AVANZAR;
@@ -2967,7 +2984,7 @@ function dedupOpenQuestionCore(records) {
   // Migración V50/V53/V54/V60: rescatar Desinc., Actualizar BDD, Monitoreo abierto (A) y Requiere Provision? abierta (A) sin Ejecucion Provision.
   records.forEach(r => {
     if (!r || r.bandeja !== BAND.AVANZAR) return;
-    if (esFaseActualizarBDD(r.tarea)) {
+    if (esFaseActualizarBDD(r.tarea) && !esExcluidaCertificacion1920(r)) {
       if (r.estatusTarea === 'C') {
         r.bandeja = BAND.CERRADO_SIP;
         r.tipoCierre = 'Cerrado en SIP+';
@@ -3505,6 +3522,7 @@ function esCerradaConciliable(r, tipoByPk = null) {
     (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
   if (estU !== 'C') return false;
   if (esSoloRevisarYAvanzar(r)) return false;
+  if (esFaseActualizarBDD(r.tarea) && esExcluidaCertificacion1920(r)) return false;
   if (indiceCoreConciliacionRec(r, tipoByPk) < 0) return false;
   return Boolean(parseISODate(getFechaCierreUnificada(r)));
 }
@@ -3529,7 +3547,7 @@ function getTipoCierre(r) {
   if (esCargaManual(r)) return 'Carga manual';
   if (esProvisionada(r)) return esSegCPE(r) ? 'Seguridad CPE' : 'Aprovisionamiento';
   if (r.bandeja === BAND.CERRADO_SIP) return 'Cerrado en SIP+';
-  if (r.bandeja === BAND.AVANZAR) return r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : 'Avanzar fase';
+  if (r.bandeja === BAND.AVANZAR) return esExcluidaCertificacion1920(r) ? TIPO_CIERRE_CERT_1920 : (r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : 'Avanzar fase');
   return 'Abierta';
 }
 
@@ -3607,19 +3625,18 @@ function calcSlaRow(r) {
   if (!dIni) {
     return { status: 'SIN_FECHA', text: '', netos: null };
   }
-  if (esCerrada(r)) {
-    const dFin = parseISODate(getFechaCierreUnificada(r)) || hoy;
-    const diasTrans = Math.max(0, diasHabilesEntre(dIni, dFin) - pausa);
-    const dCons = diasTrans + 1;
-    const unit = dCons === 1 ? 'día' : 'días';
+  const dFinAct = parseISODate(getFechaFinFaseTarget(r));
+  if (dFinAct) {
+    const diasTrans = Math.max(0, diasHabilesEntre(dIni, dFinAct) - pausa);
+    const unit = diasTrans === 1 ? 'día' : 'días';
     return {
-      status: diasTrans >= slaLim ? 'FUERA_TARGET' : 'EN_SLA',
-      text: diasTrans >= slaLim ? `Fuera de tiempo (${dCons} ${unit})` : `En tiempo (${dCons} ${unit})`,
-      netos: dCons
+      status: diasTrans > slaLim ? 'FUERA_TARGET' : 'EN_SLA',
+      text: diasTrans > slaLim ? `Fuera de tiempo (${diasTrans} ${unit})` : `En tiempo (${diasTrans} ${unit})`,
+      netos: diasTrans
     };
   }
   const diasTrans = Math.max(0, diasHabilesEntre(dIni, hoy) - pausa);
-  const quedan = (slaLim - 1) - diasTrans;
+  const quedan = slaLim - diasTrans;
   if (quedan >= 0) {
     const unitQ = quedan === 1 ? 'día)' : 'días)';
     return {
@@ -3693,7 +3710,7 @@ function prioridadCritica(r) {
     const dIniF = parseISODate(getFechaInicioFaseTarget(r));
     if (dIniF) {
       const netos = Math.max(0, diasHabilesEntre(dIniF, hoy) - pausa);
-      if (netos >= slaLim) return 100000 + (netos - slaLim + 1) * 100 + netos;
+      if (netos > slaLim) return 100000 + (netos - slaLim) * 100 + netos;
       return 50000 + (netos / Math.max(1, slaLim)) * 1000 + netos;
     }
   }
@@ -4173,10 +4190,10 @@ function getFilteredMetrics() {
         mBucket.atSum += dp; mBucket.atCnt++;
       }
       const dIniF = parseISODate(getFechaInicioFaseTarget(r));
-      const dFinC = parseISODate(fcUnif);
+      const dFinC = parseISODate(getFechaFinFaseTarget(r)) || parseISODate(fcUnif);
       const slaLim = getTargetDiasFase(r.tarea, r.tipo);
       const closedEnTgtFlag = (slaLim > 0 && dIniF && dFinC && r.bandeja !== BAND.AVANZAR)
-        ? (Math.max(0, diasHabilesEntre(dIniF, dFinC) - Number(r.diasPausa || 0)) < slaLim)
+        ? (Math.max(0, diasHabilesEntre(dIniF, dFinC) - Number(r.diasPausa || 0)) <= slaLim)
         : null;
       if (closedEnTgtFlag !== null) {
         if (closedEnTgtFlag) mBucket.closedEn++; else mBucket.closedQuem++;
@@ -4708,24 +4725,53 @@ function renderResumenCharts() {
     STATE.charts[id] = new Chart(ctx, cfg);
   };
 
-  const baseOpts = (stacked = false, horizontal = false, onClickFn = null, ftLabels = null) => ({
-    responsive: true,
-    maintainAspectRatio: false,
-    indexAxis: horizontal ? 'y' : 'x',
-    onHover: (evt, els) => {
-      if (onClickFn && evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
-    },
-    onClick: onClickFn || undefined,
-    plugins: {
-      legend: { position: 'top', labels: { color: txtClr, boxWidth: 12, font: { size: 11, weight: '600' } } },
-      tooltip: { mode: 'index', intersect: false },
-      fueraTargetPct: ftLabels ? { labels: ftLabels } : { labels: [] }
-    },
-    scales: {
-      x: { stacked, ticks: { color: txtClr, font: { size: 11 } }, grid: { color: horizontal ? gridClr : 'transparent' } },
-      y: { stacked, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: horizontal ? 'transparent' : gridClr } }
+  const baseOpts = (stacked = false, horizontal = false, onClickFn = null, ftLabels = null) => {
+    const tooltipCfg = {
+      mode: 'index',
+      axis: horizontal ? 'y' : 'x',
+      intersect: false
+    };
+    if (stacked) {
+      tooltipCfg.filter = item => {
+        if (item.dataset?.type === 'line') return true;
+        const val = Number(horizontal ? item.parsed?.x : item.parsed?.y) || 0;
+        if (val !== 0) return true;
+        const dIdx = item.dataIndex;
+        const dsets = item.chart?.data?.datasets || [];
+        const anyNonZero = dsets.some(ds => ds.type !== 'line' && (Number(ds.data?.[dIdx]) || 0) !== 0);
+        return !anyNonZero && item.datasetIndex === 0;
+      };
+      tooltipCfg.callbacks = {
+        footer: items => {
+          const bars = (items || []).filter(it => it.dataset?.type !== 'line');
+          if (!bars.length) return '';
+          const barDsCount = (bars[0].chart?.data?.datasets || []).filter(ds => ds.type !== 'line').length;
+          if (barDsCount < 2) return '';
+          const tot = bars.reduce((s, it) => s + (Number(horizontal ? it.parsed?.x : it.parsed?.y) || 0), 0);
+          return `Total: ${Number.isInteger(tot) ? tot : tot.toFixed(1)}`;
+        }
+      };
     }
-  });
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: horizontal ? 'y' : 'x',
+      interaction: { mode: 'nearest', intersect: true },
+      onHover: (evt, els) => {
+        if (onClickFn && evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
+      },
+      onClick: onClickFn || undefined,
+      plugins: {
+        legend: { position: 'top', labels: { color: txtClr, boxWidth: 12, font: { size: 11, weight: '600' } } },
+        tooltip: tooltipCfg,
+        fueraTargetPct: ftLabels ? { labels: ftLabels } : { labels: [] }
+      },
+      scales: {
+        x: { stacked, ticks: { color: txtClr, font: { size: 11 } }, grid: { color: horizontal ? gridClr : 'transparent' } },
+        y: { stacked, beginAtZero: true, ticks: { color: txtClr, precision: 0, font: { size: 11 } }, grid: { color: horizontal ? 'transparent' : gridClr } }
+      }
+    };
+  };
 
   // 01. Producción por Especialista (Proyectos Cerrados vs Actividades + % Fuera Target rojo)
   const espFtLabels = m.esps.map(e => {
@@ -4822,6 +4868,9 @@ function renderResumenCharts() {
   provOpts.scales.y.ticks.precision = 1;
   provOpts.scales.y.ticks.callback = v => `${v}d`;
   provOpts.plugins.tooltip = {
+    mode: 'index',
+    axis: 'x',
+    intersect: false,
     callbacks: { label: ctx => `${Number(ctx.parsed.y || 0).toFixed(1)} d. háb.` }
   };
   makeChart('chProvDiasMes', {
@@ -5990,6 +6039,7 @@ function renderAbiertosResumenBlock() {
         responsive: true,
         maintainAspectRatio: false,
         indexAxis: 'y',
+        interaction: { mode: 'nearest', intersect: true },
         layout: { padding: { right: 82 } },
         onClick: (evt, els) => {
           if (!els || !els.length) return;
@@ -6010,7 +6060,16 @@ function renderAbiertosResumenBlock() {
           legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 11, weight: '600' } } },
           tooltip: {
             mode: 'index',
+            axis: 'y',
             intersect: false,
+            filter: item => {
+              const val = Number(item.parsed?.x) || 0;
+              if (val !== 0) return true;
+              const dIdx = item.dataIndex;
+              const dsets = item.chart?.data?.datasets || [];
+              const anyNonZero = dsets.some(ds => (Number(ds.data?.[dIdx]) || 0) !== 0);
+              return !anyNonZero && item.datasetIndex === 0;
+            },
             callbacks: {
               footer: items => {
                 if (!items || !items.length) return '';
@@ -6192,7 +6251,7 @@ function renderAbiertos() {
           </td>
           <td>
             <div class="font-bold">${esc(r.tarea)} ${estTag} ${cpeTag} ${revTag}</div>
-            <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')} · Ini fase: ${fmtDDMMYYYY(r.inicioFase)}${r.finFase ? ` · Fin fase: ${fmtDDMMYYYY(r.finFase)}` : ''}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')} · Ini fase: ${fmtDDMMYYYY(getFechaInicioFaseTarget(r))}${r.finProy ? ` · Fin SIP+: ${fmtDDMMYYYY(r.finProy)}` : (r.finFase ? ` · Fin fase: ${fmtDDMMYYYY(r.finFase)}` : '')}</div>
           </td>
           <td>${bandBadge(r.bandeja)}${motSelect}</td>
           <td>${encCell}</td>
@@ -6710,8 +6769,8 @@ function renderCerrados() {
       <th>Tarea / Estatus</th>
       <th>Tipo / Bandeja</th>
       <th>Especialista</th>
-      <th class="text-center">Inicio Proyecto</th>
-      <th class="text-center">Fecha Cierre</th>
+      <th class="text-center">Inicio Fase</th>
+      <th class="text-center">Fin Fase (SIP+)</th>
       <th class="text-center">Target (Fase)</th>
       <th class="text-center">TTM 15d (Proy.)</th>
       <th class="text-center">Días atención</th>
@@ -6725,7 +6784,8 @@ function renderCerrados() {
         const da = calcDiasAtencion(r);
         const idS = getIdSip(r);
         const urlS = getSipUrl(r);
-        const fcEff = getFechaCierreEfectiva(r) || r.finProy || '';
+        const iniFaseEff = getFechaInicioFaseTarget(r);
+        const fcEff = getFechaFinFaseTarget(r) || getFechaCierreUnificada(r) || '';
         const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
         const estBadge = `<span class="badge ${estCur === 'C' ? 'b-ok' : 'b-proc'}" style="font-size:10px;">${esc(estCur)}</span>`;
         const revTag = r.bandeja === BAND.REVISADOS ? `<span class="badge b-ok" style="font-size:10px;margin-left:4px;">Revisado</span>` : '';
@@ -6741,11 +6801,11 @@ function renderCerrados() {
           </td>
           <td>
             <div class="font-bold">${esc(r.tarea)} ${estBadge}</div>
-            <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}${r.inicioFase ? ` · Ini fase: ${fmtDDMMYYYY(r.inicioFase)}` : ''}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}${r.inicioProy ? ` · Ini proy: ${fmtDDMMYYYY(r.inicioProy)}` : ''}</div>
           </td>
           <td>${tipoBadge(r)}${comTag}</td>
           <td>${r.encargado ? esc(r.encargado) : `<span style="color:var(--muted);">—</span>`}</td>
-          <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(r.inicioProy)}</td>
+          <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(iniFaseEff)}</td>
           <td class="text-center" style="white-space:nowrap;">${fmtDDMMYYYY(fcEff)}</td>
           <td class="text-center">${ttmBadgeCer(sla)}</td>
           <td class="text-center">${ttmBadgeCer(t15)}</td>
@@ -6765,7 +6825,8 @@ function renderCerrados() {
       const da = calcDiasAtencion(r);
       const idS = getIdSip(r);
       const urlS = getSipUrl(r);
-      const fcEff = getFechaCierreEfectiva(r) || r.finProy || '';
+      const iniFaseEff = getFechaInicioFaseTarget(r);
+      const fcEff = getFechaFinFaseTarget(r) || getFechaCierreUnificada(r) || '';
       const estCur = (r.estatusTarea === 'A' || r.estatusTarea === 'C') ? r.estatusTarea : (r.bandeja === BAND.CERRADO_SIP ? 'C' : 'A');
       return `<div class="m-card ${isCoord && r.bandeja === BAND.REVISADOS ? 'row-reviewed' : ''}">
         <div class="m-card-row">
@@ -6776,9 +6837,10 @@ function renderCerrados() {
         <div style="font-size:11.5px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')} · ${esc(r.region || '—')}</div>
         <div class="m-card-grid">
           <div><span>Especialista</span>${esc(r.encargado || '—')}</div>
+          <div><span>Inicio Fase</span>${fmtDDMMYYYY(iniFaseEff)}</div>
+          <div><span>Fin Fase (SIP+)</span>${fmtDDMMYYYY(fcEff)}</div>
           <div><span>Target (Fase)</span>${ttmBadgeCer(sla)}</div>
           <div><span>TTM 15d (Proy.)</span>${ttmBadgeCer(t15)}</div>
-          <div><span>Fecha Cierre</span>${fmtDDMMYYYY(fcEff)}</div>
           <div><span>Atención</span>${da !== null ? da + ' d' : '—'}</div>
         </div>
         ${isCoord ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
@@ -7091,7 +7153,9 @@ function openEditRecord(clave) {
     document.getElementById('edAtp').value = tieneAtpEfectivo(r) ? 'Sí' : 'No';
   }
   if (document.getElementById('edTipoCierre')) {
-    document.getElementById('edTipoCierre').value = esCargaManual(r) ? 'Carga manual' : (r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : '');
+    document.getElementById('edTipoCierre').value = esCargaManual(r)
+      ? 'Carga manual'
+      : (esExcluidaCertificacion1920(r) ? TIPO_CIERRE_CERT_1920 : (r.tipoCierre === 'Avanzada manualmente' ? 'Avanzada manualmente' : ''));
   }
   document.getElementById('edInicioProy').value = String(r.inicioProy || '').slice(0, 10);
   document.getElementById('edFinProy').value = String(r.finProy || '').slice(0, 10);
@@ -7187,7 +7251,9 @@ async function saveEditRecord() {
       r.estatusTarea = 'C';
     } else if (tcVal === 'Avanzada manualmente') {
       r.tipoCierre = 'Avanzada manualmente';
-    } else if (esCargaManual(r) || r.tipoCierre === 'Avanzada manualmente') {
+    } else if (tcVal === TIPO_CIERRE_CERT_1920) {
+      r.tipoCierre = TIPO_CIERRE_CERT_1920;
+    } else if (esCargaManual(r) || r.tipoCierre === 'Avanzada manualmente' || esExcluidaCertificacion1920(r)) {
       r.tipoCierre = '';
     }
   }
@@ -7484,7 +7550,7 @@ function renderAprovisionados() {
             <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.region || '—')}</div>
           </td>
           <td>
-            <div class="font-bold">${esc(r.tarea)} ${estTag}</div>
+            <div class="font-bold">${esc(r.tarea)} ${estTag}${esExcluidaCertificacion1920(r) ? ' <span class="badge b-wait" style="font-size:10px;margin-left:4px;">Certificación 1920 · No concilia</span>' : ''}</div>
             <div style="font-size:11px;color:var(--muted);">${esc(r.servicio || '—')}${r.inicioProy ? ` · Ini proy: ${fmtDDMMYYYY(r.inicioProy)}` : ''}</div>
           </td>
           <td>${tc === 'Seguridad CPE' ? '<span class="badge b-cpe">🛡️ Seguridad CPE</span>' : '<span class="badge b-ok">✅ Aprovisionamiento</span>'}</td>
@@ -7667,7 +7733,7 @@ function renderAvanzar() {
             <div style="font-size:11px;color:var(--muted);">${esc(r.cliente || '—')} · ${esc(r.servicio || '—')}</div>
           </td>
           <td>
-            <div class="font-bold">${esc(r.tarea)} ${estTag}</div>
+            <div class="font-bold">${esc(r.tarea)} ${estTag}${esExcluidaCertificacion1920(r) ? ' <span class="badge b-wait" style="font-size:10px;margin-left:4px;">Certificación 1920 · No concilia</span>' : ''}</div>
             <div style="font-size:11px;color:var(--muted);">${esc(r.comentarios || r.tipo || '—')}</div>
           </td>
           <td>${esc(r.region || '—')}</td>
@@ -7799,13 +7865,13 @@ function estadoTiempoConciliacion(r, esCerrada) {
   if (!dIni) return '(en blanco)';
   let dFin = null;
   if (esCerrada) {
-    dFin = parseISODate(getFechaCierreUnificada(r));
+    dFin = parseISODate(getFechaFinFaseTarget(r));
     if (!dFin) return '(en blanco)';
   } else {
     dFin = parseISODate(todayISO());
   }
   const net = Math.max(0, diasHabilesEntre(dIni, dFin) - Number(r.diasPausa || 0));
-  return net < lim ? 'En Target' : 'Fuera Target';
+  return net <= lim ? 'En Target' : 'Fuera Target';
 }
 
 function prioridadFilaATP(idxC, tieneEnc) {
@@ -8217,6 +8283,7 @@ function renderConciliacion() {
         responsive: true,
         maintainAspectRatio: false,
         indexAxis: 'y',
+        interaction: { mode: 'nearest', intersect: true },
         layout: { padding: { right: 48 } },
         onHover: (evt, els) => { if (evt?.native?.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
         onClick: (evt, els) => {
@@ -8231,6 +8298,26 @@ function renderConciliacion() {
         },
         plugins: {
           legend: { position: 'top', labels: { color: txtClr, boxWidth: 11, font: { size: 10.5, weight: '600' } } },
+          tooltip: {
+            mode: 'index',
+            axis: 'y',
+            intersect: false,
+            filter: item => {
+              const val = Number(item.parsed?.x) || 0;
+              if (val !== 0) return true;
+              const dIdx = item.dataIndex;
+              const dsets = item.chart?.data?.datasets || [];
+              const anyNonZero = dsets.some(ds => (Number(ds.data?.[dIdx]) || 0) !== 0);
+              return !anyNonZero && item.datasetIndex === 0;
+            },
+            callbacks: {
+              footer: items => {
+                if (!items || !items.length) return '';
+                const tot = items.reduce((s, it) => s + (Number(it.parsed?.x) || 0), 0);
+                return `Total: ${Number.isInteger(tot) ? tot : tot.toFixed(1)}`;
+              }
+            }
+          },
           fueraTargetPct: { labels: ctFtLabels }
         },
         scales: {
